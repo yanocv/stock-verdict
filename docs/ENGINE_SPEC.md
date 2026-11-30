@@ -315,16 +315,64 @@ Status: all approved 2026-10-25 (§10.4). Not built yet.
 | 5g | Tokio Marine (owner, 2026-11-23): price ¥577.5 and 28B shares were **correct** (15:1 split, Sep 2026); Yahoo's trailing EPS was wrong (−¥4.29). EPS now taken from the statements whenever Yahoo contradicts them (CALCULATIONS §2). **Open question:** insurers' fair value via P/B–ROE stays low (¥223 vs ¥577.5) because accounting ROE (~8%) uses equity swollen by unrealized gains on shareholdings, while analysts expect EPS to nearly double (¥19 → ¥34.5). Options: an insurer-specific ROE (forward or adjusted), or value insurers on earnings instead of book | 1 | **Done** 2026-11-23. Method decided (owner): insurers valued on earnings (DCF, earnings basis), banks stay on P/B–ROE. Tokio Marine fair value ¥223 → ¥378 (range ¥282–¥478; price ¥577.5, still expensive at P/E 30 on reported EPS); MS&AD ¥8,182 (capped) vs ¥5,081 |
 | 5h | Takeda (owner, 2026-11-25: "cant be right?"): fair value ¥396 vs price ¥7,353. Two causes. (1) Yahoo's latest annual row contradicted itself (net income −¥152B, diluted EPS +¥119.64), and the EPS override trusted net income → EPS −95 → no override now when a row's own EPS and net income disagree in sign. (2) FCF above net income every year (Shire amortisation, impairments) sent the DCF to the earnings basis at half of depressed earnings → average FCF when FCF ≥ net income and > 0 in all of ≥ 3 years (never above the latest year); the sanity cap then uses FCF per share instead of EPS. CALCULATIONS §2, §5.2, §5.6 | 1, 4 | **Done** 2026-11-25. Takeda ¥396 → ¥7,074 (range ¥4,928–¥7,074), stays WAIT (price implies 12.5% growth vs model 13.3%). Astellas also qualifies: ¥5,183 BUY → ¥3,666 WAIT (avg FCF ¥131/share below blended EPS ¥215). 12 other tickers checked, unchanged |
 | 5i | JX Advanced Metals (owner, 2026-11-25, comparing FCF with Google Finance): the FCF figures differ by definition (ours OCF − capex; Google levered FCF), but the check showed the earnings basis credited 88% of profit (1 − growth ÷ ROE) while only 33% became free cash over 4 years → payout capped at the cash conversion when it is positive but below 0.5; FCF definition note added to the Financials tab. CALCULATIONS §5.2 | 1, 4 | **Done** 2026-11-25. JX ¥3,268 BUY → ¥1,203 WAIT; Daiichi Sankyo ¥3,678 → ¥1,896 (WAIT); Tokyo Ohka ¥7,882 → ¥2,477 (WAIT). 19 other tickers unchanged |
+| 5j | **Modern practice review** (owner, 2026-11-30, §10.5): track record vs TOPIX first, with test rules fixed up front; no quality discount and no momentum gate until backtested; P/B < 1 as a Japan signal; durability check needs EDINET or J-Quants. Unused Graham intrinsic-value formula (4.4% bond yield) deleted | 1, 8 | Decided; priority order in §10.5 |
 | 6 | Backtest harness, price-only signals first; judge by basket vs TOPIX and drawdown, hit rate as context only | 8 | Planned |
 | 7 | Quality / Value / Expectations split + gates 0–3 behind a flag | 3, 4 | Planned |
 | 8 | Gates 4–7 (overheating, reward-to-risk), position layer with exit plan, portfolio layer | 4, 5, 6, 8 | Planned |
-| 9 | Point-in-time Japanese fundamentals (J-Quants or other) and the fundamental backtest | — | Owner decision later |
+| 9 | Point-in-time Japanese fundamentals (J-Quants or other) and the fundamental backtest; data plan in §10.5 (EDINET first, J-Quants for the backtest) | — | Owner decision later |
 
 ### 10.4 Owner decisions (2026-10-25)
 1. **Approved:** P11–P14 (§10.2) and the plan (§10.3). Docs first; source code follows step by step.
 2. **Approved:** exit plan keeps two take-profit steps (fair value: 25%; fair value + 10%: half of the rest); the third step is replaced by the user's trailing stop, so the last part can keep running.
 3. **Approved:** reward-to-risk bar for BUY is **2 : 1**, measured against the bear-case value and against the stop (§3 gate 6).
 4. **Approved in principle:** SQLite for the verdict log; details decided when step 5 starts.
+
+### 10.5 Modern practice review (owner decisions, 2026-11-30)
+
+**Why:** Housel (*The Psychology of Money*) and most of the industry agree that Graham's principles still hold (margin of safety, Mr. Market, investing vs speculating, temperament), but his formulas and thresholds were set for the 1940s–70s markets. Graham himself later favoured simple rules applied to a group of stocks over deep single-stock analysis, judged against an index. Buffett moved to "a wonderful company at a fair price"; quant funds use value as one factor among several (quality, momentum), measured with more than book value.
+
+**Where KabuCheck already stands:** fair value comes from cash flow / earnings (P/B–ROE only for banks); the Graham Number only feeds the Graham lens card and the lens-agreement count, not the score or the fair value. Graham's intrinsic-value formula (EPS × (8.5 + 2g) × 4.4 ÷ Y) was defined but unused and was **deleted** (2026-11-30). Quality gate (§10.3 step 5d), falling-knife warning (5c), margin of safety, 2 : 1 reward-to-risk, reverse DCF (§11) and the verdict log are built.
+
+**Decisions:**
+1. **Track record against TOPIX comes first** among these items: it is the one feature that tells whether everything else works. Its rules are fixed up front (below), before any data is collected.
+2. **No smaller discount for "great businesses"** (Quality Compounder) until the backtest supports it. With 4 years of Yahoo data, "great" can just mean a good recent cycle.
+3. **Momentum stays a warning** (falling-knife note), not a gate, until the backtest proves it.
+4. **Book value as a Japan signal:** P/B below 1 is a possible catalyst in Japan because the TSE asks such companies to fix it (March 2023 request on cost of capital and share price). It may be added as a value signal for Japanese stocks, not only for banks.
+5. **Durability check** (stability of ROE, margins and revenue growth over 5–10 years) needs more history than Yahoo gives → data plan below.
+
+**Priority order:**
+
+| # | Item | Depends on |
+|---|---|---|
+| 1 | Track record vs TOPIX: monthly screener BUY list logged and judged by the rules below; basket view in the screener (the 10–15 stocks that pass, equal weight) | Verdict log (built) |
+| 2 | Separate Quality / Value / Expectations scores, momentum as context (§10.3 step 7) | — |
+| 3 | Wider value measures: FCF yield, EV/EBIT, P/E vs the stock's own 5-year history and its sector; P/B < 1 as a Japan signal | — |
+| 4 | Durability check (5–10 years) | EDINET or J-Quants |
+| 5 | Backtest a momentum gate and a quality discount; adopt only what passes the rules below | Backtest harness (§10.3 step 6), point-in-time data |
+
+**TOPIX test rules (fixed 2026-11-30, before any data):**
+- **Signal:** on the first trading day of each month the screener runs over its fixed universe (the Nikkei list, saved with each run) and every BUY is logged with its engine version. That month's BUYs form one **cohort**. BUYs from single-stock pages are logged too but reported separately, since they reflect which stocks the owner chose to look at.
+- **Entry:** the next trading day's close after the run (no look-ahead).
+- **Weight:** equal weight per BUY within a cohort.
+- **Holding periods:** **6 months and 12 months**, both always reported.
+- **Stops included:** a **−15% stop** from the entry close (the same stop as the 2 : 1 gate), checked on daily closes. A stock that hits it is sold at that close and its money stays in cash (0%) until the period ends. It stays in the results; nothing is removed. A no-stop version is always reported as a secondary view. Take-profit steps are not applied in this test (the exit plan gets its own test later).
+- **Prices and benchmark:** dividend- and split-adjusted closes for stocks; TOPIX **total return** over the same dates (proxy: adjusted close of a TOPIX ETF such as 1306.T), so both sides include dividends.
+- **Costs and tax:** 0.1% per trade per side; no tax (NISA).
+- **Delistings and takeovers:** counted at the last traded or tender-offer price, never dropped.
+- **Months with no BUY:** no cohort; the number of empty months is reported.
+- **Measures:** primary = cohort return minus TOPIX return, averaged over cohorts, at 6 and at 12 months. Also the basket's worst drawdown and the share of cohorts that beat TOPIX. Per-stock hit rate is context only.
+- **When to judge:** no conclusion before **12 cohorts** have finished their 12-month hold and there are at least **30 BUYs**; earlier results are shown as preliminary. "Works" means the basket beats TOPIX after costs at **both** 6 and 12 months, stops included.
+- **Changing rules:** results are reported per engine version. An engine rule change is a new version, judged only on cohorts after its start date. These test rules change only by a dated entry here, written before looking at new results; results under the old rules are still reported.
+
+**Data plan (Japan):**
+
+| Source | What it gives | Cost and terms | Use |
+|---|---|---|---|
+| Yahoo Finance (today) | Prices, ~4 years of statements, analyst estimates | Free, **unofficial**, not licensed for commercial use | Current app; must be replaced before a paid launch |
+| **EDINET** (FSA) | Annual securities reports (有価証券報告書) as XBRL, about 10 years back | Free official API (registration for a key); needs XBRL parsing | Durability check (5–10 years); cross-check Yahoo's statement rows (e.g. Takeda's self-contradicting row, §10.3 step 5h) |
+| **J-Quants** (JPX) | Official adjusted prices; financial statement summaries with announcement dates (point-in-time) | Paid plans for longer history; commercial use needs JPX's terms (to confirm before a launch) | Backtest without look-ahead; licensed data for a paid launch |
+
+Recommendation: EDINET first (free, covers the durability check); J-Quants when the backtest starts, or before any paid launch. Owner decision.
 
 ---
 

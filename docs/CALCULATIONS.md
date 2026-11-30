@@ -262,7 +262,7 @@ Plain-language bullets for and against, from the same inputs: strong ROE, positi
 Any hard fail → REJECT; any soft fail → INVESTIGATE; else ALL_PASS. Owner decision (ENGINE_SPEC §8.2) is to make it gate the verdict; not built yet.
 
 **Investor lenses** (cards only):
-- **Buffett** ([`buffettScore.ts`](../src/lib/scoring/buffettScore.ts)): 6 checks (ROE > 15%, D/E < 0.5, EPS > 0, net margin > 10%, FCF > 0, operating margin > 15%). Its fair value **is the verdict's fair value** (§5), so the card can't contradict the headline; buy below 75% of it. ≥ 5 BUY, ≥ 3 WAIT.
+- **Buffett** ([`buffettScore.ts`](../src/lib/scoring/buffettScore.ts)): 6 checks (ROE > 15%, D/E < 0.5, EPS > 0, net margin > 10%, FCF > 0, operating margin > 15%). Its fair value **is the verdict's fair value** (§5), so the card can't contradict the headline; buy below 75% of it. ≥ 5 BUY, ≥ 3 WAIT. Graham's intrinsic-value formula (EPS × (8.5 + 2g) × 4.4 ÷ bond yield) is not used; it was deleted 2026-11-30 (ENGINE_SPEC §10.5).
 - **Graham** ([`grahamScore.ts`](../src/lib/scoring/grahamScore.ts)): 6 checks (P/E < 15, P/B < 1.5, P/E × P/B < 22.5, current ratio > 2, EPS > 0, pays dividends); fair value = Graham number √(22.5 × EPS × book value per share), where book value per share = shareholder equity ÷ shares (price ÷ P/B if equity is missing). ≥ 5 BUY, ≥ 3 WAIT.
 - **Lynch** ([`lynchScore.ts`](../src/lib/scoring/lynchScore.ts)): 5 checks (PEG < 1, D/E < 0.33, EPS growth > 0, P/E < EPS growth, FCF > 0); fair value = EPS × growth (PEG 1). ≥ 4 BUY, ≥ 2 WAIT.
 

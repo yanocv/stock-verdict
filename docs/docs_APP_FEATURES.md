@@ -363,7 +363,6 @@ Displayed alongside scores in the UI
 | Model | Formula | Use Case |
 |-------|---------|----------|
 | Graham Number | √(22.5 × EPS × BVPS) | Conservative fair value |
-| Graham Intrinsic Value | EPS × (8.5 + 2g) × 4.4/Y | Growth-adjusted value |
 | Lynch Fair Value | EPS × Growth Rate | Growth investor value |
 | DCF (Discounted Cash Flow) | Σ(FCF / (1+r)^n) + TV | Multi-year intrinsic value |
 | DDM (Dividend Discount) | D / (r - g) | Income stock value |

@@ -9,21 +9,6 @@ export function grahamNumber(eps: number, bookValuePerShare: number): number | n
   return Math.sqrt(22.5 * eps * bookValuePerShare);
 }
 
-/**
- * Graham Intrinsic Value: (EPS × (8.5 + 2g) × 4.4) / Y
- * where g = expected growth rate (%), Y = current AAA corporate bond yield (%)
- * Returns null if EPS <= 0 or currentYield <= 0
- */
-export function grahamIntrinsicValue(
-  eps: number,
-  growthRate: number,
-  currentYield: number
-): number | null {
-  if (eps <= 0) {return null;}
-  if (currentYield <= 0) {return null;}
-  return (eps * (8.5 + 2 * growthRate) * 4.4) / currentYield;
-}
-
 /** Lynch Fair Value: EPS × EPS Growth Rate (PEG of 1). Returns null if EPS or epsGrowthRate <= 0 */
 export function lynchFairValue(eps: number, epsGrowthRate: number): number | null {
   if (eps <= 0 || epsGrowthRate <= 0) {return null;}

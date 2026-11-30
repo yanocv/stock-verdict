@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   grahamNumber,
-  grahamIntrinsicValue,
   lynchFairValue,
   dcfFairValue,
   dividendDiscountModel,
@@ -35,30 +34,6 @@ describe('grahamNumber', () => {
 
   it('returns null when bookValuePerShare is negative', () => {
     expect(grahamNumber(5, -20)).toBeNull();
-  });
-});
-
-describe('grahamIntrinsicValue', () => {
-  it('calculates Graham intrinsic value correctly', () => {
-    // EPS=5, g=7%, Y=4.4% → (5 × (8.5 + 14) × 4.4) / 4.4 = 5 × 22.5 = 112.5
-    const result = grahamIntrinsicValue(5, 7, 4.4);
-    expect(result).toBeCloseTo(112.5, 0);
-  });
-
-  it('returns null when EPS is zero', () => {
-    expect(grahamIntrinsicValue(0, 7, 4.4)).toBeNull();
-  });
-
-  it('returns null when EPS is negative', () => {
-    expect(grahamIntrinsicValue(-5, 7, 4.4)).toBeNull();
-  });
-
-  it('returns null when currentYield is zero', () => {
-    expect(grahamIntrinsicValue(5, 7, 0)).toBeNull();
-  });
-
-  it('returns null when currentYield is negative', () => {
-    expect(grahamIntrinsicValue(5, 7, -1)).toBeNull();
   });
 });
 

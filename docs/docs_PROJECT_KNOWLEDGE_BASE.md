@@ -276,7 +276,6 @@ interface Verdict {
 | Model | Function | Notes |
 |-------|----------|-------|
 | Graham Number | `grahamNumber(eps, bookValue)` | √(22.5 × EPS × BVPS) |
-| Graham Intrinsic Value | `grahamIntrinsicValue(eps, growth, aaaYield)` | EPS × (8.5 + 2g) × 4.4/Y |
 | Lynch Fair Value | `lynchFairValue(eps, growth)` | EPS × Growth Rate |
 | DCF | `dcfFairValue(fcf[], discountRate, termGrowth, sharesOutstanding)` | Multi-year + terminal value |
 | DDM | `ddmValue(dividend, requiredReturn, growthRate)` | Gordon Growth Model |
