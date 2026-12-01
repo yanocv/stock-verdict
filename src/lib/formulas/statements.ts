@@ -1,4 +1,5 @@
 import type { FinancialHistory, FinancialMetrics } from '@/types';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 
 /**
  * Corrects quote fields that contradict the company's own statements.
@@ -59,4 +60,30 @@ function latestValue<T extends { endDate: string }>(
     .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())
     .map(pick)
     .find((v): v is number => typeof v === 'number' && Number.isFinite(v));
+}
+
+/**
+ * One growth figure for the whole page. Yahoo's `earningsGrowth` compares a
+ * single quarter with the same quarter a year ago (JX Advanced Metals +85.8%,
+ * Nov 2026, while annual EPS was flat to analysts), so it can't drive PEG,
+ * the Lynch fair value or growth points. Replaces `epsGrowth` with the DCF's
+ * conservative growth estimate (percent), keeps Yahoo's figure as
+ * `quarterlyEpsGrowth` for display, and recomputes PEG the way Lynch did for
+ * dividend payers: P/E ÷ (growth + dividend yield). PEG is a growth-stock
+ * measure, so it is null (neutral in scoring) below `lynch.minGrowthPct`
+ * growth, or when P/E isn't positive; Toyota at P/E 10 and 1.9% growth
+ * would otherwise be penalised as "PEG 5". Call after the DCF, which still
+ * takes Yahoo's figure as one clipped input among several.
+ */
+export function withSustainableGrowth(financials: FinancialMetrics, growthRate: number | null | undefined): FinancialMetrics {
+  const growthPct = typeof growthRate === 'number' && Number.isFinite(growthRate) ? growthRate * 100 : null;
+  const pe = financials.peRatio;
+  const appliesToGrowth = growthPct !== null && growthPct >= DEFAULT_ENGINE_PARAMS.lynch.minGrowthPct;
+  return {
+    ...financials,
+    quarterlyEpsGrowth: financials.epsGrowth,
+    epsGrowth: growthPct,
+    pegRatio:
+      pe !== null && pe > 0 && appliesToGrowth ? pe / (growthPct + Math.max(0, financials.dividendYield ?? 0)) : null,
+  };
 }

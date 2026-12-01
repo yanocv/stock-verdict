@@ -413,7 +413,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   if (fcf !== null && fcf > 0) {bullish.push('Positive free cash flow');}
   if (peg !== Infinity && peg < 1) {bullish.push(`PEG ratio of ${peg.toFixed(2)} indicates undervaluation`);}
   if (cr !== null && cr > 2) {bullish.push(`Strong liquidity with current ratio of ${cr.toFixed(2)}`);}
-  if (epsGrowth !== null && epsGrowth > 10) {bullish.push(`EPS growing at ${epsGrowth.toFixed(1)}%`);}
+  if (epsGrowth !== null && epsGrowth > 10) {bullish.push(`Expected EPS growth of ${epsGrowth.toFixed(1)}% a year`);}
 
   // DCF margin of safety reasons
   if (mosPercent !== null) {
@@ -458,7 +458,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     else if (equityToAssets < b.weak) {bearish.push(`Thin capital: equity is only ${pct} of assets`);}
   }
   if (pe !== Infinity && pe > industryBenchmarks.pe.expensive) {bearish.push(`P/E of ${pe.toFixed(1)} may be overvalued`);}
-  if (epsGrowth !== null && epsGrowth < 0) {bearish.push(`EPS declining at ${epsGrowth.toFixed(1)}%`);}
+  if (epsGrowth !== null && epsGrowth < 0) {bearish.push(`Expected EPS decline of ${epsGrowth.toFixed(1)}% a year`);}
 
   const lynchCategory = classifyLynchCategory({
     epsGrowthRate: epsGrowth ?? 0,

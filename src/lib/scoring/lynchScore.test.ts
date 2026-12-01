@@ -77,8 +77,21 @@ describe('evaluateLynch', () => {
 
   it('calculates fair value via Lynch formula', () => {
     const result = evaluateLynch(fastGrowerMetrics, balanceSheet);
-    // EPS=3, growth=28 → 3×28=84
-    expect(result.fairValue).toBeCloseTo(84);
+    // EPS=3, growth 28 counted at most 25 → 3×25=75
+    expect(result.fairValue).toBeCloseTo(75);
+  });
+
+  it('gives no fair value for a slow grower (growth below 5%)', () => {
+    const result = evaluateLynch({ ...fastGrowerMetrics, epsGrowth: 4.5, quarterlyEpsGrowth: 85.8 }, balanceSheet);
+    expect(result.fairValue).toBeNull();
+    expect(result.fairValueNote).toBe('slow-grower');
+    expect(result.checks.find((c) => c.label === 'Positive EPS growth')!.value).toContain('85.8');
+  });
+
+  it('applies the method inside the growth band', () => {
+    const result = evaluateLynch({ ...fastGrowerMetrics, epsGrowth: 10 }, balanceSheet);
+    expect(result.fairValue).toBeCloseTo(30);
+    expect(result.fairValueNote).toBeNull();
   });
 
   it('returns WAIT when exactly 2–3 checks pass', () => {

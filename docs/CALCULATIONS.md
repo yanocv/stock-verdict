@@ -30,6 +30,7 @@ Tickers: four digits (`7203`) become Tokyo tickers (`7203.T`).
 | Price, ratios (P/E, ROE, margins…), total debt, cash, analyst EPS estimate | Yahoo Finance `quoteSummary` | `services/yahooFinance.ts` |
 | Free cash flow used by scores and lens checks | Latest **annual statement** figure (`completeFinancials`); Yahoo's last-12-month figure only when there are no statements. The quote field was unreliable (TDK −¥34B vs +¥209B reported, Nov 2026) | `formulas/statements.ts` |
 | EPS and P/E | Yahoo's trailing EPS, unless it **contradicts the latest annual statement** (opposite sign, or more than 2× off net income ÷ shares, or missing): then EPS = statement net income ÷ shares and P/E = price ÷ that EPS (`completeFinancials`, since 2026-11-23). Catches stale fields after stock splits (Tokio Marine 15:1, Sep 2026: −¥4.29 vs +¥18.95) and one-off-inflated 12-month figures (ORIX ¥861 vs ¥417). **Exception (2026-11-25):** no override when the statement row contradicts itself, i.e. its own diluted EPS has the opposite sign to its net income (Takeda FY2026: net income −¥152B, diluted EPS +¥119.64); Yahoo's EPS is kept | `formulas/statements.ts` |
+| EPS growth and PEG used by scores, reasons, lenses and the Japan filter | **Sustainable growth** = the DCF's conservative growth estimate (§5.4 growth step), in percent (`withSustainableGrowth`, since 2026-12-01). Yahoo's `earningsGrowth` compares one quarter with the same quarter a year ago (JX Advanced Metals +85.8% while annual EPS was flat to analysts; ORIX +263%), so it is kept only for display (`quarterlyEpsGrowth`) and as one clipped input to the DCF growth estimate. **PEG** = P/E ÷ (growth + dividend yield), Lynch's dividend-adjusted form; only when growth is at least **5%** *(param `lynch.minGrowthPct`)* and P/E > 0, otherwise none (neutral): PEG is a growth-stock measure, and Toyota at P/E 10 with 1.9% growth would be penalised as "PEG 5". Yahoo's own PEG is not used | `formulas/statements.ts` |
 | Balance sheet (equity, assets, liabilities, retained earnings) | Latest quarterly or annual statement, whichever is newer (`completeBalanceSheet`). Yahoo's snapshot has returned no balance sheet since Nov 2024; debt and cash from the snapshot are kept when present | `formulas/balanceSheet.ts` |
 | Annual and quarterly statements (income, balance, cash flow) | Yahoo Finance time series | `services/financialHistoryService.ts` |
 | Daily prices (5 years) | Yahoo Finance | `financialHistoryService.ts` `fetchPriceHistory` |
@@ -176,7 +177,7 @@ Each sector has bands for P/E, P/S, operating margin, ROE and debt/equity. Looku
 |---|---|
 | P/E | < sector cheap +2 · < fair +0.5 · > expensive −2 |
 | P/S | < cheap +1.5 · > expensive −1.5 |
-| PEG | < 1 +1.5 · > 2 −1 |
+| PEG (§2: dividend-adjusted, growth ≥ 5% only) | < 1 +1.5 · > 2 −1 · none: 0 |
 | Margin of safety vs fair value (§5) | see below |
 
 When the profit doesn't come from operations (§5.1), P/E and PEG are skipped (and ROE and net margin in Financials): they are built on those one-off earnings.
@@ -264,7 +265,7 @@ Any hard fail → REJECT; any soft fail → INVESTIGATE; else ALL_PASS. Owner de
 **Investor lenses** (cards only):
 - **Buffett** ([`buffettScore.ts`](../src/lib/scoring/buffettScore.ts)): 6 checks (ROE > 15%, D/E < 0.5, EPS > 0, net margin > 10%, FCF > 0, operating margin > 15%). Its fair value **is the verdict's fair value** (§5), so the card can't contradict the headline; buy below 75% of it. ≥ 5 BUY, ≥ 3 WAIT. Graham's intrinsic-value formula (EPS × (8.5 + 2g) × 4.4 ÷ bond yield) is not used; it was deleted 2026-11-30 (ENGINE_SPEC §10.5).
 - **Graham** ([`grahamScore.ts`](../src/lib/scoring/grahamScore.ts)): 6 checks (P/E < 15, P/B < 1.5, P/E × P/B < 22.5, current ratio > 2, EPS > 0, pays dividends); fair value = Graham number √(22.5 × EPS × book value per share), where book value per share = shareholder equity ÷ shares (price ÷ P/B if equity is missing). ≥ 5 BUY, ≥ 3 WAIT.
-- **Lynch** ([`lynchScore.ts`](../src/lib/scoring/lynchScore.ts)): 5 checks (PEG < 1, D/E < 0.33, EPS growth > 0, P/E < EPS growth, FCF > 0); fair value = EPS × growth (PEG 1). ≥ 4 BUY, ≥ 2 WAIT.
+- **Lynch** ([`lynchScore.ts`](../src/lib/scoring/lynchScore.ts)): 5 checks (PEG < 1, D/E < 0.33, EPS growth > 0, P/E < EPS growth, FCF > 0), all on sustainable growth (§2); the EPS growth check also shows the latest quarter vs a year ago. Fair value = EPS × growth (fair P/E = growth rate), with growth counted at most **25%** *(param `lynch.maxGrowthPct`)*; **no fair value below 5% growth** (slow grower; the card says the method doesn't apply). ≥ 4 BUY, ≥ 2 WAIT. Lynch category (slow grower < 5%, stalwart 5–12%, fast grower ≥ 12%) uses the same growth.
 
 All three lens fair values are hidden when the verdict has none on purpose (ADR currency mismatch, or profit not from operations).
 

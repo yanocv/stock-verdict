@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FinancialMetrics } from '@/types';
-import { completeFinancials } from './statements';
+import { completeFinancials, withSustainableGrowth } from './statements';
 
 const fin = { freeCashFlow: -34 } as FinancialMetrics;
 const period = (endDate: string, freeCashFlow: number | null) => ({ period: endDate.slice(0, 4), endDate, freeCashFlow });
@@ -53,5 +53,31 @@ describe('completeFinancials: EPS against the statements', () => {
 
   it('fills a missing EPS from the statements', () => {
     expect(completeFinancials({ ...fin, eps: null, peRatio: null }, income(531_000), quote).eps).toBeCloseTo(18.96, 2);
+  });
+});
+
+describe('withSustainableGrowth', () => {
+  const base = { peRatio: 11.4, epsGrowth: 85.8, pegRatio: 0.1 } as FinancialMetrics;
+
+  it('uses the model growth for EPS growth, keeping the quarterly figure', () => {
+    // JX Advanced Metals: one quarter +85.8%, model growth 4.5%
+    const f = withSustainableGrowth(base, 0.045);
+    expect(f.epsGrowth).toBeCloseTo(4.5, 6);
+    expect(f.quarterlyEpsGrowth).toBe(85.8);
+    // Below 5% growth PEG doesn't apply (slow grower): neutral
+    expect(f.pegRatio).toBeNull();
+  });
+
+  it('computes PEG as P/E ÷ (growth + dividend yield) for growth of 5% or more', () => {
+    const f = withSustainableGrowth({ ...base, dividendYield: 2 }, 0.08);
+    expect(f.pegRatio).toBeCloseTo(11.4 / 10, 6);
+  });
+
+  it('gives no PEG when growth or P/E is not positive, and no growth without a model', () => {
+    expect(withSustainableGrowth(base, -0.02).pegRatio).toBeNull();
+    expect(withSustainableGrowth({ ...base, peRatio: null }, 0.05).pegRatio).toBeNull();
+    const none = withSustainableGrowth(base, null);
+    expect(none.epsGrowth).toBeNull();
+    expect(none.pegRatio).toBeNull();
   });
 });

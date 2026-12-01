@@ -33,6 +33,7 @@
   "eventApplied": "reduziu o valor justo",
   "researchNote": "Encontrado por IA com busca na web; confira as fontes. Só eventos negativos com tamanho e fonte reduzem o valor justo.",
   "fcfNote": "Fluxo de caixa livre = fluxo de caixa operacional − investimentos (capex), dos demonstrativos da empresa. Outros sites (Google Finance, resumo do Yahoo) podem mostrar o fluxo de caixa livre \"alavancado\", que também desconta juros e outros gastos, então os valores podem diferir.",
+  "lynchSlowGrower": "Crescimento lento: o crescimento esperado do LPA é inferior a 5% ao ano, então o método de Lynch (P/L justo = taxa de crescimento) não se aplica.",
   "buyBelow": "Comprar Abaixo de",
   "analysis": "Análise",
   "bullish": "Otimista",

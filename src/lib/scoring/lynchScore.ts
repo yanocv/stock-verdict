@@ -1,6 +1,7 @@
 import type { FinancialMetrics, BalanceSheet, InvestorVerdict, InvestorCheck, LynchCategory } from '@/types';
 import { classifyLynchCategory } from '@/lib/classifiers/lynchCategory';
 import { lynchFairValue } from '@/lib/formulas/valuation';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 
 /**
  * Evaluates a stock through Peter Lynch's investment lens.
@@ -40,11 +41,15 @@ export function evaluateLynch(
     explanation: 'Lynch preferred companies with minimal debt, especially for growth stocks.',
   });
 
-  // 3. Positive EPS growth
+  // 3. Positive EPS growth (sustainable estimate; the latest quarter is shown for context)
+  const quarterly = metrics.quarterlyEpsGrowth;
   checks.push({
     label: 'Positive EPS growth',
     passed: epsGrowth > 0,
-    value: `${epsGrowth.toFixed(1)}%`,
+    value:
+      quarterly !== null && quarterly !== undefined
+        ? `${epsGrowth.toFixed(1)}% a year; latest quarter vs a year ago ${quarterly.toFixed(1)}%`
+        : `${epsGrowth.toFixed(1)}% a year`,
     threshold: '> 0%',
     explanation: 'Lynch looked for companies growing earnings consistently.',
   });
@@ -69,9 +74,14 @@ export function evaluateLynch(
     explanation: 'Lynch preferred companies that generate real cash, not just accounting profits.',
   });
 
-  // Calculate Lynch fair value (EPS × EPS growth rate)
+  // Lynch fair value: EPS × growth (fair P/E = growth rate). Only for growth of
+  // at least `lynch.minGrowthPct` (slow growers: the method doesn't apply);
+  // growth counted at most `lynch.maxGrowthPct`.
+  const { minGrowthPct, maxGrowthPct } = DEFAULT_ENGINE_PARAMS.lynch;
   const eps = metrics.eps ?? 0;
-  const fairValue = eps > 0 && epsGrowth > 0 ? lynchFairValue(eps, epsGrowth) : null;
+  const slowGrower = metrics.epsGrowth !== null && epsGrowth < minGrowthPct;
+  const fairValue =
+    eps > 0 && !slowGrower && epsGrowth > 0 ? lynchFairValue(eps, Math.min(epsGrowth, maxGrowthPct)) : null;
   const buyBelow = fairValue !== null ? fairValue : null;
 
   const passedCount = checks.filter((c) => c.passed).length;
@@ -85,6 +95,7 @@ export function evaluateLynch(
     recommendation,
     fairValue,
     buyBelow,
+    fairValueNote: slowGrower ? 'slow-grower' : null,
     checks,
     summary: `Lynch analysis (${lynchCategory}): ${passedCount}/5 checks passed. ${bullish.length > 0 ? `Strengths: ${bullish.join(', ')}.` : ''} ${bearish.length > 0 ? `Concerns: ${bearish.join(', ')}.` : ''}`,
   };

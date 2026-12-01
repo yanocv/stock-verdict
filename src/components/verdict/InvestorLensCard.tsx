@@ -4,6 +4,7 @@ import type { InvestorVerdict } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface InvestorLensCardProps {
   verdict: InvestorVerdict;
@@ -28,6 +29,7 @@ function verdictBadgeVariant(rec: string) {
 }
 
 export function InvestorLensCard({ verdict }: InvestorLensCardProps) {
+  const t = useTranslations('common');
   const passedCount = verdict.checks.filter((c) => c.passed).length;
 
   return (
@@ -64,6 +66,9 @@ export function InvestorLensCard({ verdict }: InvestorLensCardProps) {
           </div>
         ))}
 
+        {verdict.fairValue === null && verdict.fairValueNote === 'slow-grower' && (
+          <div className="mt-3 pt-3 border-t text-sm text-muted-foreground">{t('lynchSlowGrower')}</div>
+        )}
         {verdict.fairValue !== null && (
           <div className="mt-3 pt-3 border-t text-sm text-muted-foreground">
             Fair Value:{' '}

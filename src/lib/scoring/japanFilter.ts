@@ -191,8 +191,8 @@ function evaluateGate2PEG(
       gate, name, status: 'SOFT_FAIL',
       value: 'PEG: N/A',
       threshold: `< ${thresholds.pegCeiling}`,
-      reason: 'PEG ratio not available (missing growth data).',
-      softFailNote: 'Calculate manually using EPS growth estimate.',
+      reason: 'PEG not used: expected EPS growth is below 5% a year (slow grower), or there is no growth estimate.',
+      softFailNote: 'For slow growers, judge value by P/E, P/B and dividend yield instead.',
     };
   }
 

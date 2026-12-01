@@ -161,6 +161,13 @@ export interface EngineParams {
     maxGrowth: number;
     defaultGrowth: number;
   };
+  /** Peter Lynch lens: fair P/E = growth rate, only inside this band (percent) */
+  lynch: {
+    /** Below this sustainable growth the method doesn't apply (slow grower): no fair value */
+    minGrowthPct: number;
+    /** Growth above this is counted at this (Lynch distrusted growth above ~25% lasting) */
+    maxGrowthPct: number;
+  };
 }
 
 export const DEFAULT_ENGINE_PARAMS: EngineParams = {
@@ -238,5 +245,9 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     minGrowth: -0.05,
     maxGrowth: 0.15,
     defaultGrowth: 0.05,
+  },
+  lynch: {
+    minGrowthPct: 5,
+    maxGrowthPct: 25,
   },
 };

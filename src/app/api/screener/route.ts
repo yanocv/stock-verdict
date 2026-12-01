@@ -9,7 +9,7 @@ import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { runAdvancedDCFForStock } from '@/lib/formulas/dcfAdvanced';
 import { estimateFairValue, isFinancialCompany } from '@/lib/formulas/fairValue';
 import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
-import { completeFinancials } from '@/lib/formulas/statements';
+import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
 import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
@@ -53,10 +53,12 @@ async function processTicker(
   // History is needed so screener fair values match the full analysis
   const [stockData, history] = await Promise.all([fetchStockData(ticker), fetchFinancialHistory(ticker)]);
   const { overview } = stockData;
-  const financials = completeFinancials(stockData.financials, history, overview);
+  const reportedFinancials = completeFinancials(stockData.financials, history, overview);
   const balanceSheet = completeBalanceSheet(stockData.balanceSheet, history);
   const benchmarks = getBenchmarksForSector(overview.sector || sector, overview.industry);
-  const dcfAnalysis = runAdvancedDCFForStock(overview, financials, balanceSheet, history, macroData);
+  const dcfAnalysis = runAdvancedDCFForStock(overview, reportedFinancials, balanceSheet, history, macroData);
+  // Same growth and PEG as the stock page (DCF's conservative growth)
+  const financials = withSustainableGrowth(reportedFinancials, dcfAnalysis.growthRate);
   const modelEstimate = estimateFairValue({ overview, financials, history, dcf: dcfAnalysis, benchmarks });
   // Saved AI research (free; the screener never starts new research), so verdicts match the stock page
   const events = getResearchStore()?.latest(overview.ticker)?.events ?? [];

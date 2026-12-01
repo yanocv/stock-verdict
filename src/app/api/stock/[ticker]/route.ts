@@ -17,7 +17,7 @@ import { calculateRSI, classifyRSI, calculateSMA, extractCloses } from '@/lib/fo
 import { runAdvancedDCFForStock } from '@/lib/formulas/dcfAdvanced';
 import { estimateFairValue, isFinancialCompany } from '@/lib/formulas/fairValue';
 import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
-import { completeFinancials } from '@/lib/formulas/statements';
+import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
 import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
@@ -52,7 +52,7 @@ export async function GET(
 
     const { overview, incomeStatement, calendarData, analystConsensus } = stockData;
     // Free cash flow from the annual statements; Yahoo's 12-month figure is unreliable
-    const financials = completeFinancials(stockData.financials, financialHistory, overview);
+    const reportedFinancials = completeFinancials(stockData.financials, financialHistory, overview);
     // Yahoo's snapshot has no balance sheet any more; take it from the statements
     const balanceSheet = completeBalanceSheet(stockData.balanceSheet, financialHistory);
 
@@ -92,7 +92,9 @@ export async function GET(
     };
 
     // 6. Advanced DCF with WACC + sensitivity table
-    const dcfAnalysis = runAdvancedDCFForStock(overview, financials, balanceSheet, financialHistory, macroData);
+    const dcfAnalysis = runAdvancedDCFForStock(overview, reportedFinancials, balanceSheet, financialHistory, macroData);
+    // From here on, growth and PEG use the DCF's conservative growth (not one quarter's jump)
+    const financials = withSustainableGrowth(reportedFinancials, dcfAnalysis.growthRate);
     const modelEstimate = estimateFairValue({
       overview,
       financials,

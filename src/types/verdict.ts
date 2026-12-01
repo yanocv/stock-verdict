@@ -40,6 +40,8 @@ export interface InvestorVerdict {
   recommendation: VerdictRecommendation;
   fairValue: number | null;
   buyBelow: number | null;
+  /** Why fairValue is missing, when the lens's method doesn't apply */
+  fairValueNote?: 'slow-grower' | null;
   checks: InvestorCheck[];
   summary: string;
 }

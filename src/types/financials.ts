@@ -11,7 +11,13 @@ export interface FinancialMetrics {
   freeCashFlow: number | null;
   operatingMargin: number | null;
   revenueGrowth: number | null;
+  /**
+   * Sustainable EPS growth a year, percent. Set by withSustainableGrowth to the
+   * DCF's conservative growth estimate; before that, Yahoo's earningsGrowth.
+   */
   epsGrowth: number | null;
+  /** Yahoo's earningsGrowth: latest quarter vs the same quarter a year ago (percent); shown, not scored */
+  quarterlyEpsGrowth?: number | null;
   dividendYield: number | null;
   payoutRatio: number | null;
   beta: number | null;
