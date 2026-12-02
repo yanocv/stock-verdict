@@ -51,6 +51,22 @@ describe('completeFinancials: EPS against the statements', () => {
     expect(completeFinancials({ ...fin, eps: -4.29, peRatio: null }, row, quote).eps).toBeCloseTo(18.96, 2);
   });
 
+  it("drops Yahoo's growth and recomputes ROE when its 12-month figures are distorted", () => {
+    // Mitsubishi Materials: Yahoo EPS 1,189 (one-off gain) vs 311 in the statement
+    const h = {
+      cashFlowAnnual: [],
+      incomeAnnual: [{ period: '2026', endDate: '2026-03-31', netIncome: 40_581 }],
+      balanceAnnual: [{ period: '2026', endDate: '2026-03-31', shareholderEquity: 736_109 }],
+    };
+    const f = completeFinancials({ ...fin, eps: 1188.85, epsGrowth: 629.7, roe: 22.3, peRatio: 3.3 }, h, { sharesOutstanding: 130.658, currentPrice: 3953 });
+    expect(f.eps).toBeCloseTo(310.6, 1);
+    expect(f.epsGrowth).toBeNull();
+    expect(f.quarterlyEpsGrowth).toBe(629.7);
+    expect(f.roe).toBeCloseTo(5.51, 2);
+    // ...and the page keeps showing the quarterly figure after the growth step
+    expect(withSustainableGrowth(f, 0.04).quarterlyEpsGrowth).toBe(629.7);
+  });
+
   it('fills a missing EPS from the statements', () => {
     expect(completeFinancials({ ...fin, eps: null, peRatio: null }, income(531_000), quote).eps).toBeCloseTo(18.96, 2);
   });

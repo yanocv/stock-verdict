@@ -116,8 +116,12 @@ export function estimateGrowthRate(
 ): number {
   const estimates: number[] = [];
 
+  // A one-off gain in the analysts' estimate isn't growth; Yahoo's quarterly
+  // growth then usually contains the same gain, so neither is used
+  const oneOff = oneOffForecast(financials);
   const { eps, forwardEps, forwardEpsAnalysts } = financials;
   if (
+    !oneOff &&
     eps !== null && eps !== undefined && eps > 0 &&
     isFiniteNumber(forwardEps) &&
     (forwardEpsAnalysts ?? 0) >= DCF_PARAMS.forecastMinAnalysts
@@ -128,6 +132,7 @@ export function estimateGrowthRate(
   // patent expiry the analysts already model)
   const { nextYearEps } = financials;
   if (
+    !oneOff &&
     isFiniteNumber(forwardEps) && forwardEps > 0 &&
     isFiniteNumber(nextYearEps) &&
     (forwardEpsAnalysts ?? 0) >= DCF_PARAMS.forecastMinAnalysts
@@ -141,7 +146,7 @@ export function estimateGrowthRate(
   const revenueCagr = seriesCagr(history?.incomeAnnual.map((p) => p.revenue) ?? []);
   if (revenueCagr !== null) {estimates.push(revenueCagr);}
 
-  if (financials.epsGrowth !== null && financials.epsGrowth !== undefined) {
+  if (!oneOff && financials.epsGrowth !== null && financials.epsGrowth !== undefined) {
     estimates.push(financials.epsGrowth / 100);
   }
 
@@ -218,17 +223,37 @@ export interface CashFlowBase {
 }
 
 /**
+ * True when analysts' current-year EPS estimate looks like a one-off gain
+ * rather than growth: more than `dcf.oneOffForecast.ratio` × positive
+ * trailing EPS, and next year's estimate doesn't confirm it (missing, or
+ * below `confirm` × this year's). A recovery that analysts expect to hold
+ * (Takeda: ¥23 → ¥140 → ¥205) still counts.
+ */
+export function oneOffForecast(
+  financials: Partial<Pick<FinancialMetrics, 'eps' | 'forwardEps' | 'nextYearEps'>>
+): boolean {
+  const { eps, forwardEps, nextYearEps } = financials;
+  const { ratio, confirm } = DCF_PARAMS.oneOffForecast;
+  if (!isFiniteNumber(eps) || eps <= 0 || !isFiniteNumber(forwardEps) || forwardEps <= ratio * eps) {return false;}
+  return !(isFiniteNumber(nextYearEps) && nextYearEps >= confirm * forwardEps);
+}
+
+/**
  * EPS the valuation starts from: trailing EPS, blended half-and-half with
  * analysts' current-year estimate when at least `dcf.forecastMinAnalysts`
  * cover the stock. Half backward, half forward, so neither a stale year nor
  * optimistic analysts decide alone.
  */
 export function currentEps(
-  financials: Pick<FinancialMetrics, 'eps' | 'forwardEps' | 'forwardEpsAnalysts'>
+  financials: Pick<FinancialMetrics, 'eps' | 'forwardEps' | 'forwardEpsAnalysts'> & Partial<Pick<FinancialMetrics, 'nextYearEps'>>
 ): number | null {
   const { eps, forwardEps, forwardEpsAnalysts } = financials;
   const forecast =
-    isFiniteNumber(forwardEps) && (forwardEpsAnalysts ?? 0) >= DCF_PARAMS.forecastMinAnalysts ? forwardEps : null;
+    isFiniteNumber(forwardEps) &&
+    (forwardEpsAnalysts ?? 0) >= DCF_PARAMS.forecastMinAnalysts &&
+    !oneOffForecast(financials)
+      ? forwardEps
+      : null;
   if (eps !== null && forecast !== null) {return (eps + forecast) / 2;}
   return eps ?? forecast;
 }
@@ -287,7 +312,8 @@ export function persistentFcf(
  * earnings, average free cash flow is used if positive; otherwise null.
  */
 export function selectCashFlowBase(
-  financials: Pick<FinancialMetrics, 'freeCashFlow' | 'eps' | 'roe' | 'forwardEps' | 'forwardEpsAnalysts'>,
+  financials: Pick<FinancialMetrics, 'freeCashFlow' | 'eps' | 'roe' | 'forwardEps' | 'forwardEpsAnalysts'> &
+    Partial<Pick<FinancialMetrics, 'nextYearEps'>>,
   history: Pick<FinancialHistory, 'cashFlowAnnual' | 'incomeAnnual'> | null | undefined,
   sharesOutstanding: number,
   longRunGrowth: number,

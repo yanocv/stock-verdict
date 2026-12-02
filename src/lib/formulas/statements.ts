@@ -12,7 +12,7 @@ import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
  */
 export function completeFinancials(
   financials: FinancialMetrics,
-  history: Pick<FinancialHistory, 'cashFlowAnnual'> & Partial<Pick<FinancialHistory, 'incomeAnnual'>> | null | undefined,
+  history: Pick<FinancialHistory, 'cashFlowAnnual'> & Partial<Pick<FinancialHistory, 'incomeAnnual' | 'balanceAnnual'>> | null | undefined,
   quote?: { sharesOutstanding: number; currentPrice: number }
 ): FinancialMetrics {
   const latestFcf = latestValue(history?.cashFlowAnnual ?? [], (p) => p.freeCashFlow);
@@ -46,6 +46,20 @@ export function completeFinancials(
         eps: statementEps,
         peRatio: statementEps > 0 && quote.currentPrice > 0 ? quote.currentPrice / statementEps : null,
       };
+      // Yahoo's quarterly EPS growth and ROE come from the same distorted
+      // 12-month figures (Mitsubishi Materials, Dec 2026: a one-off gain gave
+      // EPS ¥1,189 vs ¥311 in the statement, +630% growth and ROE 22% vs 5.5%).
+      // Growth isn't used (kept for display only); ROE = statement net income
+      // ÷ latest shareholder equity. Not when Yahoo's EPS was simply missing.
+      if (yahooEps !== null) {
+        const equity = latestValue(history?.balanceAnnual ?? [], (p) => p.shareholderEquity);
+        result = {
+          ...result,
+          quarterlyEpsGrowth: financials.epsGrowth,
+          epsGrowth: null,
+          roe: equity !== undefined && equity > 0 ? (netIncome / equity) * 100 : result.roe,
+        };
+      }
     }
   }
   return result;
@@ -81,7 +95,7 @@ export function withSustainableGrowth(financials: FinancialMetrics, growthRate: 
   const appliesToGrowth = growthPct !== null && growthPct >= DEFAULT_ENGINE_PARAMS.lynch.minGrowthPct;
   return {
     ...financials,
-    quarterlyEpsGrowth: financials.epsGrowth,
+    quarterlyEpsGrowth: financials.quarterlyEpsGrowth !== undefined ? financials.quarterlyEpsGrowth : financials.epsGrowth,
     epsGrowth: growthPct,
     pegRatio:
       pe !== null && pe > 0 && appliesToGrowth ? pe / (growthPct + Math.max(0, financials.dividendYield ?? 0)) : null,

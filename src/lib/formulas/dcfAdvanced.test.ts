@@ -10,6 +10,7 @@ import {
   solveImpliedGrowth,
   cashConversion,
   currentEps,
+  oneOffForecast,
   getCurrencyMismatch,
   projectCashFlows,
   cagr,
@@ -462,6 +463,35 @@ describe('currentEps', () => {
   it('uses trailing EPS alone without an estimate, and the estimate alone without EPS', () => {
     expect(currentEps({ eps: 88 })).toBe(88);
     expect(currentEps({ eps: null, forwardEps: 135, forwardEpsAnalysts: 16 })).toBe(135);
+  });
+});
+
+describe('one-off gain in the analyst estimate', () => {
+  it('flags an estimate above 2× trailing EPS that next year does not confirm', () => {
+    // Mitsubishi Materials-like: 311 → 1,148 → 660
+    expect(oneOffForecast({ eps: 311, forwardEps: 1148, nextYearEps: 660 })).toBe(true);
+    expect(oneOffForecast({ eps: 311, forwardEps: 1148 })).toBe(true);
+    // Takeda-like recovery that holds: 23 → 140 → 205
+    expect(oneOffForecast({ eps: 23, forwardEps: 140, nextYearEps: 205 })).toBe(false);
+    // Ordinary growth, and loss-makers, are not flagged
+    expect(oneOffForecast({ eps: 100, forwardEps: 150, nextYearEps: 90 })).toBe(false);
+    expect(oneOffForecast({ eps: -10, forwardEps: 50, nextYearEps: 20 })).toBe(false);
+  });
+
+  it('keeps a one-off estimate out of current EPS and out of the growth inputs', () => {
+    const fin = { eps: 311, forwardEps: 1148, nextYearEps: 660, forwardEpsAnalysts: 5, epsGrowth: 629.7 };
+    expect(currentEps(fin)).toBe(311);
+    // Only revenue growth is left: 4% → 3% + 0.5 × (4% − 3%)
+    const history = {
+      cashFlowAnnual: [],
+      incomeAnnual: [
+        { period: '2024', endDate: '', revenue: 100 },
+        { period: '2025', endDate: '', revenue: 104 },
+        { period: '2026', endDate: '', revenue: 108.16 },
+      ],
+    };
+    const { growthShrink } = DEFAULT_ENGINE_PARAMS.dcf;
+    expect(estimateGrowthRate(fin, history)).toBeCloseTo(0.03 + growthShrink * (0.04 - 0.03), 6);
   });
 });
 

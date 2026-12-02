@@ -117,7 +117,8 @@ export function estimateFairValue(input: {
   financials: Pick<
     FinancialMetrics,
     'roe' | 'beta' | 'eps' | 'forwardEps' | 'forwardEpsAnalysts' | 'operatingMargin' | 'netProfitMargin'
-  >;
+  > &
+    Partial<Pick<FinancialMetrics, 'nextYearEps'>>;
   history: Pick<FinancialHistory, 'incomeAnnual' | 'balanceAnnual'> | null | undefined;
   dcf: Pick<DCFAnalysis, 'baseCase' | 'cashFlowBasis' | 'riskFreeRate' | 'currencyMismatch' | 'sensitivityTable'> &
     Partial<Pick<DCFAnalysis, 'persistentFcfPerShare'>>;

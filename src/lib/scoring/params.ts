@@ -147,6 +147,13 @@ export interface EngineParams {
      * current EPS = (trailing EPS + estimate) ÷ 2.
      */
     forecastMinAnalysts: number;
+    /**
+     * Analysts' current-year EPS estimate above `ratio` × trailing EPS, not
+     * confirmed by next year's estimate (next < `confirm` × this year's),
+     * is treated as a one-off gain: it isn't blended into current EPS or used
+     * as growth (oneOffForecast).
+     */
+    oneOffForecast: { ratio: number; confirm: number };
     /** Lowest share of earnings counted as distributable in the earnings method */
     minPayout: number;
     /**
@@ -238,6 +245,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     growthInputClip: { min: -0.10, max: 0.25 },
     growthShrink: 0.5,
     forecastMinAnalysts: 3,
+    oneOffForecast: { ratio: 2, confirm: 0.8 },
     minPayout: 0.5,
     sanityCap: 1.5,
     equityRiskPremium: 0.055, // Damodaran global estimate
