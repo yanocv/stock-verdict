@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateBuffett } from './buffettScore';
-import type { FinancialMetrics, BalanceSheet } from '@/types';
+import type { FinancialMetrics } from '@/types';
 
 const strongMetrics: FinancialMetrics = {
   eps: 10,
@@ -40,81 +40,50 @@ const weakMetrics: FinancialMetrics = {
   beta: 2.2,
 };
 
-const balanceSheet: BalanceSheet = {
-  totalCurrentAssets: 2_000_000,
-  totalCurrentLiabilities: 800_000,
-  totalAssets: 5_000_000,
-  totalLiabilities: 2_000_000,
-  shareholderEquity: 3_000_000,
-  longTermDebt: 500_000,
-  totalDebt: 900_000,
-  cash: 500_000,
-  retainedEarnings: 2_000_000,
-};
+// Fair value 120, buy-below 90 (75%)
+const cheap = { fairValue: 120, currentPrice: 80, market: 'US' as const };
+const pricey = { fairValue: 120, currentPrice: 110, market: 'US' as const };
 
 describe('evaluateBuffett', () => {
-  it('returns BUY for a company passing all Buffett checks', () => {
-    const result = evaluateBuffett(strongMetrics, balanceSheet);
+  it('returns BUY for a good business priced below buy-below', () => {
+    const result = evaluateBuffett(strongMetrics, cheap);
     expect(result.lens).toBe('buffett');
     expect(result.recommendation).toBe('BUY');
     expect(result.checks).toHaveLength(6);
+    expect(result.buyBelow).toBeCloseTo(90, 6);
   });
 
-  it('returns AVOID for a company failing most Buffett checks', () => {
-    const result = evaluateBuffett(weakMetrics, balanceSheet);
-    expect(result.recommendation).toBe('AVOID');
+  it('returns WAIT for a good business priced above buy-below', () => {
+    expect(evaluateBuffett(strongMetrics, pricey).recommendation).toBe('WAIT');
+    expect(evaluateBuffett(strongMetrics, { ...cheap, fairValue: null }).recommendation).toBe('WAIT');
   });
 
-  it('includes all 6 checks', () => {
-    const result = evaluateBuffett(strongMetrics, balanceSheet);
-    expect(result.checks).toHaveLength(6);
+  it('returns AVOID for a weak business, even when cheap', () => {
+    expect(evaluateBuffett(weakMetrics, cheap).recommendation).toBe('AVOID');
   });
 
-  it('provides a non-empty summary', () => {
-    const result = evaluateBuffett(strongMetrics, balanceSheet);
-    expect(result.summary).toBeTruthy();
+  it('uses a 10% ROE bar for Japanese stocks and 15% for US stocks', () => {
+    const m = { ...strongMetrics, roe: 12 };
+    expect(evaluateBuffett(m, { ...cheap, market: 'JP' }).checks[0]).toMatchObject({ label: 'ROE > 10%', passed: true });
+    expect(evaluateBuffett(m, cheap).checks[0]).toMatchObject({ label: 'ROE > 15%', passed: false });
   });
 
-  it('provides a buy-below price with margin of safety applied', () => {
-    const result = evaluateBuffett(strongMetrics, balanceSheet);
-    if (result.fairValue !== null) {
-      expect(result.buyBelow).toBeCloseTo(result.fairValue * 0.75, 0);
-    }
-  });
-
-  it('returns WAIT when 3–4 checks pass', () => {
+  it('returns WAIT for a middling business (3 of 6) even when cheap', () => {
     const midMetrics: FinancialMetrics = {
       ...strongMetrics,
       roe: 12,            // fails ROE > 15%
       debtToEquity: 0.8,  // fails D/E < 0.5
       operatingMargin: 10, // fails operating margin > 15%
     };
-    const result = evaluateBuffett(midMetrics, balanceSheet);
-    expect(result.recommendation).toBe('WAIT');
+    expect(evaluateBuffett(midMetrics, cheap).recommendation).toBe('WAIT');
   });
 
   it('shows N/A for D/E value when debtToEquity is null', () => {
-    const nullDeMetrics: FinancialMetrics = { ...strongMetrics, debtToEquity: null };
-    const result = evaluateBuffett(nullDeMetrics, balanceSheet);
-    const deCheck = result.checks.find((c) => c.label === 'Debt/Equity < 0.5');
-    expect(deCheck?.value).toBe('N/A');
-  });
-
-  it('returns null fairValue when freeCashFlow is zero or negative', () => {
-    const noFcfMetrics: FinancialMetrics = { ...strongMetrics, freeCashFlow: 0 };
-    const result = evaluateBuffett(noFcfMetrics, balanceSheet);
-    expect(result.fairValue).toBeNull();
-    expect(result.buyBelow).toBeNull();
-  });
-
-  it('returns null fairValue when shareholderEquity is zero', () => {
-    const zeroEquitySheet: BalanceSheet = { ...balanceSheet, shareholderEquity: 0 };
-    const result = evaluateBuffett(strongMetrics, zeroEquitySheet);
-    expect(result.fairValue).toBeNull();
+    const result = evaluateBuffett({ ...strongMetrics, debtToEquity: null }, cheap);
+    expect(result.checks.find((c) => c.label === 'Debt/Equity < 0.5')?.value).toBe('N/A');
   });
 
   it('summary mentions the number of passed checks', () => {
-    const result = evaluateBuffett(strongMetrics, balanceSheet);
-    expect(result.summary).toMatch(/\d\/6/);
+    expect(evaluateBuffett(strongMetrics, cheap).summary).toMatch(/\d\/6/);
   });
 });

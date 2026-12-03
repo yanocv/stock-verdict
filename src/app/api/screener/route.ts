@@ -1,20 +1,19 @@
-import { fetchStockData } from '@/lib/services/yahooFinance';
 import { fetchMacroData } from '@/lib/services/macroService';
-import { generateVerdict } from '@/lib/scoring/verdictEngine';
-import { scoreMacro } from '@/lib/scoring/macroScore';
-import { determineMacroRegime } from '@/lib/scoring/macroRegime';
-import type { MacroData } from '@/types';
-import { getBenchmarksForSector } from '@/lib/benchmarks/industries';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
-import { runAdvancedDCFForStock } from '@/lib/formulas/dcfAdvanced';
-import { estimateFairValue, isFinancialCompany } from '@/lib/formulas/fairValue';
-import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
-import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
-import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
-import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
-import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
-import { fetchFinancialHistory } from '@/lib/services/financialHistoryService';
+import {
+  analyzeStock,
+  fetchStockInputs,
+  logVerdict,
+  marketInputs,
+  type MarketInputs,
+} from '@/lib/analysis/analyzeStock';
 
+/**
+ * Nikkei screener: runs the same analysis as the stock page
+ * (lib/analysis/analyzeStock.ts) over the fixed list in NIKKEI_UNIVERSE, in
+ * list order. The only difference: AI research is read from what was saved
+ * (never started here), so a scan costs no API budget.
+ */
 export interface ScreenerResult {
   ticker: string;
   name: string;
@@ -35,83 +34,12 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Market inputs fetched once per scan and shared by every ticker. */
-interface MarketContext {
-  macroData: MacroData;
-  macroScore: number;
-  /** Extra margin of safety (decimal) required by the market regime */
-  requiredMosBonus: number;
-  regime: string;
-}
+async function processTicker(ticker: string, name: string, sector: string, market: MarketInputs): Promise<ScreenerResult> {
+  const inputs = await fetchStockInputs(ticker);
+  const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
+  logVerdict(analysis, 'screener');
 
-async function processTicker(
-  ticker: string,
-  name: string,
-  sector: string,
-  { macroData, macroScore, requiredMosBonus, regime }: MarketContext
-): Promise<ScreenerResult> {
-  // History is needed so screener fair values match the full analysis
-  const [stockData, history] = await Promise.all([fetchStockData(ticker), fetchFinancialHistory(ticker)]);
-  const { overview } = stockData;
-  const reportedFinancials = completeFinancials(stockData.financials, history, overview);
-  const balanceSheet = completeBalanceSheet(stockData.balanceSheet, history);
-  const benchmarks = getBenchmarksForSector(overview.sector || sector, overview.industry);
-  const dcfAnalysis = runAdvancedDCFForStock(overview, reportedFinancials, balanceSheet, history, macroData);
-  // Same growth and PEG as the stock page (DCF's conservative growth)
-  const financials = withSustainableGrowth(reportedFinancials, dcfAnalysis.growthRate);
-  const modelEstimate = estimateFairValue({ overview, financials, history, dcf: dcfAnalysis, benchmarks });
-  // Saved AI research (free; the screener never starts new research), so verdicts match the stock page
-  const events = getResearchStore()?.latest(overview.ticker)?.events ?? [];
-  const currentYear = new Date().getUTCFullYear();
-  const eventAdjustment = applyEvents(modelEstimate, events, dcfAnalysis.wacc ?? 0.08, currentYear);
-  const fairValue = eventAdjustment.estimate;
-  const isBank = modelEstimate.method === 'pb-roe';
-
-  const verdict = generateVerdict({
-    financials,
-    balanceSheet,
-    price: overview.currentPrice,
-    industryBenchmarks: benchmarks,
-    sector: overview.sector || sector,
-    macroScore,
-    newsScore: 5, // neutral — skip per-ticker news fetch to keep screener fast
-    dcfFairValuePerShare: fairValue.value,
-    sharesOutstanding: overview.sharesOutstanding,
-    currencyMismatch: dcfAnalysis.currencyMismatch != null,
-    requiredMosBonus,
-    nonOperatingEarnings: fairValue.unavailableReason === 'non-operating-earnings',
-    bearFairValuePerShare: fairValue.bear,
-    financialCompany: isFinancialCompany(overview),
-    equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
-    uncertainValue: fairValue.method === 'dcf-earnings' || fairValue.adjustment === 'capped' || eventAdjustment.severe,
-    impliedGrowth: isBank ? null : dcfAnalysis.impliedGrowthRate ?? null,
-    modelGrowth: isBank ? null : dcfAnalysis.growthRate,
-    extraReasons: eventReasons(eventAdjustment, events),
-  });
-
-  try {
-    getVerdictLog()?.save({
-      stock: {
-        ticker: overview.ticker, name: overview.name, sector: overview.sector, industry: overview.industry,
-        currency: overview.currency, financialCurrency: overview.financialCurrency,
-      },
-      source: 'screener',
-      price: overview.currentPrice,
-      dataAsOf: null,
-      verdict,
-      fairValue: {
-        bear: fairValue.bear, bull: fairValue.bull, method: fairValue.method,
-        note: fairValue.unavailableReason ?? fairValue.adjustment,
-      },
-      regime,
-      regimeMosBonus: requiredMosBonus,
-      params: DEFAULT_ENGINE_PARAMS,
-      inputs: { financials, balanceSheet, dcf: dcfAnalysis, macro: macroData, research: events },
-    });
-  } catch (err) {
-    console.error('[verdict log] save failed:', err);
-  }
-
+  const { overview, verdict } = analysis;
   const upside =
     verdict.fairValue !== null && overview.currentPrice > 0
       ? Math.round(((verdict.fairValue - overview.currentPrice) / overview.currentPrice) * 100)
@@ -141,14 +69,7 @@ export async function GET() {
 
       try {
         // Fetch macro once — shared across all tickers
-        const macroData = await fetchMacroData();
-        const regimeResult = determineMacroRegime(macroData);
-        const market: MarketContext = {
-          macroData,
-          macroScore: scoreMacro(macroData),
-          requiredMosBonus: regimeResult.marginOfSafetyBonus / 100,
-          regime: regimeResult.regime,
-        };
+        const market = marketInputs(await fetchMacroData());
 
         let processed = 0;
         const total = NIKKEI_UNIVERSE.length;

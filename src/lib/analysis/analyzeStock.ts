@@ -1,0 +1,271 @@
+import { fetchStockData, type YahooStockData } from '@/lib/services/yahooFinance';
+import { fetchStockNews, scoreNews } from '@/lib/services/newsService';
+import { fetchFinancialHistory, fetchPriceHistory } from '@/lib/services/financialHistoryService';
+import { generateVerdict } from '@/lib/scoring/verdictEngine';
+import { evaluateBuffett } from '@/lib/scoring/buffettScore';
+import { evaluateGraham } from '@/lib/scoring/grahamScore';
+import { evaluateLynch } from '@/lib/scoring/lynchScore';
+import { scoreMacro } from '@/lib/scoring/macroScore';
+import { determineMacroRegime, type MacroRegimeResult } from '@/lib/scoring/macroRegime';
+import { runJapanFilter } from '@/lib/scoring/japanFilter';
+import { getBenchmarksForSector } from '@/lib/benchmarks/industries';
+import { calculateRSI, classifyRSI, calculateSMA, extractCloses } from '@/lib/formulas/rsi';
+import { runAdvancedDCFForStock } from '@/lib/formulas/dcfAdvanced';
+import { estimateFairValue, isFinancialCompany } from '@/lib/formulas/fairValue';
+import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
+import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
+import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
+import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
+import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
+import type { CompanyResearch, ResearchStatus } from '@/lib/research/types';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import type {
+  ChartDataPoint,
+  FinancialHistory,
+  MacroData,
+  NewsArticle,
+  StockOverview,
+  StockVerdictResponse,
+  TechnicalIndicators,
+} from '@/types';
+
+/**
+ * One analysis pipeline for every place that shows a verdict: the stock page
+ * (`/api/stock/[ticker]`) and the Nikkei screener (`/api/screener`). Both call
+ * `analyzeStock`, so a ticker gets the same fair value, scores and verdict in
+ * both. The only difference is AI research: the stock page may start new
+ * research (`research: 'live'`); the screener only reads saved research
+ * (`'saved'`), so a scan never spends API budget.
+ */
+
+/** Per-stock data fetched from Yahoo. */
+export interface StockInputs {
+  stockData: YahooStockData;
+  financialHistory: FinancialHistory;
+  priceHistory: ChartDataPoint[];
+  news: NewsArticle[];
+}
+
+/** Market data fetched once and shared by every stock in a request or scan. */
+export interface MarketInputs {
+  macroData: MacroData;
+  macroScore: number;
+  macroRegime: MacroRegimeResult;
+}
+
+/** Everything the stock page returns, except the AI narrative (stock page only). */
+export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
+
+/** "7203" → "7203.T"; other symbols upper-cased. */
+export function normalizeTicker(ticker: string): string {
+  const t = ticker.trim();
+  return /^\d{4}$/.test(t) ? `${t}.T` : t.toUpperCase();
+}
+
+export async function fetchStockInputs(ticker: string): Promise<StockInputs> {
+  const [stockData, news, financialHistory, priceHistory] = await Promise.all([
+    fetchStockData(ticker),
+    fetchStockNews(ticker),
+    fetchFinancialHistory(ticker),
+    fetchPriceHistory(ticker),
+  ]);
+  return { stockData, news, financialHistory, priceHistory };
+}
+
+export function marketInputs(macroData: MacroData): MarketInputs {
+  return { macroData, macroScore: scoreMacro(macroData), macroRegime: determineMacroRegime(macroData) };
+}
+
+/** RSI, moving averages and the 52-week position from daily closes. */
+export function technicalIndicatorsFor(
+  priceHistory: ChartDataPoint[],
+  overview: Pick<StockOverview, 'currentPrice' | 'fiftyTwoWeekHigh' | 'fiftyTwoWeekLow'>
+): TechnicalIndicators {
+  const closes = extractCloses(priceHistory);
+  const rsi = calculateRSI(closes);
+  const sma50 = calculateSMA(closes, 50);
+  const sma200 = calculateSMA(closes, 200);
+  const price = overview.currentPrice;
+  const high = overview.fiftyTwoWeekHigh;
+  const low = overview.fiftyTwoWeekLow;
+  return {
+    rsi,
+    rsiSignal: rsi !== null ? classifyRSI(rsi) : null,
+    fiftyTwoWeekPosition: high > low ? Math.round(((price - low) / (high - low)) * 100) : null,
+    sma50,
+    sma200,
+    trendVsSma50: sma50 !== null ? (price > sma50 ? 'above' : 'below') : null,
+    trendVsSma200: sma200 !== null ? (price > sma200 ? 'above' : 'below') : null,
+  };
+}
+
+export async function analyzeStock(
+  ticker: string,
+  inputs: StockInputs,
+  market: MarketInputs,
+  opts: {
+    /** 'live': may start new AI research (stock page). 'saved': saved research only (screener). */
+    research: 'live' | 'saved';
+    /** Sector to use when Yahoo gives none (the screener's list has one per ticker) */
+    sectorHint?: string;
+  }
+): Promise<StockAnalysis> {
+  const { stockData, financialHistory, priceHistory, news } = inputs;
+  const { macroData, macroScore, macroRegime } = market;
+  const { overview, incomeStatement, calendarData, analystConsensus } = stockData;
+  const sector = overview.sector || opts.sectorHint || '';
+
+  // Free cash flow and (when Yahoo contradicts them) EPS from the annual statements
+  const reportedFinancials = completeFinancials(stockData.financials, financialHistory, overview);
+  // Yahoo's snapshot has no balance sheet any more; take it from the statements
+  const balanceSheet = completeBalanceSheet(stockData.balanceSheet, financialHistory);
+  const newsScore = scoreNews(news);
+  const benchmarks = getBenchmarksForSector(sector, overview.industry);
+  const technicalIndicators = technicalIndicatorsFor(priceHistory, overview);
+
+  const dcfAnalysis = runAdvancedDCFForStock(overview, reportedFinancials, balanceSheet, financialHistory, macroData);
+  // From here on, growth and PEG use the DCF's conservative growth (not one quarter's jump)
+  const financials = withSustainableGrowth(reportedFinancials, dcfAnalysis.growthRate);
+  const modelEstimate = estimateFairValue({ overview, financials, history: financialHistory, dcf: dcfAnalysis, benchmarks });
+
+  // AI research on known company events. Sourced negative events lower the
+  // fair value by fixed rules (eventAdjustment.ts).
+  const currentYear = new Date().getUTCFullYear();
+  const isBank = modelEstimate.method === 'pb-roe';
+  const impliedGrowth = isBank ? null : dcfAnalysis.impliedGrowthRate ?? null;
+  const modelGrowth = isBank ? null : dcfAnalysis.growthRate;
+  const store = getResearchStore();
+  let researchStatus: ResearchStatus;
+  let research: CompanyResearch | null;
+  if (opts.research === 'live' && store) {
+    const outcome = await getCompanyResearch(
+      {
+        ticker: overview.ticker, name: overview.name, industry: overview.industry, currency: overview.currency,
+        currentYear, impliedGrowth, modelGrowth, eps: financials.eps,
+        forwardEps: financials.forwardEps ?? null, nextYearEps: financials.nextYearEps ?? null,
+      },
+      { store, config: readResearchConfig() }
+    );
+    researchStatus = outcome.status;
+    research = outcome.research;
+  } else {
+    // Saved research only: free, and the same events the stock page used
+    research = store?.latest(overview.ticker) ?? null;
+    researchStatus = research ? 'cached' : store ? 'disabled' : 'error';
+  }
+  const events = research?.events ?? [];
+  const eventAdjustment = applyEvents(modelEstimate, events, dcfAnalysis.wacc ?? 0.08, currentYear);
+  const fairValueEstimate = eventAdjustment.estimate;
+
+  const verdict = generateVerdict({
+    financials,
+    balanceSheet,
+    price: overview.currentPrice,
+    industryBenchmarks: benchmarks,
+    sector,
+    macroScore,
+    newsScore,
+    technicalIndicators,
+    dcfFairValuePerShare: fairValueEstimate.value,
+    sharesOutstanding: overview.sharesOutstanding,
+    currencyMismatch: dcfAnalysis.currencyMismatch != null,
+    requiredMosBonus: macroRegime.marginOfSafetyBonus / 100,
+    nonOperatingEarnings: fairValueEstimate.unavailableReason === 'non-operating-earnings',
+    bearFairValuePerShare: fairValueEstimate.bear,
+    financialCompany: isFinancialCompany(overview),
+    equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
+    uncertainValue:
+      fairValueEstimate.method === 'dcf-earnings' || fairValueEstimate.adjustment === 'capped' || eventAdjustment.severe,
+    impliedGrowth,
+    modelGrowth,
+    extraReasons: eventReasons(eventAdjustment, events),
+  });
+
+  // Investor lenses (side cards): business fit + price against each lens's own value
+  const lensMarket = ticker.endsWith('.T') ? 'JP' : 'US';
+  const price = overview.currentPrice;
+  // Lens values come from statement amounts and earnings: meaningless when the
+  // statements use another currency than the price (ADRs) or the profit isn't from operations
+  const lensValuesUsable = fairValueEstimate.unavailableReason === null;
+  const buffett = evaluateBuffett(financials, {
+    // Buffett's intrinsic value is the verdict's fair value: one estimate for the whole page
+    fairValue: lensValuesUsable ? fairValueEstimate.value : null,
+    currentPrice: price,
+    market: lensMarket,
+  });
+  const graham = evaluateGraham(
+    financials,
+    balanceSheet,
+    { currentPrice: price, sharesOutstanding: overview.sharesOutstanding },
+    { history: financialHistory, fairPe: benchmarks.pe.fair, valuesUsable: lensValuesUsable }
+  );
+  const lynch = evaluateLynch(financials, balanceSheet, { currentPrice: price, valuesUsable: lensValuesUsable });
+
+  const japanFilter = runJapanFilter(
+    ticker,
+    financials,
+    { cash: balanceSheet.cash, totalDebt: balanceSheet.totalDebt },
+    sector,
+    overview.industry
+  );
+
+  return {
+    overview,
+    financials,
+    balanceSheet,
+    incomeStatement,
+    verdict,
+    investorVerdicts: { buffett, graham, lynch },
+    news,
+    macroData,
+    macroRegime,
+    calendarData,
+    financialHistory,
+    priceHistory,
+    analystConsensus,
+    technicalIndicators,
+    dcfAnalysis,
+    fairValueEstimate,
+    japanFilter,
+    research: {
+      status: researchStatus,
+      researchedAt: research?.researchedAt ?? null,
+      model: research?.model ?? null,
+      summary: research?.summary ?? null,
+      events,
+      appliedTitles: eventAdjustment.applied.map((a) => a.event.title),
+      valueFactor: eventAdjustment.factor,
+    },
+  };
+}
+
+/** Decision journal: records the verdict and what it was based on. Never throws. */
+export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): void {
+  const { overview, verdict, fairValueEstimate: fv, macroRegime } = analysis;
+  try {
+    getVerdictLog()?.save({
+      stock: {
+        ticker: overview.ticker, name: overview.name, sector: overview.sector, industry: overview.industry,
+        currency: overview.currency, financialCurrency: overview.financialCurrency,
+      },
+      source,
+      price: overview.currentPrice,
+      dataAsOf: analysis.priceHistory.at(-1)?.date ?? null,
+      verdict,
+      fairValue: { bear: fv.bear, bull: fv.bull, method: fv.method, note: fv.unavailableReason ?? fv.adjustment },
+      regime: macroRegime.regime,
+      regimeMosBonus: macroRegime.marginOfSafetyBonus / 100,
+      params: DEFAULT_ENGINE_PARAMS,
+      inputs: {
+        financials: analysis.financials,
+        balanceSheet: analysis.balanceSheet,
+        dcf: analysis.dcfAnalysis,
+        technicals: analysis.technicalIndicators,
+        macro: analysis.macroData,
+        research: analysis.research,
+      },
+    });
+  } catch (err) {
+    console.error('[verdict log] save failed:', err);
+  }
+}

@@ -1,24 +1,34 @@
-import type { FinancialMetrics, BalanceSheet, InvestorVerdict, InvestorCheck } from '@/types';
-import { dcfFairValue } from '@/lib/formulas/valuation';
+import type { FinancialMetrics, InvestorVerdict, InvestorCheck } from '@/types';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { lensVerdict } from '@/lib/scoring/lensVerdict';
 
 /**
- * Evaluates a stock through Warren Buffett's investment lens.
- * Focuses on: ROE consistency, low debt, owner earnings, profit margins, moat.
+ * Evaluates a stock through Warren Buffett's lens: a good business (returns on
+ * equity, low debt, margins, cash) bought below its value. The value is the
+ * verdict's own fair value (one estimate for the whole page); buy-below is
+ * `lenses.buffettBuyBelowFactor` of it. The ROE bar is lower for Japanese
+ * stocks (`lenses.buffettRoeMinJp`): 15% is a US standard, while the TOPIX
+ * average is about 9% and the TSE's target 8%.
  */
 export function evaluateBuffett(
   metrics: FinancialMetrics,
-  balanceSheet: BalanceSheet
+  opts: { fairValue: number | null; currentPrice: number; market: 'JP' | 'US' }
 ): InvestorVerdict {
+  const p = DEFAULT_ENGINE_PARAMS.lenses;
   const checks: InvestorCheck[] = [];
 
-  // 1. ROE > 15%
+  // 1. Return on equity
+  const roeMin = opts.market === 'JP' ? p.buffettRoeMinJp : p.buffettRoeMin;
   const roe = metrics.roe ?? 0;
   checks.push({
-    label: 'ROE > 15%',
-    passed: roe > 15,
+    label: `ROE > ${roeMin}%`,
+    passed: roe > roeMin,
     value: `${roe.toFixed(1)}%`,
-    threshold: '> 15%',
-    explanation: 'Return on equity above 15% indicates consistent profitability and competitive advantage.',
+    threshold: `> ${roeMin}%`,
+    explanation:
+      opts.market === 'JP'
+        ? 'Return on equity well above the Japanese average (~9%) indicates consistent profitability.'
+        : 'Return on equity above 15% indicates consistent profitability and competitive advantage.',
   });
 
   // 2. Debt-to-Equity < 0.5
@@ -71,36 +81,18 @@ export function evaluateBuffett(
     explanation: 'Sustained high operating margins often signal a durable competitive moat.',
   });
 
-  // Calculate intrinsic value via DCF (use free cash flow as proxy)
-  // sharesOutstanding = 1 is a placeholder; the result represents total enterprise value.
-  // Real per-share value requires actual shares outstanding from stock data (Phase 2).
-  let fairValue: number | null = null;
-  if (fcf > 0 && balanceSheet.shareholderEquity > 0) {
-    fairValue = dcfFairValue({
-      freeCashFlow: fcf,
-      growthRate: Math.min((metrics.epsGrowth ?? 5) / 100, 0.15),
-      discountRate: 0.09,
-      terminalGrowthRate: 0.03,
-      sharesOutstanding: 1,
-      projectionYears: 10,
-    });
-  }
-
-  // Apply 25% margin of safety
-  const buyBelow = fairValue !== null ? fairValue * 0.75 : null;
-
+  const fairValue = opts.fairValue;
+  const buyBelow = fairValue !== null ? fairValue * p.buffettBuyBelowFactor : null;
   const passedCount = checks.filter((c) => c.passed).length;
-  const recommendation = passedCount >= 5 ? 'BUY' : passedCount >= 3 ? 'WAIT' : 'AVOID';
-
   const bullish = checks.filter((c) => c.passed).map((c) => c.label);
   const bearish = checks.filter((c) => !c.passed).map((c) => c.label);
 
   return {
     lens: 'buffett',
-    recommendation,
+    recommendation: lensVerdict(checks, opts.currentPrice, buyBelow),
     fairValue,
     buyBelow,
     checks,
-    summary: `Buffett analysis: ${passedCount}/6 checks passed. ${bullish.length > 0 ? `Strengths: ${bullish.join(', ')}.` : ''} ${bearish.length > 0 ? `Concerns: ${bearish.join(', ')}.` : ''}`,
+    summary: `Buffett analysis: ${passedCount}/${checks.length} checks passed. ${bullish.length > 0 ? `Strengths: ${bullish.join(', ')}.` : ''} ${bearish.length > 0 ? `Concerns: ${bearish.join(', ')}.` : ''}`,
   };
 }

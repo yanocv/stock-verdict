@@ -1,26 +1,46 @@
-import type { FinancialMetrics, BalanceSheet, InvestorVerdict, InvestorCheck } from '@/types';
+import type { BalanceSheet, FinancialHistory, FinancialMetrics, InvestorVerdict, InvestorCheck } from '@/types';
 import { grahamNumber } from '@/lib/formulas/valuation';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { lensVerdict } from '@/lib/scoring/lensVerdict';
 
 /**
- * Evaluates a stock through Benjamin Graham's investment lens.
- * Focuses on: Graham Number, P/E < 15, P/B < 1.5, current ratio > 2.
+ * Evaluates a stock through Benjamin Graham's lens: cheap and safe.
+ * Graham's principles, with his 1940s–70s thresholds modernised
+ * (owner, 2026-12-03; ENGINE_SPEC §10.5):
+ * - P/E below the sector's fair P/E instead of a fixed 15
+ * - balance sheet: net cash, or current ratio above `lenses.grahamCurrentRatioMin`
+ *   (his 2.0 predates modern working-capital management)
+ * - earnings stability: a profit in each of the last `lenses.grahamStableYears` years
+ * - TSE reform signal (Japan): price below book value with ROE ≥ `lenses.tseRoeMin`;
+ *   listed, and counted as a passed check, only when it applies
+ * Fair value and buy-below are both the Graham number √(22.5 × EPS × book value
+ * per share): it is already his maximum price (P/E 15 × P/B 1.5).
  */
 export function evaluateGraham(
   metrics: FinancialMetrics,
   balanceSheet: BalanceSheet,
-  priceData: { currentPrice: number; sharesOutstanding?: number }
+  priceData: { currentPrice: number; sharesOutstanding?: number },
+  opts: {
+    history?: Pick<FinancialHistory, 'incomeAnnual'> | null;
+    /** Sector's fair P/E (benchmarks); 15 when unknown */
+    fairPe?: number;
+    /** False when lens values are meaningless (currency mismatch, non-operating profit) */
+    valuesUsable?: boolean;
+  } = {}
 ): InvestorVerdict {
+  const p = DEFAULT_ENGINE_PARAMS.lenses;
   const checks: InvestorCheck[] = [];
   const { currentPrice, sharesOutstanding = 0 } = priceData;
+  const fairPe = opts.fairPe ?? 15;
 
-  // 1. P/E < 15
+  // 1. P/E below the sector's fair P/E
   const pe = metrics.peRatio ?? Infinity;
   checks.push({
-    label: 'P/E Ratio < 15',
-    passed: pe > 0 && pe < 15,
+    label: `P/E below sector fair (${fairPe})`,
+    passed: pe > 0 && pe < fairPe,
     value: pe === Infinity ? 'N/A' : pe.toFixed(1),
-    threshold: '< 15',
-    explanation: 'Graham considered stocks with P/E below 15 as reasonably priced.',
+    threshold: `< ${fairPe}`,
+    explanation: "Graham's fixed P/E 15 was set for 1940s–70s markets; the sector's fair P/E is today's equivalent.",
   });
 
   // 2. P/B < 1.5
@@ -30,37 +50,45 @@ export function evaluateGraham(
     passed: pb > 0 && pb < 1.5,
     value: pb === Infinity ? 'N/A' : pb.toFixed(2),
     threshold: '< 1.5',
-    explanation: 'Buying below book value provides a margin of safety on assets.',
+    explanation: 'Buying near book value provides a margin of safety on assets.',
   });
 
-  // 3. P/E × P/B < 22.5
-  const pePb = pe !== Infinity && pb !== Infinity ? pe * pb : Infinity;
+  // 3. Balance sheet: net cash, or a current ratio above the bar
+  const netCash = balanceSheet.cash - balanceSheet.totalDebt;
+  const cr = metrics.currentRatio;
+  const crMin = p.grahamCurrentRatioMin;
   checks.push({
-    label: 'P/E × P/B < 22.5',
-    passed: pePb < 22.5,
-    value: pePb === Infinity ? 'N/A' : pePb.toFixed(1),
-    threshold: '< 22.5',
-    explanation: 'Combined valuation check combining earnings and asset value.',
+    label: `Net cash or current ratio > ${crMin}`,
+    passed: netCash > 0 || (cr !== null && cr > crMin),
+    value: netCash > 0 ? 'Net cash' : cr !== null ? cr.toFixed(2) : 'N/A',
+    threshold: `net cash or > ${crMin}`,
+    explanation: 'Graham required a strong balance sheet; his current ratio of 2.0 predates modern working-capital management.',
   });
 
-  // 4. Current Ratio > 2.0
-  const cr = metrics.currentRatio ?? 0;
-  checks.push({
-    label: 'Current Ratio > 2.0',
-    passed: cr > 2.0,
-    value: cr.toFixed(2),
-    threshold: '> 2.0',
-    explanation: 'Graham required strong liquidity to protect bondholders and shareholders.',
-  });
-
-  // 5. Positive EPS
+  // 4. Positive EPS
   const eps = metrics.eps ?? 0;
   checks.push({
     label: 'Positive EPS',
     passed: eps > 0,
     value: eps.toFixed(2),
     threshold: '> 0',
-    explanation: 'Company must have a history of positive earnings.',
+    explanation: 'The company must be profitable now.',
+  });
+
+  // 5. Earnings stability: a profit in each of the last N annual statements
+  const years = p.grahamStableYears;
+  const incomes = [...(opts.history?.incomeAnnual ?? [])]
+    .sort((a, b) => new Date(a.endDate).getTime() - new Date(b.endDate).getTime())
+    .map((r) => r.netIncome)
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+    .slice(-years);
+  const losses = incomes.filter((v) => v <= 0).length;
+  checks.push({
+    label: `Profit in each of the last ${years} years`,
+    passed: incomes.length >= years && losses === 0,
+    value: incomes.length < years ? 'N/A' : `${incomes.length - losses}/${incomes.length}`,
+    threshold: `${years}/${years}`,
+    explanation: 'Graham asked for stable earnings over many years, not one good year.',
   });
 
   // 6. Dividend record (paying dividends)
@@ -73,8 +101,20 @@ export function evaluateGraham(
     explanation: 'Graham favored companies with a consistent dividend payment history.',
   });
 
-  // Calculate Graham Number as fair value
-  // Book value per share: equity ÷ shares, else price ÷ P/B
+  // Bonus (listed only when it applies): below book value with decent ROE,
+  // the situation the TSE has pushed companies to fix since 2023
+  const roe = metrics.roe;
+  if (pb > 0 && pb < 1 && roe !== null && roe >= p.tseRoeMin) {
+    checks.push({
+      label: `Below book value with ROE ≥ ${p.tseRoeMin}% (TSE reform)`,
+      passed: true,
+      value: `P/B ${pb.toFixed(2)}, ROE ${roe.toFixed(1)}%`,
+      threshold: `P/B < 1, ROE ≥ ${p.tseRoeMin}%`,
+      explanation: 'The Tokyo Stock Exchange asks companies trading below book value to fix it, a possible catalyst.',
+    });
+  }
+
+  // Graham Number: book value per share = equity ÷ shares, else price ÷ P/B
   const priceToBook = metrics.pbRatio;
   const bvps =
     balanceSheet.shareholderEquity > 0 && sharesOutstanding > 0
@@ -82,21 +122,19 @@ export function evaluateGraham(
       : priceToBook !== null && priceToBook > 0 && currentPrice > 0
         ? currentPrice / priceToBook
         : null;
-  const fairValue = eps > 0 && bvps !== null ? grahamNumber(eps, bvps) : null;
-  const buyBelow = fairValue !== null ? Math.min(fairValue, currentPrice * 0.8) : null;
+  const fairValue = opts.valuesUsable !== false && eps > 0 && bvps !== null ? grahamNumber(eps, bvps) : null;
+  const buyBelow = fairValue;
 
   const passedCount = checks.filter((c) => c.passed).length;
-  const recommendation = passedCount >= 5 ? 'BUY' : passedCount >= 3 ? 'WAIT' : 'AVOID';
-
   const bullish = checks.filter((c) => c.passed).map((c) => c.label);
   const bearish = checks.filter((c) => !c.passed).map((c) => c.label);
 
   return {
     lens: 'graham',
-    recommendation,
+    recommendation: lensVerdict(checks, currentPrice, buyBelow),
     fairValue,
     buyBelow,
     checks,
-    summary: `Graham analysis: ${passedCount}/6 checks passed. ${bullish.length > 0 ? `Strengths: ${bullish.join(', ')}.` : ''} ${bearish.length > 0 ? `Concerns: ${bearish.join(', ')}.` : ''}`,
+    summary: `Graham analysis: ${passedCount}/${checks.length} checks passed. ${bullish.length > 0 ? `Strengths: ${bullish.join(', ')}.` : ''} ${bearish.length > 0 ? `Concerns: ${bearish.join(', ')}.` : ''}`,
   };
 }

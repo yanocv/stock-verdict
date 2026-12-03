@@ -168,6 +168,28 @@ export interface EngineParams {
     maxGrowth: number;
     defaultGrowth: number;
   };
+  /**
+   * Investor lens cards (side panels; they don't change the verdict). A
+   * card's verdict combines business fit (share of its checks passed) with
+   * price against that card's own buy-below (lensVerdict.ts).
+   */
+  lenses: {
+    /** BUY needs at least this share of checks passed and price ≤ buy-below */
+    strongFitShare: number;
+    /** AVOID when at most this share passes: not this investor's kind of business, at any price */
+    weakFitShare: number;
+    /** Buffett: ROE bar in percent, US and Japan (TOPIX average ROE ~9%, TSE target 8%) */
+    buffettRoeMin: number;
+    buffettRoeMinJp: number;
+    /** Buffett: buy below this share of fair value */
+    buffettBuyBelowFactor: number;
+    /** Graham: current ratio bar when the company has net debt (Graham's own 2.0 is dated) */
+    grahamCurrentRatioMin: number;
+    /** Graham: years of statements that must all show a profit (earnings stability) */
+    grahamStableYears: number;
+    /** TSE reform signal: price below book value with ROE at least this (percent) */
+    tseRoeMin: number;
+  };
   /** Peter Lynch lens: fair P/E = growth rate, only inside this band (percent) */
   lynch: {
     /** Below this sustainable growth the method doesn't apply (slow grower): no fair value */
@@ -253,6 +275,16 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     minGrowth: -0.05,
     maxGrowth: 0.15,
     defaultGrowth: 0.05,
+  },
+  lenses: {
+    strongFitShare: 2 / 3,
+    weakFitShare: 1 / 3,
+    buffettRoeMin: 15,
+    buffettRoeMinJp: 10,
+    buffettBuyBelowFactor: 0.75,
+    grahamCurrentRatioMin: 1.5,
+    grahamStableYears: 4,
+    tseRoeMin: 8,
   },
   lynch: {
     minGrowthPct: 5,

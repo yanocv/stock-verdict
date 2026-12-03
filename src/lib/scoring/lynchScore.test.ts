@@ -53,8 +53,9 @@ const balanceSheet: BalanceSheet = {
 };
 
 describe('evaluateLynch', () => {
-  it('returns BUY for a fast-grower with low PEG', () => {
-    const result = evaluateLynch(fastGrowerMetrics, balanceSheet);
+  it('returns BUY for a fast-grower with low PEG priced below its Lynch value', () => {
+    // Lynch value 3 × 25 = 75; price 60
+    const result = evaluateLynch(fastGrowerMetrics, balanceSheet, { currentPrice: 60 });
     expect(result.lens).toBe('lynch');
     expect(result.recommendation).toBe('BUY');
   });
@@ -73,6 +74,10 @@ describe('evaluateLynch', () => {
     const result = evaluateLynch(fastGrowerMetrics, balanceSheet);
     expect(result.summary).toBeTruthy();
     expect(result.summary.toLowerCase()).toContain('lynch');
+  });
+
+  it('returns WAIT for the same stock priced above its Lynch value', () => {
+    expect(evaluateLynch(fastGrowerMetrics, balanceSheet, { currentPrice: 80 }).recommendation).toBe('WAIT');
   });
 
   it('calculates fair value via Lynch formula', () => {

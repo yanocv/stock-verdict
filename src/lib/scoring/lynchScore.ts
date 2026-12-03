@@ -2,6 +2,7 @@ import type { FinancialMetrics, BalanceSheet, InvestorVerdict, InvestorCheck, Ly
 import { classifyLynchCategory } from '@/lib/classifiers/lynchCategory';
 import { lynchFairValue } from '@/lib/formulas/valuation';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { lensVerdict } from '@/lib/scoring/lensVerdict';
 
 /**
  * Evaluates a stock through Peter Lynch's investment lens.
@@ -9,7 +10,12 @@ import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
  */
 export function evaluateLynch(
   metrics: FinancialMetrics,
-  _balanceSheet: BalanceSheet
+  _balanceSheet: BalanceSheet,
+  opts: {
+    currentPrice?: number;
+    /** False when lens values are meaningless (currency mismatch, non-operating profit) */
+    valuesUsable?: boolean;
+  } = {}
 ): InvestorVerdict {
   const checks: InvestorCheck[] = [];
 
@@ -81,11 +87,14 @@ export function evaluateLynch(
   const eps = metrics.eps ?? 0;
   const slowGrower = metrics.epsGrowth !== null && epsGrowth < minGrowthPct;
   const fairValue =
-    eps > 0 && !slowGrower && epsGrowth > 0 ? lynchFairValue(eps, Math.min(epsGrowth, maxGrowthPct)) : null;
+    opts.valuesUsable !== false && eps > 0 && !slowGrower && epsGrowth > 0
+      ? lynchFairValue(eps, Math.min(epsGrowth, maxGrowthPct))
+      : null;
   const buyBelow = fairValue !== null ? fairValue : null;
 
   const passedCount = checks.filter((c) => c.passed).length;
-  const recommendation = passedCount >= 4 ? 'BUY' : passedCount >= 2 ? 'WAIT' : 'AVOID';
+  // Business fit + price against the Lynch value (lensVerdict.ts)
+  const recommendation = lensVerdict(checks, opts.currentPrice ?? 0, buyBelow);
 
   const bullish = checks.filter((c) => c.passed).map((c) => c.label);
   const bearish = checks.filter((c) => !c.passed).map((c) => c.label);

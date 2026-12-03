@@ -99,7 +99,7 @@ describe('evaluateGraham', () => {
       pbRatio: null,
     };
     const result = evaluateGraham(nullMetrics, balanceSheet, { currentPrice: 60 });
-    const peCheck = result.checks.find((c) => c.label === 'P/E Ratio < 15');
+    const peCheck = result.checks.find((c) => c.label === 'P/E below sector fair (15)');
     const pbCheck = result.checks.find((c) => c.label === 'P/B Ratio < 1.5');
     expect(peCheck?.value).toBe('N/A');
     expect(pbCheck?.value).toBe('N/A');
@@ -118,11 +118,43 @@ describe('evaluateGraham', () => {
     expect(result.fairValue).toBeNull();
   });
 
-  it('P/E × P/B check shows N/A when either is Infinity', () => {
-    const nullBoth: FinancialMetrics = { ...grahamFriendlyMetrics, peRatio: null, pbRatio: null };
-    const result = evaluateGraham(nullBoth, balanceSheet, { currentPrice: 60 });
-    const combinedCheck = result.checks.find((c) => c.label === 'P/E × P/B < 22.5');
-    expect(combinedCheck?.value).toBe('N/A');
+  it("uses the Graham number as buy-below, not a share of today's price", () => {
+    const result = evaluateGraham(grahamFriendlyMetrics, balanceSheet, { currentPrice: 60, sharesOutstanding: 100_000 });
+    expect(result.buyBelow).toBe(result.fairValue);
+    // Priced above the Graham number: a good fit, but WAIT
+    const pricey = evaluateGraham(grahamFriendlyMetrics, balanceSheet, { currentPrice: result.fairValue! + 1, sharesOutstanding: 100_000 });
+    expect(pricey.recommendation).toBe('WAIT');
+  });
+
+  it("compares P/E with the sector's fair P/E", () => {
+    const m = { ...grahamFriendlyMetrics, peRatio: 18 };
+    expect(evaluateGraham(m, balanceSheet, { currentPrice: 60 }, { fairPe: 22 }).checks[0]!.passed).toBe(true);
+    expect(evaluateGraham(m, balanceSheet, { currentPrice: 60 }, { fairPe: 14 }).checks[0]!.passed).toBe(false);
+  });
+
+  it('accepts net cash or a current ratio above 1.5', () => {
+    const label = 'Net cash or current ratio > 1.5';
+    const netDebt = { ...balanceSheet, cash: 100, totalDebt: 1_000 };
+    expect(evaluateGraham({ ...grahamFriendlyMetrics, currentRatio: 1.6 }, netDebt, { currentPrice: 60 }).checks.find((c) => c.label === label)!.passed).toBe(true);
+    expect(evaluateGraham({ ...grahamFriendlyMetrics, currentRatio: 1.2 }, netDebt, { currentPrice: 60 }).checks.find((c) => c.label === label)!.passed).toBe(false);
+    const netCash = { ...balanceSheet, cash: 2_000, totalDebt: 1_000 };
+    expect(evaluateGraham({ ...grahamFriendlyMetrics, currentRatio: 1.2 }, netCash, { currentPrice: 60 }).checks.find((c) => c.label === label)!.value).toBe('Net cash');
+  });
+
+  it('requires a profit in each of the last 4 years', () => {
+    const inc = (ni: number[]) => ({ incomeAnnual: ni.map((v, i) => ({ period: String(2023 + i), endDate: `${2023 + i}-03-31`, netIncome: v })) });
+    const label = 'Profit in each of the last 4 years';
+    const ok = evaluateGraham(grahamFriendlyMetrics, balanceSheet, { currentPrice: 60 }, { history: inc([5, 6, 7, 8]) });
+    expect(ok.checks.find((c) => c.label === label)).toMatchObject({ passed: true, value: '4/4' });
+    const loss = evaluateGraham(grahamFriendlyMetrics, balanceSheet, { currentPrice: 60 }, { history: inc([5, -1, 7, 8]) });
+    expect(loss.checks.find((c) => c.label === label)).toMatchObject({ passed: false, value: '3/4' });
+  });
+
+  it('adds the TSE reform check only when below book value with ROE of at least 8%', () => {
+    const below = evaluateGraham({ ...grahamFriendlyMetrics, pbRatio: 0.7, roe: 9 }, balanceSheet, { currentPrice: 60 });
+    expect(below.checks).toHaveLength(7);
+    expect(below.checks.at(-1)!.passed).toBe(true);
+    expect(evaluateGraham({ ...grahamFriendlyMetrics, pbRatio: 0.7, roe: 5 }, balanceSheet, { currentPrice: 60 }).checks).toHaveLength(6);
   });
 });
 
