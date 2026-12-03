@@ -62,7 +62,41 @@ export function completeFinancials(
       }
     }
   }
+  const paidPerShare = dividendPaidPerShare(history, quote?.sharesOutstanding);
+  if (paidPerShare !== null) {result = { ...result, dividendPerSharePaid: paidPerShare };}
   return result;
+}
+
+/**
+ * Dividends paid in the latest annual cash-flow statement ÷ shares
+ * outstanding: our own figure to compare with Yahoo's annual dividend rate.
+ * It lags by up to a year (a fiscal year pays last year's year-end dividend
+ * plus this year's interim) and uses today's share count, so it is a check,
+ * not the headline figure. Null when the statement has no dividends line.
+ */
+export function dividendPaidPerShare(
+  history: Pick<FinancialHistory, 'cashFlowAnnual'> | null | undefined,
+  sharesOutstanding: number | undefined
+): number | null {
+  if (!sharesOutstanding || sharesOutstanding <= 0) {return null;}
+  const paid = latestValue(history?.cashFlowAnnual ?? [], (p) => p.dividendsPaid);
+  return paid === undefined ? null : Math.abs(paid) / sharesOutstanding;
+}
+
+/**
+ * True when Yahoo's annual dividend per share and the statement's paid per
+ * share disagree: one is more than `dividends.mismatchRatio` × the other, or
+ * exactly one of them is zero. False when either is unknown.
+ */
+export function dividendSourcesDisagree(
+  financials: Pick<FinancialMetrics, 'dividendPerShare' | 'dividendPerSharePaid'>
+): boolean {
+  const a = financials.dividendPerShare;
+  const b = financials.dividendPerSharePaid;
+  if (a === null || a === undefined || b === null || b === undefined) {return false;}
+  if (a === 0 || b === 0) {return a !== b;}
+  const { mismatchRatio } = DEFAULT_ENGINE_PARAMS.dividends;
+  return Math.max(a, b) / Math.min(a, b) > mismatchRatio;
 }
 
 /** Most recent finite value of a statement field (by period end date). */

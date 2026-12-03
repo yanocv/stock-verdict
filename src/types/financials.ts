@@ -19,6 +19,14 @@ export interface FinancialMetrics {
   /** Yahoo's earningsGrowth: latest quarter vs the same quarter a year ago (percent); shown, not scored */
   quarterlyEpsGrowth?: number | null;
   dividendYield: number | null;
+  /**
+   * Total dividend per share for a full year, in the price currency: Yahoo's
+   * annual dividend rate (interim + year-end), or the last 12 months' total
+   * when there's no rate. 0 = pays no dividend; null = unknown.
+   */
+  dividendPerShare?: number | null;
+  /** Cross-check: dividends paid in the latest annual cash-flow statement ÷ shares outstanding */
+  dividendPerSharePaid?: number | null;
   payoutRatio: number | null;
   beta: number | null;
   /** Analysts' average EPS estimate for the current fiscal year (Yahoo earningsTrend "0y") */

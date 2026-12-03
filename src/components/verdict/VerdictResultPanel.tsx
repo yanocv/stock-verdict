@@ -19,6 +19,7 @@ import { AnalystConsensusCard } from './AnalystConsensusCard';
 import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
+import { dividendSourcesDisagree } from '@/lib/formulas/statements';
 import {
   TrendingUp,
   TrendingDown,
@@ -45,6 +46,16 @@ function formatCurrency(value: number | null, currency: string): string {
     currency: currency === 'JPY' ? 'JPY' : 'USD',
     minimumFractionDigits: currency === 'JPY' ? 0 : 2,
     maximumFractionDigits: currency === 'JPY' ? 0 : 2,
+  }).format(value);
+}
+
+/** Dividends per share can be fractions of a yen (Tokio Marine ¥15.67), so keep up to 2 decimals */
+function formatDividend(value: number, currency: string): string {
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: currency === 'JPY' ? 'JPY' : 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -155,6 +166,33 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
               </div>
             )}
           </div>
+
+          {/* Dividend per share for a full year, with the statement figure as a cross-check */}
+          {financials.dividendPerShare != null && (
+            <div className="mt-3 text-sm">
+              {financials.dividendPerShare > 0 ? (
+                <span>
+                  {t('dividendPerYear', {
+                    perShare: formatDividend(financials.dividendPerShare, currency),
+                    per100: formatDividend(financials.dividendPerShare * 100, currency),
+                  })}
+                  {financials.dividendYield !== null && (
+                    <span className="text-muted-foreground"> · {t('dividendYieldShort')} {formatPct(financials.dividendYield)}</span>
+                  )}
+                </span>
+              ) : (
+                <span>{t('noDividend')}</span>
+              )}
+              {financials.dividendPerSharePaid != null && (
+                <div className="text-xs text-muted-foreground">
+                  {t('dividendPaidCheck', { amount: formatDividend(financials.dividendPerSharePaid, currency) })}
+                </div>
+              )}
+              {dividendSourcesDisagree(financials) && (
+                <div className="text-xs font-medium text-amber-600">{t('dividendMismatch')}</div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -139,6 +139,12 @@ export async function fetchStockData(ticker: string): Promise<YahooStockData> {
     numOrNull(summary.dividendYield) !== null
       ? (summary.dividendYield as number) * 100
       : null;
+  // Full-year dividend per share: the annual rate (interim + year-end), else
+  // the total of the last 12 months. A known yield of 0 means no dividend.
+  const dividendPerShare: number | null =
+    numOrNull(summary.dividendRate) ??
+    numOrNull(summary.trailingAnnualDividendRate) ??
+    (dividendYield === 0 ? 0 : null);
   const payoutRatio: number | null =
     numOrNull(summary.payoutRatio) !== null
       ? (summary.payoutRatio as number) * 100
@@ -187,6 +193,7 @@ export async function fetchStockData(ticker: string): Promise<YahooStockData> {
     revenueGrowth,
     epsGrowth,
     dividendYield,
+    dividendPerShare,
     payoutRatio,
     beta,
     forwardEps,

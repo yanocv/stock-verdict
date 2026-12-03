@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FinancialMetrics } from '@/types';
-import { completeFinancials, withSustainableGrowth } from './statements';
+import { completeFinancials, dividendPaidPerShare, dividendSourcesDisagree, withSustainableGrowth } from './statements';
 
 const fin = { freeCashFlow: -34 } as FinancialMetrics;
 const period = (endDate: string, freeCashFlow: number | null) => ({ period: endDate.slice(0, 4), endDate, freeCashFlow });
@@ -95,5 +95,33 @@ describe('withSustainableGrowth', () => {
     const none = withSustainableGrowth(base, null);
     expect(none.epsGrowth).toBeNull();
     expect(none.pegRatio).toBeNull();
+  });
+});
+
+describe('dividend per share cross-check', () => {
+  const cf = (endDate: string, dividendsPaid: number | null) => ({ period: endDate.slice(0, 4), endDate, dividendsPaid });
+
+  it('divides the latest annual dividends paid by shares (Yahoo reports them as negative)', () => {
+    const h = { cashFlowAnnual: [cf('2025-03-31', -900), cf('2026-03-31', -1000)] };
+    expect(dividendPaidPerShare(h, 10)).toBe(100);
+  });
+
+  it('is null without shares or a dividends line', () => {
+    expect(dividendPaidPerShare({ cashFlowAnnual: [cf('2026-03-31', -1000)] }, 0)).toBeNull();
+    expect(dividendPaidPerShare({ cashFlowAnnual: [cf('2026-03-31', null)] }, 10)).toBeNull();
+  });
+
+  it('completeFinancials sets dividendPerSharePaid when the quote has shares', () => {
+    const h = { cashFlowAnnual: [cf('2026-03-31', -500)] };
+    const f = completeFinancials({ freeCashFlow: null, eps: null } as FinancialMetrics, h, { sharesOutstanding: 10, currentPrice: 1000 });
+    expect(f.dividendPerSharePaid).toBe(50);
+  });
+
+  it('flags sources more than 25% apart, or one zero and one not', () => {
+    expect(dividendSourcesDisagree({ dividendPerShare: 100, dividendPerSharePaid: 105.57 })).toBe(false); // Toyota
+    expect(dividendSourcesDisagree({ dividendPerShare: 66, dividendPerSharePaid: 24.09 })).toBe(true); // DeNA
+    expect(dividendSourcesDisagree({ dividendPerShare: 96, dividendPerSharePaid: 0 })).toBe(true);
+    expect(dividendSourcesDisagree({ dividendPerShare: 0, dividendPerSharePaid: 0 })).toBe(false);
+    expect(dividendSourcesDisagree({ dividendPerShare: 100, dividendPerSharePaid: null })).toBe(false);
   });
 });

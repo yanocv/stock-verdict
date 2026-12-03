@@ -30,6 +30,8 @@ export const FinancialMetricsSchema = z.object({
   revenueGrowth: z.number().nullable(),
   epsGrowth: z.number().nullable(),
   dividendYield: z.number().nullable(),
+  dividendPerShare: z.number().nullable().optional(),
+  dividendPerSharePaid: z.number().nullable().optional(),
   payoutRatio: z.number().nullable(),
   beta: z.number().nullable(),
   forwardEps: z.number().nullable().optional(),

@@ -35,7 +35,8 @@ Today, the "Today" column shows where the number comes from. "Yahoo ratio" means
 | **Net margin** | Net income ÷ revenue (TTM) | Net income, revenue | Yahoo ratio |
 | **Free cash flow** | Operating cash flow − capital expenditure (purchase of property, plant and equipment, plus intangible assets such as software). **No figure when capital expenditure is missing** | Operating cash flow, capex | Yahoo statement field (wrong when capex is missing) |
 | **Revenue / EPS growth** | Year-on-year change of annual figures; multi-year CAGR | Annual revenue, EPS | Yahoo ratio (one quarter vs a year ago) + our CAGR |
-| **Dividend yield** | Annual dividend per share (last full year, or the company's forecast) ÷ price | Dividend per share, price | Yahoo ratio |
+| **Dividend per share (full year)** | Interim + year-end dividends announced for the year. Cross-check: dividends paid (cash-flow statement) ÷ shares | Announced dividends; dividends paid, shares | Yahoo annual rate, cross-checked against the statement (since 2026-12-03, CALCULATIONS §2) |
+| **Dividend yield** | Annual dividend per share ÷ price | Dividend per share, price | Yahoo ratio |
 | **Payout ratio** | Dividend per share ÷ EPS | DPS, EPS | Yahoo ratio |
 | **Debt / equity** | Interest-bearing debt ÷ equity attributable to owners | Debt, equity | Yahoo ratio |
 | **Net debt** | Interest-bearing debt − cash and equivalents | Debt, cash | Calculated |
@@ -45,7 +46,7 @@ Today, the "Today" column shows where the number comes from. "Yahoo ratio" means
 | **52-week high / low, RSI, moving averages** | From daily closes | Daily prices | Already calculated |
 | **PEG, DCF, fair value, scores** | CALCULATIONS §5–6 | — | Already ours |
 
-**What we cannot calculate** and must take from a source: the share **price**, the **raw statement figures**, **share counts**, **analyst estimates** and the **sector classification**. For these, the goal is a second source to compare with.
+**What we cannot calculate** and must take from a source: the share **price**, the **raw statement figures**, **share counts**, **analyst estimates**, **announced dividends** and the **sector classification**. **Owner decision (2026-12-03): these may be taken from the API as given, but always compared with a second source when one exists** (§3).
 
 ## 2. Free data sources
 
