@@ -47,6 +47,8 @@
   "dataWarning_oneOff": "{pct}% of the last 12 months' profit is one-off items (sale of shares or land, impairments)",
   "dataWarning_fcf": "Free cash flow unknown: capital expenditure is missing from the statements",
   "dataWarning_tooGood": "Fair value is {ratio}× the price. Bargains this large are rare; more often a figure or the model is wrong — check before relying on it",
+  "scannedAt": "Scanned at {time}",
+  "scanStartedAt": "Scan started at {time}",
   "dataWarningsShort": "Data warnings: {count}",
   "knownEvents": "Known events (AI research)",
   "researchPending": "Researching news and filings… refresh in a minute to see the result.",

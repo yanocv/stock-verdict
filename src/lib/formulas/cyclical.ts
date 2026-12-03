@@ -48,6 +48,10 @@ export const CYCLICAL_INDUSTRIES: ReadonlySet<string> = new Set([
   // construction costs (owner, 2026-12-03: Haseko, Sekisui House). General
   // contractors ("Engineering & Construction") are not included.
   'Residential Construction',
+  // Airlines: travel demand, fuel prices and the yen swing profits, and a
+  // shock (2020) wipes them out (owner, 2026-12-03, after ANA's fair value
+  // came out at 2.1× the price on post-recovery earnings: ANA, JAL)
+  'Airlines',
 ]);
 
 export function isCyclical(overview: { industry?: string | null }): boolean {

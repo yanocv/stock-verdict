@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScreenerResultsTable } from '@/components/screener/ScreenerResultsTable';
 import { ScanLine, Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { ScreenerResult } from '@/app/api/screener/route';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 
@@ -18,12 +19,16 @@ export default function ScreenerPage() {
   const [done, setDone] = useState(false);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** When the results on screen were produced, so a stale list is easy to spot */
+  const [scannedAt, setScannedAt] = useState<Date | null>(null);
+  const t = useTranslations('common');
 
   const runScan = useCallback(async () => {
     setResults([]);
     setProcessed(0);
     setDone(false);
     setFatalError(null);
+    setScannedAt(new Date());
     setScanning(true);
 
     abortRef.current = new AbortController();
@@ -128,6 +133,14 @@ export default function ScreenerPage() {
               />
             </div>
           </div>
+        )}
+
+        {scannedAt && (
+          <p className="text-xs text-muted-foreground">
+            {t(scanning ? 'scanStartedAt' : 'scannedAt', {
+              time: scannedAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+            })}
+          </p>
         )}
 
         {fatalError && (

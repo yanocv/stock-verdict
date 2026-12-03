@@ -18,6 +18,7 @@ describe('isCyclical', () => {
     expect(isCyclical({ industry: 'Oil & Gas E&P' })).toBe(true);
     expect(isCyclical({ industry: 'Residential Construction' })).toBe(true); // Haseko, Sekisui House
     expect(isCyclical({ industry: 'Engineering & Construction' })).toBe(false);
+    expect(isCyclical({ industry: 'Airlines' })).toBe(true); // ANA, JAL
     expect(isCyclical({ industry: 'Specialty Chemicals' })).toBe(false);
     expect(isCyclical({ industry: 'Auto Manufacturers' })).toBe(false);
     expect(isCyclical({ industry: '' })).toBe(false);

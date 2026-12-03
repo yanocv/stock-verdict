@@ -47,6 +47,8 @@
   "dataWarning_oneOff": "{pct}% do lucro dos últimos 12 meses vem de itens não recorrentes (venda de ações ou terrenos, baixas contábeis)",
   "dataWarning_fcf": "Fluxo de caixa livre desconhecido: o investimento (capex) não consta nas demonstrações",
   "dataWarning_tooGood": "O valor justo é {ratio}× o preço. Pechinchas desse tamanho são raras; é mais comum um número ou o modelo estar errado — confira antes de confiar nele",
+  "scannedAt": "Analisado em {time}",
+  "scanStartedAt": "Análise iniciada em {time}",
   "dataWarningsShort": "Alertas de dados: {count}",
   "knownEvents": "Eventos conhecidos (pesquisa por IA)",
   "researchPending": "Pesquisando notícias e documentos… atualize em um minuto para ver o resultado.",
