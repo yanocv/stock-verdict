@@ -16,9 +16,14 @@ describe('completeFinancials', () => {
     expect(completeFinancials(fin, h).freeCashFlow).toBe(221);
   });
 
+  it("leaves FCF unknown when statements have operating cash flow but no FCF (capex missing), not Yahoo's quote figure", () => {
+    const h = { cashFlowAnnual: [{ period: '2026', endDate: '2026-03-31', operatingCashFlow: 394_879, freeCashFlow: null }] };
+    expect(completeFinancials({ ...fin, freeCashFlow: 57_674 }, h).freeCashFlow).toBeNull();
+  });
+
   it('keeps the quote value without statements', () => {
-    expect(completeFinancials(fin, null)).toBe(fin);
-    expect(completeFinancials(fin, { cashFlowAnnual: [] })).toBe(fin);
+    expect(completeFinancials(fin, null)).toEqual({ ...fin, epsBasis: 'yahoo' });
+    expect(completeFinancials(fin, { cashFlowAnnual: [] })).toEqual({ ...fin, epsBasis: 'yahoo' });
   });
 });
 
@@ -65,6 +70,34 @@ describe('completeFinancials: EPS against the statements', () => {
     expect(f.roe).toBeCloseTo(5.51, 2);
     // ...and the page keeps showing the quarterly figure after the growth step
     expect(withSustainableGrowth(f, 0.04).quarterlyEpsGrowth).toBe(629.7);
+  });
+
+  it('uses our own last-four-quarters EPS when the quarters are current', () => {
+    const qtr = (endDate: string, netIncome: number) => ({ period: endDate, endDate, netIncome });
+    const h = {
+      cashFlowAnnual: [],
+      incomeAnnual: [{ period: '2026', endDate: '2026-03-31', netIncome: 531_000 }],
+      incomeQuarterly: [qtr('2025-12-31', 212_437), qtr('2026-03-31', 150_000), qtr('2026-06-30', 264_300), qtr('2026-09-30', 214_101)],
+    };
+    // Tokio Marine-like: Yahoo still shows the stale −4.21; quarters give 840,838 ÷ 28,000 = 30.03
+    const f = completeFinancials({ ...fin, eps: -4.21, peRatio: null }, h, quote);
+    expect(f.eps).toBeCloseTo(30.03, 2);
+    expect(f.epsBasis).toBe('ttm');
+    expect(f.peRatio).toBeCloseTo(577.5 / 30.03, 1);
+  });
+
+  it('falls back to the annual statement when our quarters contradict it', () => {
+    const qtr = (endDate: string, netIncome: number) => ({ period: endDate, endDate, netIncome });
+    const h = {
+      cashFlowAnnual: [],
+      incomeAnnual: [{ period: '2026', endDate: '2026-03-31', netIncome: 531_000 }],
+      // A one-off gain in the latest quarter: 2,400,000 over four quarters, 4.5× the annual figure
+      incomeQuarterly: [qtr('2025-12-31', 100_000), qtr('2026-03-31', 100_000), qtr('2026-06-30', 100_000), qtr('2026-09-30', 2_100_000)],
+    };
+    const f = completeFinancials({ ...fin, eps: 85, epsGrowth: 300, peRatio: 7 }, h, quote);
+    expect(f.eps).toBeCloseTo(18.96, 2);
+    expect(f.epsBasis).toBe('annual');
+    expect(f.epsGrowth).toBeNull();
   });
 
   it('fills a missing EPS from the statements', () => {

@@ -197,6 +197,16 @@ export interface EngineParams {
     /** Growth above this is counted at this (Lynch distrusted growth above ~25% lasting) */
     maxGrowthPct: number;
   };
+  /** Our own ratios and the comparison with Yahoo's (ownRatios.ts, DATA_PLAN.md) */
+  ownRatios: {
+    /** Beta: weeks of weekly returns used, and the minimum needed */
+    betaWeeks: number;
+    betaMinWeeks: number;
+    /** Our figure and Yahoo's disagree when more than this share apart (relative to the larger) */
+    checkTolerance: number;
+    /** …and, for percent figures, more than this many points apart */
+    checkPctFloor: number;
+  };
   /** Dividend per share shown on the verdict */
   dividends: {
     /** Yahoo's annual dividend and the statement's paid-per-share disagree when one is more than this × the other */
@@ -294,6 +304,12 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
   lynch: {
     minGrowthPct: 5,
     maxGrowthPct: 25,
+  },
+  ownRatios: {
+    betaWeeks: 104,
+    betaMinWeeks: 52,
+    checkTolerance: 0.1,
+    checkPctFloor: 1,
   },
   dividends: {
     mismatchRatio: 1.25,

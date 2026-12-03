@@ -50,14 +50,28 @@ function mapBalance(s: any, label: string): FinancialPeriod {
     longTermDebt: n(s.longTermDebt),
     totalDebt: n(s.totalDebt),
     retainedEarnings: n(s.retainedEarnings),
+    sharesOutstanding: n(s.ordinarySharesNumber),
   };
 }
 
-/** Maps a fundamentalsTimeSeries CASH_FLOW row to FinancialPeriod */
-function mapCashFlow(s: any, label: string): FinancialPeriod {
+/**
+ * Maps a fundamentalsTimeSeries CASH_FLOW row to FinancialPeriod.
+ *
+ * Free cash flow = operating cash flow + capital expenditure (negative).
+ * When Yahoo has no capital expenditure, its "free cash flow" equals
+ * operating cash flow (JAL, JR West and 16 more Nikkei 225 stocks, Dec 2026:
+ * JAL ¥395B "FCF" for an airline buying planes), so free cash flow is unknown
+ * (null) rather than overstated. A Yahoo figure that differs from operating
+ * cash flow is kept: it subtracted capex Yahoo didn't itemise.
+ */
+export function mapCashFlow(s: any, label: string): FinancialPeriod {
   const opCF = n(s.operatingCashFlow) ?? n(s.cashFlowFromContinuingOperatingActivities);
   const capex = n(s.capitalExpenditure) ?? n(s.purchaseOfPPE);
-  const fcf = n(s.freeCashFlow) ?? (opCF !== null && capex !== null ? opCF + capex : null);
+  const yahooFcf = n(s.freeCashFlow);
+  const fcf =
+    capex !== null
+      ? (yahooFcf ?? (opCF !== null ? opCF + capex : null))
+      : yahooFcf !== null && yahooFcf !== opCF ? yahooFcf : null;
   return {
     period: label,
     endDate: toDateObj(s.date).toISOString(),

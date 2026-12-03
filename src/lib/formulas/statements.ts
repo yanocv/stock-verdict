@@ -1,5 +1,6 @@
 import type { FinancialHistory, FinancialMetrics } from '@/types';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { trailingTwelveMonths } from './ownRatios';
 
 /**
  * Corrects quote fields that contradict the company's own statements.
@@ -12,11 +13,27 @@ import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
  */
 export function completeFinancials(
   financials: FinancialMetrics,
-  history: Pick<FinancialHistory, 'cashFlowAnnual'> & Partial<Pick<FinancialHistory, 'incomeAnnual' | 'balanceAnnual'>> | null | undefined,
+  history: Pick<FinancialHistory, 'cashFlowAnnual'> & Partial<Pick<FinancialHistory, 'incomeAnnual' | 'incomeQuarterly' | 'balanceAnnual'>> | null | undefined,
   quote?: { sharesOutstanding: number; currentPrice: number }
 ): FinancialMetrics {
   const latestFcf = latestValue(history?.cashFlowAnnual ?? [], (p) => p.freeCashFlow);
-  let result = latestFcf === undefined ? financials : { ...financials, freeCashFlow: latestFcf };
+  // Cash-flow statements exist but no year has a free cash flow: capex is
+  // missing (mapCashFlow). Yahoo's quote figure is the same unreliable source
+  // (TDK, Aeon −¥543B including its bank's lending), so FCF stays unknown.
+  const statementsWithoutFcf =
+    latestFcf === undefined && (history?.cashFlowAnnual ?? []).some((p) => typeof p.operatingCashFlow === 'number');
+  let result: FinancialMetrics =
+    latestFcf !== undefined
+      ? { ...financials, freeCashFlow: latestFcf }
+      : statementsWithoutFcf
+        ? { ...financials, freeCashFlow: null }
+        : financials;
+
+  // Trailing 12-month EPS, our own (since 2026-12-03): sum of the last four
+  // quarters' net income ÷ shares, when four consecutive quarters exist and
+  // are at least as recent as the latest annual statement. Otherwise Yahoo's
+  // trailing EPS. Either one is then checked against the annual statement.
+  const ttmNetIncome = trailingTwelveMonths(history?.incomeQuarterly, (p) => p.netIncome);
 
   // EPS: Yahoo's trailing figure can be stale or wrong, e.g. right after a
   // stock split (Tokio Marine 15:1, Sep 2026: −¥4.29 vs +¥19 from its
@@ -29,29 +46,43 @@ export function completeFinancials(
     .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())
     .find((p) => typeof p.netIncome === 'number' && Number.isFinite(p.netIncome));
   const netIncome = latestIncome?.netIncome ?? undefined;
+  const ttmIsCurrent =
+    ttmNetIncome !== null && (!latestIncome || new Date(ttmNetIncome.endDate).getTime() >= new Date(latestIncome.endDate).getTime());
+  let trailingEps = financials.eps;
+  if (ttmIsCurrent && quote && quote.sharesOutstanding > 0) {
+    trailingEps = ttmNetIncome!.value / quote.sharesOutstanding;
+    result = {
+      ...result,
+      eps: trailingEps,
+      peRatio: trailingEps > 0 && quote.currentPrice > 0 ? quote.currentPrice / trailingEps : null,
+      epsBasis: 'ttm',
+    };
+  } else {
+    result = { ...result, epsBasis: 'yahoo' };
+  }
   const rowEps = latestIncome?.epsDiluted;
   const rowConsistent =
     typeof rowEps !== 'number' || !Number.isFinite(rowEps) || rowEps === 0 || netIncome === 0 ||
     Math.sign(rowEps) === Math.sign(netIncome ?? 0);
   if (netIncome !== undefined && netIncome !== null && rowConsistent && quote && quote.sharesOutstanding > 0) {
     const statementEps = netIncome / quote.sharesOutstanding;
-    const yahooEps = financials.eps;
     const contradicts =
-      yahooEps === null ||
-      Math.sign(yahooEps) !== Math.sign(statementEps) ||
-      (statementEps !== 0 && (yahooEps / statementEps > 2 || yahooEps / statementEps < 0.5));
+      trailingEps === null ||
+      Math.sign(trailingEps) !== Math.sign(statementEps) ||
+      (statementEps !== 0 && (trailingEps / statementEps > 2 || trailingEps / statementEps < 0.5));
     if (contradicts) {
       result = {
         ...result,
         eps: statementEps,
         peRatio: statementEps > 0 && quote.currentPrice > 0 ? quote.currentPrice / statementEps : null,
+        epsBasis: 'annual',
       };
       // Yahoo's quarterly EPS growth and ROE come from the same distorted
       // 12-month figures (Mitsubishi Materials, Dec 2026: a one-off gain gave
       // EPS ¥1,189 vs ¥311 in the statement, +630% growth and ROE 22% vs 5.5%).
       // Growth isn't used (kept for display only); ROE = statement net income
       // ÷ latest shareholder equity. Not when Yahoo's EPS was simply missing.
-      if (yahooEps !== null) {
+      if (trailingEps !== null) {
         const equity = latestValue(history?.balanceAnnual ?? [], (p) => p.shareholderEquity);
         result = {
           ...result,

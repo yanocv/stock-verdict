@@ -5,6 +5,7 @@ import {
   fetchStockInputs,
   logVerdict,
   marketInputs,
+  fetchIndexPrices,
   type MarketInputs,
 } from '@/lib/analysis/analyzeStock';
 
@@ -73,7 +74,8 @@ export async function GET() {
 
       try {
         // Fetch macro once — shared across all tickers
-        const market = marketInputs(await fetchMacroData());
+        const [macroData, indexPrices] = await Promise.all([fetchMacroData(), fetchIndexPrices()]);
+        const market = marketInputs(macroData, indexPrices);
 
         let processed = 0;
         const total = NIKKEI_UNIVERSE.length;

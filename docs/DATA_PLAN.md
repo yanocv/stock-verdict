@@ -1,6 +1,6 @@
 # Data plan: calculate it ourselves, check it against a second source
 
-> Status: **proposal**, owner request 2026-12-03 ("the things we can calculate ourselves, we should … find another free API … compare each other. We want the math to be flawless"). Nothing here is built yet; the as-built data sources are in [`CALCULATIONS.md`](CALCULATIONS.md) §2. Plan row: [`ENGINE_SPEC.md`](ENGINE_SPEC.md) §10.3 step 5o.
+> Status: **proposal**, owner request 2026-12-03 ("the things we can calculate ourselves, we should … find another free API … compare each other. We want the math to be flawless"). Steps 1–2 built 2026-12-03 (as-built rules in [`CALCULATIONS.md`](CALCULATIONS.md) §2 and §2.1); steps 3–6 open. Plan row: [`ENGINE_SPEC.md`](ENGINE_SPEC.md) §10.3 step 5o.
 
 ## Why
 
@@ -82,8 +82,8 @@ For each raw figure that two sources report for the same period:
 
 | Step | What | Needs |
 |---|---|---|
-| 1 | Capital-expenditure fix: no FCF when capex is missing (JAL, JR West and 16 more) | Owner OK |
-| 2 | Calculate all ratios in §1 ourselves from the statements we already fetch; keep Yahoo's ratios only for comparison | Owner OK |
+| 1 | Capital-expenditure fix: no FCF when capex is missing (JAL, JR West and 16 more) | **Done** 2026-12-03 |
+| 2 | Calculate all ratios in §1 ourselves from the statements we already fetch; keep Yahoo's ratios only for comparison | **Done** 2026-12-03 (not yet: ROA, enterprise value, market cap check) |
 | 3 | EDINET for Japanese statements (official), compared with Yahoo's | Owner registers for a free EDINET API key and puts it in `.env.local` |
 | 4 | J-Quants Free: company forecasts, TSE 33 sector, 決算短信 EPS/BPS check | Owner registers (free) |
 | 5 | SEC EDGAR for US statements | Nothing (no key) |

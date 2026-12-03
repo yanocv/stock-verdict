@@ -7,6 +7,7 @@ import {
   fetchStockInputs,
   logVerdict,
   marketInputs,
+  fetchIndexPrices,
   normalizeTicker,
 } from '@/lib/analysis/analyzeStock';
 import type { StockVerdictResponse } from '@/types';
@@ -33,8 +34,8 @@ export async function GET(
   const normalizedTicker = normalizeTicker(ticker);
 
   try {
-    const [inputs, macroData] = await Promise.all([fetchStockInputs(normalizedTicker), fetchMacroData()]);
-    const analysis = await analyzeStock(normalizedTicker, inputs, marketInputs(macroData), { research: 'live' });
+    const [inputs, macroData, indexPrices] = await Promise.all([fetchStockInputs(normalizedTicker), fetchMacroData(), fetchIndexPrices()]);
+    const analysis = await analyzeStock(normalizedTicker, inputs, marketInputs(macroData, indexPrices), { research: 'live' });
 
     // AI narrative (null if no key or the call fails)
     const locale = request.headers.get('x-locale') ?? 'en';

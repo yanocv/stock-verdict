@@ -14,6 +14,7 @@ import { runAdvancedDCFForStock } from '@/lib/formulas/dcfAdvanced';
 import { estimateFairValue, isFinancialCompany } from '@/lib/formulas/fairValue';
 import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
 import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
+import { withOwnRatios } from '@/lib/formulas/ownRatios';
 import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
@@ -51,6 +52,31 @@ export interface MarketInputs {
   macroData: MacroData;
   macroScore: number;
   macroRegime: MacroRegimeResult;
+  /** Daily closes of the market index each stock's beta is measured against */
+  indexPrices?: IndexPrices;
+}
+
+/** Japan: TOPIX, through the NEXT FUNDS TOPIX ETF (1306.T), which Yahoo serves reliably. US: S&P 500. */
+export const BETA_INDEX = { JP: '1306.T', US: '^GSPC' } as const;
+
+export interface IndexPrices {
+  JP: ChartDataPoint[];
+  US: ChartDataPoint[];
+}
+
+let indexCache: { at: number; prices: IndexPrices } | null = null;
+const INDEX_CACHE_MS = 6 * 60 * 60 * 1000;
+
+/** Index closes for beta, fetched at most every 6 hours (a scan or many page views reuse them). */
+export async function fetchIndexPrices(): Promise<IndexPrices> {
+  if (indexCache && Date.now() - indexCache.at < INDEX_CACHE_MS) {return indexCache.prices;}
+  const [JP, US] = await Promise.all([
+    fetchPriceHistory(BETA_INDEX.JP).catch(() => []),
+    fetchPriceHistory(BETA_INDEX.US).catch(() => []),
+  ]);
+  const prices = { JP, US };
+  if (JP.length > 0 && US.length > 0) {indexCache = { at: Date.now(), prices };}
+  return prices;
 }
 
 /** Everything the stock page returns, except the AI narrative (stock page only). */
@@ -72,8 +98,8 @@ export async function fetchStockInputs(ticker: string): Promise<StockInputs> {
   return { stockData, news, financialHistory, priceHistory };
 }
 
-export function marketInputs(macroData: MacroData): MarketInputs {
-  return { macroData, macroScore: scoreMacro(macroData), macroRegime: determineMacroRegime(macroData) };
+export function marketInputs(macroData: MacroData, indexPrices?: IndexPrices): MarketInputs {
+  return { macroData, macroScore: scoreMacro(macroData), macroRegime: determineMacroRegime(macroData), indexPrices };
 }
 
 /** RSI, moving averages and the 52-week position from daily closes. */
@@ -115,10 +141,23 @@ export async function analyzeStock(
   const { overview, incomeStatement, calendarData, analystConsensus } = stockData;
   const sector = overview.sector || opts.sectorHint || '';
 
-  // Free cash flow and (when Yahoo contradicts them) EPS from the annual statements
-  const reportedFinancials = completeFinancials(stockData.financials, financialHistory, overview);
   // Yahoo's snapshot has no balance sheet any more; take it from the statements
   const balanceSheet = completeBalanceSheet(stockData.balanceSheet, financialHistory);
+  // Free cash flow from the annual statements; EPS from the last four quarters
+  // (checked against the annual statement); then every ratio we can calculate
+  // ourselves, each compared with Yahoo's (DATA_PLAN.md)
+  const completed = completeFinancials(stockData.financials, financialHistory, overview);
+  const own = withOwnRatios({
+    financials: completed,
+    yahoo: stockData.financials,
+    history: financialHistory,
+    balanceSheet,
+    quote: overview,
+    epsBasis: completed.epsBasis ?? 'yahoo',
+    prices: priceHistory,
+    indexPrices: market.indexPrices?.[ticker.endsWith('.T') ? 'JP' : 'US'],
+  });
+  const reportedFinancials = own.financials;
   const newsScore = scoreNews(news);
   const benchmarks = getBenchmarksForSector(sector, overview.industry);
   const technicalIndicators = technicalIndicatorsFor(priceHistory, overview);
@@ -226,6 +265,7 @@ export async function analyzeStock(
     technicalIndicators,
     dcfAnalysis,
     fairValueEstimate,
+    dataChecks: own.checks,
     japanFilter,
     research: {
       status: researchStatus,

@@ -31,6 +31,12 @@ export interface FinancialMetrics {
   beta: number | null;
   /** Analysts' average EPS estimate for the current fiscal year (Yahoo earningsTrend "0y") */
   forwardEps?: number | null;
+  /**
+   * Where `eps` came from: 'ttm' = our sum of the last four quarters' net
+   * income ÷ shares; 'annual' = latest annual statement (the 12-month figure
+   * contradicted it); 'yahoo' = Yahoo's trailing EPS (no quarterly data)
+   */
+  epsBasis?: 'ttm' | 'annual' | 'yahoo';
   /** Number of analysts behind forwardEps */
   forwardEpsAnalysts?: number | null;
   /** Analysts' average EPS estimate for the next fiscal year (Yahoo earningsTrend "+1y") */

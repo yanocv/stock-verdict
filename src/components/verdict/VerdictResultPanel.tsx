@@ -20,6 +20,7 @@ import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
 import { dividendSourcesDisagree } from '@/lib/formulas/statements';
+import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import {
   TrendingUp,
   TrendingDown,
@@ -73,6 +74,12 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
   const t = useTranslations('common');
   const { overview, financials, verdict, investorVerdicts, news, macroData, calendarData, financialHistory, priceHistory, analystConsensus, technicalIndicators, dcfAnalysis, fairValueEstimate } = data;
   const currency = overview.currency;
+  // Yahoo's figure, shown only when it disagrees with ours (DATA_PLAN.md §3)
+  const yahooIfDifferent = (key: CheckedRatio, format: (v: number | null) => string): string | null => {
+    const check = data.dataChecks?.find((c) => c.key === key);
+    return check?.disagree ? format(check.yahoo) : null;
+  };
+  const sharesCheck = data.dataChecks?.find((c) => c.key === 'sharesOutstanding');
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
@@ -281,19 +288,32 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-sm">
-                <MetricItem label="P/E" value={formatNum(financials.peRatio, 1)} />
-                <MetricItem label="P/S" value={formatNum(financials.psRatio, 1)} />
-                <MetricItem label="P/B" value={formatNum(financials.pbRatio, 2)} />
+                <MetricItem label="P/E" value={formatNum(financials.peRatio, 1)} yahoo={yahooIfDifferent('peRatio', (v) => formatNum(v, 1))} />
+                <MetricItem label="P/S" value={formatNum(financials.psRatio, 1)} yahoo={yahooIfDifferent('psRatio', (v) => formatNum(v, 1))} />
+                <MetricItem label="P/B" value={formatNum(financials.pbRatio, 2)} yahoo={yahooIfDifferent('pbRatio', (v) => formatNum(v, 2))} />
                 <MetricItem label="PEG" value={formatNum(financials.pegRatio, 2)} />
-                <MetricItem label="EPS" value={formatNum(financials.eps, 2)} />
-                <MetricItem label="ROE" value={formatPct(financials.roe)} />
-                <MetricItem label="Op. Margin" value={formatPct(financials.operatingMargin)} />
-                <MetricItem label="Net Margin" value={formatPct(financials.netProfitMargin)} />
-                <MetricItem label="D/E" value={formatNum(financials.debtToEquity, 2)} />
-                <MetricItem label="Current Ratio" value={formatNum(financials.currentRatio, 2)} />
-                <MetricItem label="Div. Yield" value={formatPct(financials.dividendYield)} />
-                <MetricItem label="Beta" value={formatNum(financials.beta, 2)} />
+                <MetricItem
+                  label={financials.epsBasis ? `EPS (${t(`epsBasis_${financials.epsBasis}`)})` : 'EPS'}
+                  value={formatNum(financials.eps, 2)}
+                  yahoo={yahooIfDifferent('eps', (v) => formatNum(v, 2))}
+                />
+                <MetricItem label="ROE" value={formatPct(financials.roe)} yahoo={yahooIfDifferent('roe', formatPct)} />
+                <MetricItem label="Op. Margin" value={formatPct(financials.operatingMargin)} yahoo={yahooIfDifferent('operatingMargin', formatPct)} />
+                <MetricItem label="Net Margin" value={formatPct(financials.netProfitMargin)} yahoo={yahooIfDifferent('netProfitMargin', formatPct)} />
+                <MetricItem label="D/E" value={formatNum(financials.debtToEquity, 2)} yahoo={yahooIfDifferent('debtToEquity', (v) => formatNum(v, 2))} />
+                <MetricItem label="Current Ratio" value={formatNum(financials.currentRatio, 2)} yahoo={yahooIfDifferent('currentRatio', (v) => formatNum(v, 2))} />
+                <MetricItem label="Div. Yield" value={formatPct(financials.dividendYield)} yahoo={yahooIfDifferent('dividendYield', formatPct)} />
+                <MetricItem label="Beta" value={formatNum(financials.beta, 2)} yahoo={yahooIfDifferent('beta', (v) => formatNum(v, 2))} />
               </div>
+              <p className="mt-3 text-xs text-muted-foreground">{t('ownRatiosNote')}</p>
+              {sharesCheck?.disagree && (
+                <p className="mt-1 text-xs font-medium text-amber-600">
+                  {t('sharesMismatch', {
+                    quote: Math.round(sharesCheck.yahoo ?? 0).toLocaleString(),
+                    statement: Math.round(sharesCheck.ours ?? 0).toLocaleString(),
+                  })}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -363,11 +383,12 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
   );
 }
 
-function MetricItem({ label, value }: { label: string; value: string }) {
+function MetricItem({ label, value, yahoo }: { label: string; value: string; yahoo?: string | null }) {
   return (
     <div>
       <div className="text-muted-foreground text-xs">{label}</div>
       <div className="font-semibold">{value}</div>
+      {yahoo && <div className="text-xs text-amber-600">Yahoo: {yahoo}</div>}
     </div>
   );
 }

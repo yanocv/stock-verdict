@@ -25,6 +25,8 @@ export interface FinancialPeriod {
   longTermDebt?: number | null;
   totalDebt?: number | null;
   retainedEarnings?: number | null;
+  /** Shares outstanding at period end: issued minus treasury shares */
+  sharesOutstanding?: number | null;
 
   // Cash Flow fields
   operatingCashFlow?: number | null;

@@ -17,6 +17,7 @@ import type {
 } from './index';
 import type { MacroRegimeResult } from '@/lib/scoring/macroRegime';
 import type { FairValueEstimate } from '@/lib/formulas/fairValue';
+import type { RatioCheck } from '@/lib/formulas/ownRatios';
 import type { ResearchEvent, ResearchStatus } from '@/lib/research/types';
 
 /**
@@ -48,6 +49,8 @@ export interface StockVerdictResponse {
   dcfAnalysis: DCFAnalysis;
   /** The fair value the verdict uses: method (DCF on FCF or earnings, or P/B–ROE for financials) and sanity-band adjustment */
   fairValueEstimate: FairValueEstimate;
+  /** Our ratios against Yahoo's (DATA_PLAN.md §3): the value used, both figures, and whether they disagree */
+  dataChecks?: RatioCheck[];
   /** AI research on known company events (ENGINE_SPEC §11); status says whether it ran, was cached, or is off */
   research: {
     status: ResearchStatus;
