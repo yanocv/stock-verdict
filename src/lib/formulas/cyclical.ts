@@ -1,0 +1,124 @@
+import type { FinancialHistory, FinancialMetrics } from '@/types';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+
+/**
+ * Cyclical companies (owner, 2026-12-03; ENGINE_SPEC §10.3 step 5r). Their
+ * profits follow commodity prices and industry cycles, so at the top of a
+ * cycle the trailing EPS and the analysts' forecasts are at their highest and
+ * a valuation on them looks cheapest — Lynch's cyclical trap (Kioxia, Dec
+ * 2026: forecast EPS ¥3,383 vs ¥347 a year earlier; Mitsui OSK and Inpex
+ * +170–180% "upside"). Graham's answer: value them on average earnings over
+ * the cycle, with no growth on top.
+ *
+ * Yahoo gives only 4–5 years of statements, less than a full cycle, and such
+ * a short average can itself be a peak (shipping, Dec 2026: the 2022
+ * container boom made the average ¥1,233 against ¥804 today for Mitsui OSK).
+ * So the **lower** of trailing EPS and the average is used: no peak enters
+ * either way. At the bottom of a cycle this gives little or no value, the
+ * conservative side (Graham, Housel: survive first).
+ *
+ * Identified by Yahoo's industry name (not sector: "Basic Materials" also
+ * holds specialty makers). Trading houses ("Conglomerates") are not included:
+ * they are diversified across many businesses.
+ */
+export const CYCLICAL_INDUSTRIES: ReadonlySet<string> = new Set([
+  // Memory and other chips, chip equipment and wafers
+  'Semiconductors',
+  'Semiconductor Equipment & Materials',
+  // Shipping
+  'Marine Shipping',
+  // Oil, gas and coal
+  'Oil & Gas E&P',
+  'Oil & Gas Integrated',
+  'Oil & Gas Refining & Marketing',
+  'Oil & Gas Drilling',
+  'Oil & Gas Equipment & Services',
+  'Thermal Coal',
+  'Coking Coal',
+  // Metals
+  'Steel',
+  'Other Industrial Metals & Mining',
+  'Copper',
+  'Aluminum',
+  // Commodity materials (Yahoo separates "Specialty Chemicals")
+  'Chemicals',
+  'Paper & Paper Products',
+  'Building Materials',
+]);
+
+export function isCyclical(overview: { industry?: string | null }): boolean {
+  return CYCLICAL_INDUSTRIES.has(overview.industry ?? '');
+}
+
+export interface NormalizedEarnings {
+  /** Average annual net income ÷ today's shares outstanding */
+  eps: number;
+  /** Annual statements averaged */
+  years: number;
+}
+
+/** What a cyclical company is valued on, for the DCF and the verdict card. */
+export interface CyclicalEarnings {
+  /** EPS used: the lower of trailing EPS and the cycle average (null when neither is known) */
+  eps: number | null;
+  /** Cycle average and the years behind it (null with too few years) */
+  average: number | null;
+  years: number | null;
+  basis: 'average' | 'trailing';
+}
+
+/**
+ * Earnings over the cycle: average net income of the latest
+ * `cyclical.maxYears` annual statements (at least `cyclical.minYears`),
+ * divided by today's shares outstanding (so buybacks and splits don't distort
+ * it). Null with too few years.
+ */
+export function normalizedEarnings(
+  history: Pick<FinancialHistory, 'incomeAnnual'> | null | undefined,
+  sharesOutstanding: number
+): NormalizedEarnings | null {
+  const { minYears, maxYears } = DEFAULT_ENGINE_PARAMS.cyclical;
+  if (!(sharesOutstanding > 0)) {return null;}
+  const incomes = [...(history?.incomeAnnual ?? [])]
+    .filter((p) => typeof p.netIncome === 'number' && Number.isFinite(p.netIncome))
+    .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())
+    .slice(0, maxYears)
+    .map((p) => p.netIncome as number);
+  if (incomes.length < minYears) {return null;}
+  const average = incomes.reduce((s, v) => s + v, 0) / incomes.length;
+  return { eps: average / sharesOutstanding, years: incomes.length };
+}
+
+/**
+ * The EPS a cyclical company is valued on: the lower of trailing EPS and the
+ * cycle average (the average alone without trailing EPS; trailing alone with
+ * too few years for an average).
+ */
+export function cyclicalEarnings(trailingEps: number | null | undefined, normalized: NormalizedEarnings | null): CyclicalEarnings {
+  const trailing = typeof trailingEps === 'number' && Number.isFinite(trailingEps) ? trailingEps : null;
+  const average = normalized?.eps ?? null;
+  const useAverage = average !== null && (trailing === null || average <= trailing);
+  return {
+    eps: useAverage ? average : trailing,
+    average,
+    years: normalized?.years ?? null,
+    basis: useAverage ? 'average' : 'trailing',
+  };
+}
+
+/**
+ * The financials the fair value of a cyclical company is calculated from:
+ * EPS = `cyclicalEarnings` (lower of trailing and cycle average),
+ * no analysts' forecasts and no quarterly growth figure, so neither a peak
+ * forecast nor a peak quarter enters the value. Other fields unchanged.
+ */
+export function cyclicalValuationFinancials(financials: FinancialMetrics, earnings: CyclicalEarnings): FinancialMetrics {
+  return {
+    ...financials,
+    eps: earnings.eps,
+    forwardEps: null,
+    forwardEpsAnalysts: null,
+    nextYearEps: null,
+    epsGrowth: null,
+  };
+}

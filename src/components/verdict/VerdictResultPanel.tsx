@@ -170,6 +170,17 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
                     {formatCurrency(verdict.suggestedBuyPrice, currency)}
                   </div>
                 )}
+                {dcfAnalysis.cyclical && (
+                  <div className="mt-1 max-w-xs text-xs text-muted-foreground">
+                    {dcfAnalysis.cyclical.average !== null && dcfAnalysis.cyclical.years !== null && dcfAnalysis.cyclical.eps !== null
+                      ? t(dcfAnalysis.cyclical.basis === 'average' ? 'cyclicalNoteAverage' : 'cyclicalNoteTrailing', {
+                          years: dcfAnalysis.cyclical.years,
+                          eps: formatDividend(dcfAnalysis.cyclical.eps, currency),
+                          average: formatDividend(dcfAnalysis.cyclical.average, currency),
+                        })
+                      : t('cyclicalNoteShort')}
+                  </div>
+                )}
               </div>
             )}
           </div>

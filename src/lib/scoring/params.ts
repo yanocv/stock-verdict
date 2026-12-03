@@ -209,6 +209,13 @@ export interface EngineParams {
     /** …and, for percent figures, more than this many points apart */
     checkPctFloor: number;
   };
+  /** Cyclical industries (cyclical.ts): fair value on average earnings over the cycle */
+  cyclical: {
+    /** Annual statements needed for the average (fewer: trailing EPS, still no forecasts or growth) */
+    minYears: number;
+    /** At most this many latest annual statements are averaged */
+    maxYears: number;
+  };
   /** Dividend per share shown on the verdict */
   dividends: {
     /** Yahoo's annual dividend and the statement's paid-per-share disagree when one is more than this × the other */
@@ -313,6 +320,10 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     betaAdjustWeight: 2 / 3,
     checkTolerance: 0.1,
     checkPctFloor: 1,
+  },
+  cyclical: {
+    minYears: 3,
+    maxYears: 5,
   },
   dividends: {
     mismatchRatio: 1.25,

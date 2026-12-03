@@ -558,7 +558,13 @@ export function runAdvancedDCFForStock(
   financials: FinancialMetrics,
   balanceSheet: BalanceSheet,
   history?: FinancialHistory | null,
-  macro?: Pick<MacroData, 'usTenYearYield' | 'jgbTenYearYield'> | null
+  macro?: Pick<MacroData, 'usTenYearYield' | 'jgbTenYearYield'> | null,
+  /**
+   * Cyclical company: `financials` already carry earnings over the cycle
+   * (cyclicalValuationFinancials); growth is zero, in the projection and in
+   * the terminal value
+   */
+  opts?: { cyclical?: NonNullable<DCFAnalysis['cyclical']> }
 ): DCFAnalysis {
   const currencyMismatch = getCurrencyMismatch(overview);
   const riskFreeRate = riskFreeRateFor(overview.ticker, macro);
@@ -576,7 +582,10 @@ export function runAdvancedDCFForStock(
     // This also keeps finance-arm debt (Toyota) out of the equity value.
     netDebt: base?.basis === 'earnings' ? 0 : balanceSheet.totalDebt - balanceSheet.cash,
     beta: financials.beta ?? 1.0,
-    growthRate: estimateGrowthRate(financials, history),
+    // Cyclicals: zero growth, also after year 10, since today's profits may
+    // be a peak and resources deplete (Graham's no-growth case)
+    growthRate: opts?.cyclical ? 0 : estimateGrowthRate(financials, history),
+    ...(opts?.cyclical ? { terminalGrowthRate: 0 } : {}),
     riskFreeRate,
     currentPrice: overview.currentPrice,
   });
@@ -596,6 +605,7 @@ export function runAdvancedDCFForStock(
         })
       : null;
   Object.assign(analysis, {
+    cyclical: opts?.cyclical ?? null,
     impliedGrowthRate: implied?.growth ?? null,
     impliedGrowthBound: implied?.bound ?? null,
   });

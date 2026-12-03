@@ -15,6 +15,7 @@ import { estimateFairValue, isFinancialCompany } from '@/lib/formulas/fairValue'
 import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
 import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
 import { withOwnRatios } from '@/lib/formulas/ownRatios';
+import { cyclicalEarnings, cyclicalValuationFinancials, isCyclical, normalizedEarnings } from '@/lib/formulas/cyclical';
 import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
@@ -162,10 +163,25 @@ export async function analyzeStock(
   const benchmarks = getBenchmarksForSector(sector, overview.industry);
   const technicalIndicators = technicalIndicatorsFor(priceHistory, overview);
 
-  const dcfAnalysis = runAdvancedDCFForStock(overview, reportedFinancials, balanceSheet, financialHistory, macroData);
+  // Cyclical industries are valued on the lower of trailing EPS and average
+  // earnings over the cycle, with no forecasts and zero growth (cyclical.ts)
+  const cyclical = isCyclical(overview)
+    ? cyclicalEarnings(reportedFinancials.eps, normalizedEarnings(financialHistory, overview.sharesOutstanding))
+    : null;
+  const valuationFinancials = cyclical ? cyclicalValuationFinancials(reportedFinancials, cyclical) : reportedFinancials;
+  const dcfAnalysis = runAdvancedDCFForStock(
+    overview, valuationFinancials, balanceSheet, financialHistory, macroData,
+    cyclical ? { cyclical } : undefined
+  );
   // From here on, growth and PEG use the DCF's conservative growth (not one quarter's jump)
   const financials = withSustainableGrowth(reportedFinancials, dcfAnalysis.growthRate);
-  const modelEstimate = estimateFairValue({ overview, financials, history: financialHistory, dcf: dcfAnalysis, benchmarks });
+  const modelEstimate = estimateFairValue({
+    overview,
+    financials: cyclical ? withSustainableGrowth(valuationFinancials, dcfAnalysis.growthRate) : financials,
+    history: financialHistory,
+    dcf: dcfAnalysis,
+    benchmarks,
+  });
 
   // AI research on known company events. Sourced negative events lower the
   // fair value by fixed rules (eventAdjustment.ts).

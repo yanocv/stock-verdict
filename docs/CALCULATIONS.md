@@ -131,6 +131,18 @@ From daily closes:
 
 Then the **sanity cap** (§5.6).
 
+### 5.1a Cyclical companies ([`formulas/cyclical.ts`](../src/lib/formulas/cyclical.ts), since 2026-12-03)
+
+Companies whose profits follow commodity prices or an industry cycle are valued so that **peak profits never enter the fair value** (Lynch's cyclical trap: at the top of the cycle the P/E looks lowest; Kioxia's forecast EPS was ¥3,383 against ¥347 a year earlier).
+
+- **Which companies**: by Yahoo's *industry* name: Semiconductors, Semiconductor Equipment & Materials, Marine Shipping, Oil & Gas (E&P, Integrated, Refining & Marketing, Drilling, Equipment & Services), Thermal and Coking Coal, Steel, Other Industrial Metals & Mining, Copper, Aluminum, Chemicals (Yahoo's commodity group; "Specialty Chemicals" is not included), Paper & Paper Products, Building Materials. Trading houses ("Conglomerates") are not included. In the Nikkei 225 that is 30 stocks (Dec 2026).
+- **EPS used** = the **lower** of trailing EPS (§2) and the **cycle average**: average annual net income of the latest annual statements (at least **3**, at most **5** *(params `cyclical.minYears`, `cyclical.maxYears`)*) ÷ today's shares. The lower one, because Yahoo's 4–5 years are less than a full cycle and the average can itself be a peak (Mitsui OSK: average ¥1,233 from the 2022 container boom vs ¥804 today). With too few years: trailing EPS.
+- **No forecasts**: analysts' estimates (this year and next) and Yahoo's quarterly growth are not used.
+- **Zero growth**, in the 10 projected years and in the terminal value (Graham's no-growth case; resources deplete). With a ~7–8% discount rate that is about 13–14 × earnings, still above Graham's 8.5 × for a company without growth.
+- The **sanity cap** (§5.6) and the bear/bull range (§5.7) use the same EPS and growth, so a peak can't come back through them.
+- The verdict card says which earnings were used. Only the fair value changes; the scores still use the reported P/E, margins and EPS.
+- At the bottom of a cycle (a loss, or earnings well below the average) this gives little or no fair value: the conservative side, accepted (owner, 2026-12-03). Companies with large net debt valued on cash flow can get a very low value (Kobe Steel ¥127), because debt is subtracted from a value that no longer grows.
+
 ### 5.2 Cash flow to discount ([`formulas/dcfAdvanced.ts`](../src/lib/formulas/dcfAdvanced.ts) `selectCashFlowBase`)
 Starts from **today's earning power**, not an average of past years (averaging undervalued companies whose profits just grew: MHI's 4-year FCF average was half its latest year).
 - **Current EPS** (`currentEps`): trailing EPS, blended **half-and-half** with analysts' EPS estimate for the current fiscal year when at least **3** analysts cover the stock *(param `dcf.forecastMinAnalysts`)*. Estimate only, if there is no trailing EPS. Source: Yahoo `earningsTrend` "0y". **Not blended when the estimate looks like a one-off gain** (`oneOffForecast`, since 2026-12-02): above **2×** positive trailing EPS *(param `dcf.oneOffForecast.ratio`)* and not confirmed by next year's estimate (missing, or below **0.8×** this year's, *param `dcf.oneOffForecast.confirm`*). A recovery analysts expect to hold (¥23 → ¥140 → ¥205) still counts.

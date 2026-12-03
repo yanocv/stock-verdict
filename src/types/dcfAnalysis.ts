@@ -19,6 +19,12 @@ export interface DCFAnalysis {
   cashFlowBasis?: 'fcf' | 'earnings' | null;
   /** Average FCF per share when FCF persistently exceeds earnings (amortisation-heavy companies); the sanity cap then uses it instead of EPS */
   persistentFcfPerShare?: number | null;
+  /**
+   * Cyclical company (cyclical.ts): valued on the lower of trailing EPS and
+   * the average over `years` annual statements, with zero growth. Null/absent
+   * for other companies.
+   */
+  cyclical?: { eps: number | null; average: number | null; years: number | null; basis: 'average' | 'trailing' } | null;
   /** Set when financials and price use different currencies; no fair value is computed. */
   currencyMismatch?: { price: string; financial: string } | null;
   /** WACC used in the base-case calculation */

@@ -236,6 +236,20 @@ describe('runAdvancedDCFForStock', () => {
     expect(result.currencyMismatch).toEqual({ price: 'USD', financial: 'TWD' });
   });
 
+  it('values a cyclical company with zero growth and records the earnings used', () => {
+    const macro = { usTenYearYield: 4.99, jgbTenYearYield: 2.78 };
+    const jp = { ...overview, ticker: '285A.T' };
+    const cyclical = { eps: 121, average: 121, years: 3, basis: 'average' as const };
+    const normal = runAdvancedDCFForStock(jp, financials, balanceSheet, null, macro);
+    const cyc = runAdvancedDCFForStock(jp, financials, balanceSheet, null, macro, { cyclical });
+    expect(normal.growthRate!).toBeGreaterThan(0.05); // 30% EPS growth, shrunk
+    expect(cyc.growthRate).toBe(0);
+    expect(cyc.terminalGrowthRate).toBe(0);
+    expect(cyc.cyclical).toEqual(cyclical);
+    expect(normal.cyclical).toBeNull();
+    expect(cyc.baseCase!).toBeLessThan(normal.baseCase!);
+  });
+
   it('returns no base case when free cash flow is missing', () => {
     const result = runAdvancedDCFForStock(overview, { ...financials, freeCashFlow: null }, balanceSheet);
     expect(result.baseCase).toBeNull();
