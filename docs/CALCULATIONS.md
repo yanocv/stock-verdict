@@ -125,6 +125,7 @@ From daily closes:
 |---|---|
 | Sector "Financial Services", except insurers (banks, brokers, leasing) | **P/B–ROE** (§5.5) |
 | Insurers (industry "Insurance…") | **DCF on earnings** (`dcf-earnings`, §5.2–5.4, earnings basis always): book value is swollen by unrealized gains on shareholdings and cash flow follows premiums and claims (`isInsurer`, since 2026-11-23) |
+| Housebuilders (industry "Residential Construction": Haseko, Sekisui House) | **DCF on earnings** (`dcf-earnings`, earnings basis always, `isHousebuilder`, since 2026-12-03): buying land and building homes for sale keeps free cash flow far below profit. They are also cyclical (§5.1a), so the earnings are the cycle-adjusted EPS with zero growth |
 | Everyone else | **DCF** (§5.2–5.4) on free cash flow (`dcf-fcf`) or on earnings (`dcf-earnings`) |
 | Statements in another currency than the price (ADRs) | **none**: per-share values would be wrong |
 | Profitable, but operations lose money (operating margin ≤ 0 while net margin or EPS > 0), non-financials only | **none**: the profit is investment gains or one-offs (e.g. SoftBank Group), and valuing it would treat it as recurring (`hasNonOperatingEarnings`) |
@@ -135,7 +136,7 @@ Then the **sanity cap** (§5.6).
 
 Companies whose profits follow commodity prices or an industry cycle are valued so that **peak profits never enter the fair value** (Lynch's cyclical trap: at the top of the cycle the P/E looks lowest; Kioxia's forecast EPS was ¥3,383 against ¥347 a year earlier).
 
-- **Which companies**: by Yahoo's *industry* name: Semiconductors, Semiconductor Equipment & Materials, Marine Shipping, Oil & Gas (E&P, Integrated, Refining & Marketing, Drilling, Equipment & Services), Thermal and Coking Coal, Steel, Other Industrial Metals & Mining, Copper, Aluminum, Chemicals (Yahoo's commodity group; "Specialty Chemicals" is not included), Paper & Paper Products, Building Materials. Trading houses ("Conglomerates") are not included. In the Nikkei 225 that is 30 stocks (Dec 2026).
+- **Which companies**: by Yahoo's *industry* name: Semiconductors, Semiconductor Equipment & Materials, Marine Shipping, Oil & Gas (E&P, Integrated, Refining & Marketing, Drilling, Equipment & Services), Thermal and Coking Coal, Steel, Other Industrial Metals & Mining, Copper, Aluminum, Chemicals (Yahoo's commodity group; "Specialty Chemicals" is not included), Paper & Paper Products, Building Materials, Residential Construction (condo and house builders: mortgage rates, land and building costs; added 2026-12-03, Haseko and Sekisui House). Trading houses ("Conglomerates") and general contractors ("Engineering & Construction") are not included. In the Nikkei 225 that is 32 stocks (Dec 2026).
 - **EPS used** = the **lower** of trailing EPS (§2) and the **cycle average**: average annual net income of the latest annual statements (at least **3**, at most **5** *(params `cyclical.minYears`, `cyclical.maxYears`)*) ÷ today's shares. The lower one, because Yahoo's 4–5 years are less than a full cycle and the average can itself be a peak (Mitsui OSK: average ¥1,233 from the 2022 container boom vs ¥804 today). With too few years: trailing EPS.
 - **No forecasts**: analysts' estimates (this year and next) and Yahoo's quarterly growth are not used.
 - **Zero growth**, in the 10 projected years and in the terminal value (Graham's no-growth case; resources deplete). With a ~7–8% discount rate that is about 13–14 × earnings, still above Graham's 8.5 × for a company without growth.
@@ -356,3 +357,15 @@ Since 2026-11-23 (owner decision; ENGINE_SPEC §11). The model's numbers can't s
 
 ### 9.4 Storage
 Saved in `company_research`; every paid call (successful or failed) in `api_usage` with tokens, searches and cost (DATABASE.md).
+
+## 10. Verdict snapshot ([`snapshot/verdictSnapshot.ts`](../src/lib/snapshot/verdictSnapshot.ts), since 2026-12-03)
+
+A check on our own rules, not part of any verdict (ENGINE_SPEC §10.3 step 5t). `npm run snapshot` runs the full analysis (§1–§9, the same code as the stock page and the screener; AI research only as saved, so no API cost; nothing written to the verdict log) over the Nikkei 225 and saves one row per stock to `data/snapshots/<time>.json` (git-ignored):
+
+- verdict, overall score, quality, confidence, price, fair value with bear and bull, upside, reward ÷ risk;
+- what the fair value was built on: method, cash-flow basis, growth rate, WACC, EPS and its basis, cyclical basis (§5.1a), ROE, P/B;
+- missing data, the ratios where ours and Yahoo's disagree (§2.1), and the error when the stock failed (fetched twice, 2 s apart, before it counts as failed).
+
+It then compares with the previous snapshot (or `SNAPSHOT_BASE=<file>`) and writes `data/snapshots/comparison.md`: verdict counts before and after, then every stock whose **verdict changed**, whose **fair value moved more than 10%** *(`FAIR_VALUE_TOLERANCE`, relative to the larger value)* or appeared / disappeared, that **started or stopped failing**, or that was added or removed. Each listed stock shows the inputs that moved (numbers by more than 1%, scores by more than 2%). Price moves alone are not listed. Verdict changes come first, then the largest fair-value moves. `SNAPSHOT_TICKERS=1808.T,1928.T` runs only those stocks (file name ends in `-partial`; compared only on them).
+
+**Use:** run it before and after every rule change, and report the comparison with the change. Comparing snapshots taken on different days also shows Yahoo's data changing under us.

@@ -30,7 +30,8 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
 npm run typecheck
-npm run test:run    # vitest; 471 tests as of 2026-12-03
+npm run test:run    # vitest; 476 tests as of 2026-12-03
+npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change
 ```
 
 Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI summary and AI research are skipped without it; research has its own budget settings, see `.env.example`); `ANTHROPIC_MODEL` defaults to `claude-haiku-5-5`.
@@ -44,6 +45,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Database: `src/lib/db/` — `instances.ts` (shared handles; null if the DB can't open), `researchStore.ts`, `schema.ts`, `verdictLog.ts` (`openVerdictLog`, append-only verdict log on Node's built-in `node:sqlite`; file `data/kabucheck.db`, git-ignored)
 - Sector bands: `src/lib/benchmarks/industries.ts` (`resolveSectorKey` maps Yahoo industry/sector names; shared with the Japan gates)
 - Data (Yahoo Finance, unofficial): `src/lib/services/yahooFinance.ts`, `financialHistoryService.ts`, `macroService.ts`, `newsService.ts`, `claudeService.ts`
+- Verdict snapshot: `src/lib/snapshot/verdictSnapshot.ts` (rows, comparison, report), runner `src/scripts/verdictSnapshot.run.ts` via `vitest.snapshot.config.mts` (`SNAPSHOT_TICKERS`, `SNAPSHOT_BASE`); CALCULATIONS §10
 - Analysis pipeline: `src/lib/analysis/analyzeStock.ts` (`fetchStockInputs`, `marketInputs`, `analyzeStock`, `logVerdict`) — shared by the stock page and the screener, so both give the same verdict
 - API: `src/app/api/stock/[ticker]` (full analysis + live AI research + AI narrative), `screener` (same analysis over the full Nikkei 225 in `NIKKEI_UNIVERSE`; saved research only; update the list after Nikkei's April/October reviews), `debug/*` (404 in production)
 - UI: `src/components/verdict/*`; i18n strings in `src/messages/{en,ja,pt}/common.json` — add every new string in all three

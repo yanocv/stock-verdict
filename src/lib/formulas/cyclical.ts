@@ -44,6 +44,10 @@ export const CYCLICAL_INDUSTRIES: ReadonlySet<string> = new Set([
   'Chemicals',
   'Paper & Paper Products',
   'Building Materials',
+  // Housing: condo and house builders follow mortgage rates, land and
+  // construction costs (owner, 2026-12-03: Haseko, Sekisui House). General
+  // contractors ("Engineering & Construction") are not included.
+  'Residential Construction',
 ]);
 
 export function isCyclical(overview: { industry?: string | null }): boolean {

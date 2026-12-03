@@ -534,6 +534,16 @@ export function isInsurer(overview: { industry?: string }): boolean {
 }
 
 /**
+ * Housebuilders (Yahoo industry "Residential Construction": Haseko, Sekisui
+ * House). Valued on earnings (owner, 2026-12-03): their free cash flow stays
+ * far below profit for as long as they buy land and build homes for sale
+ * (inventory, not capex), so a cash-flow value would undervalue them.
+ */
+export function isHousebuilder(overview: { industry?: string }): boolean {
+  return overview.industry === 'Residential Construction';
+}
+
+/**
  * Risk-free rate (decimal) for discounting a stock's cash flows: the live
  * 10-year government yield of its home market — JGB for Tokyo tickers, US
  * Treasury otherwise — or that market's fallback when the yield is missing.
@@ -573,7 +583,7 @@ export function runAdvancedDCFForStock(
     ? null
     : selectCashFlowBase(
         financials, history, overview.sharesOutstanding,
-        Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate), isInsurer(overview)
+        Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate), isInsurer(overview) || isHousebuilder(overview)
       );
   const analysis = runAdvancedDCF({
     freeCashFlow: base?.amount ?? 0,

@@ -6,6 +6,7 @@ import {
   riskFreeRateFor,
   selectCashFlowBase,
   persistentFcf,
+  isHousebuilder,
   isInsurer,
   solveImpliedGrowth,
   cashConversion,
@@ -595,6 +596,11 @@ describe('insurers use the earnings basis', () => {
     expect(isInsurer({ industry: 'Insurance - Property & Casualty' })).toBe(true);
     expect(isInsurer({ industry: 'Insurance - Life' })).toBe(true);
     expect(isInsurer({ industry: 'Banks - Regional' })).toBe(false);
+  });
+
+  it('recognises housebuilders, which are also valued on earnings', () => {
+    expect(isHousebuilder({ industry: 'Residential Construction' })).toBe(true);
+    expect(isHousebuilder({ industry: 'Engineering & Construction' })).toBe(false);
   });
 });
 

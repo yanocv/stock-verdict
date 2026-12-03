@@ -1,0 +1,232 @@
+import type { StockAnalysis } from '@/lib/analysis/analyzeStock';
+import type { VerdictRecommendation } from '@/types';
+
+/**
+ * Verdict snapshot (ENGINE_SPEC §10.3 step 5t, CALCULATIONS §10). One row
+ * per stock with the verdict and the inputs that drive it, so two scans can
+ * be compared and every change explained. Run before and after a rule
+ * change: `npm run snapshot`.
+ */
+export interface SnapshotRow {
+  ticker: string;
+  name: string;
+  industry: string | null;
+  recommendation: VerdictRecommendation | null;
+  score: number | null;
+  quality: number | null;
+  confidence: number | null;
+  price: number | null;
+  fairValue: number | null;
+  bear: number | null;
+  bull: number | null;
+  /** (fair value − price) ÷ price, percent, rounded */
+  upside: number | null;
+  rewardToRisk: number | null;
+  method: string | null;
+  cashFlowBasis: string | null;
+  growthRate: number | null;
+  wacc: number | null;
+  eps: number | null;
+  epsBasis: string | null;
+  /** Cyclical companies: 'average' or 'trailing' (CALCULATIONS §5.1a) */
+  cyclical: string | null;
+  roe: number | null;
+  pbRatio: number | null;
+  missingData: string[];
+  /** Ratios where our figure and Yahoo's disagree (CALCULATIONS §2.1) */
+  dataDisagree: string[];
+  /** The fetch or analysis failed; every other field is null */
+  error: string | null;
+}
+
+export interface Snapshot {
+  takenAt: string;
+  rows: SnapshotRow[];
+}
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export function toSnapshotRow(ticker: string, a: StockAnalysis): SnapshotRow {
+  const price = num(a.overview.currentPrice);
+  const fairValue = num(a.verdict.fairValue);
+  return {
+    ticker,
+    name: a.overview.name ?? ticker,
+    industry: a.overview.industry ?? null,
+    recommendation: a.verdict.recommendation,
+    score: num(a.verdict.scores.overall),
+    quality: num(a.verdict.quality),
+    confidence: num(a.verdict.confidence),
+    price,
+    fairValue,
+    bear: num(a.fairValueEstimate?.bear),
+    bull: num(a.fairValueEstimate?.bull),
+    upside: fairValue !== null && price !== null && price > 0 ? Math.round(((fairValue - price) / price) * 100) : null,
+    rewardToRisk: num(a.verdict.rewardToRisk),
+    method: a.fairValueEstimate?.method ?? null,
+    cashFlowBasis: a.dcfAnalysis?.cashFlowBasis ?? null,
+    growthRate: num(a.dcfAnalysis?.growthRate),
+    wacc: num(a.dcfAnalysis?.wacc),
+    eps: num(a.financials.eps),
+    epsBasis: a.financials.epsBasis ?? null,
+    cyclical: a.dcfAnalysis?.cyclical?.basis ?? null,
+    roe: num(a.financials.roe),
+    pbRatio: num(a.financials.pbRatio),
+    missingData: [...a.verdict.missingData],
+    dataDisagree: (a.dataChecks ?? []).filter((c) => c.disagree).map((c) => c.key),
+    error: null,
+  };
+}
+
+export function errorRow(ticker: string, name: string, error: unknown): SnapshotRow {
+  return {
+    ticker, name, industry: null, recommendation: null, score: null, quality: null, confidence: null,
+    price: null, fairValue: null, bear: null, bull: null, upside: null, rewardToRisk: null, method: null,
+    cashFlowBasis: null, growthRate: null, wacc: null, eps: null, epsBasis: null, cyclical: null, roe: null,
+    pbRatio: null, missingData: [], dataDisagree: [],
+    error: error instanceof Error ? error.message : String(error),
+  };
+}
+
+/** Inputs listed when a stock changed, so the reason is visible. */
+const DRIVERS = [
+  'method', 'cashFlowBasis', 'growthRate', 'wacc', 'eps', 'epsBasis', 'cyclical', 'roe', 'pbRatio', 'score', 'quality', 'rewardToRisk',
+] as const satisfies readonly (keyof SnapshotRow)[];
+
+export interface DriverChange {
+  key: (typeof DRIVERS)[number] | 'dataDisagree' | 'missingData';
+  before: unknown;
+  after: unknown;
+}
+
+export interface StockChange {
+  ticker: string;
+  name: string;
+  /** What made it worth listing */
+  kinds: ('verdict' | 'fairValue' | 'error' | 'added' | 'removed')[];
+  before: SnapshotRow | null;
+  after: SnapshotRow | null;
+  /** Fair value change, percent (null when either side has none) */
+  fairValueChange: number | null;
+  drivers: DriverChange[];
+}
+
+export interface SnapshotComparison {
+  counts: { before: Record<VerdictRecommendation, number>; after: Record<VerdictRecommendation, number> };
+  changes: StockChange[];
+}
+
+/** Fair value moves above this (relative) are listed: 10% */
+export const FAIR_VALUE_TOLERANCE = 0.1;
+
+function countVerdicts(rows: SnapshotRow[]): Record<VerdictRecommendation, number> {
+  const counts: Record<VerdictRecommendation, number> = { BUY: 0, WAIT: 0, AVOID: 0 };
+  for (const r of rows) {
+    if (r.recommendation) {counts[r.recommendation] += 1;}
+  }
+  return counts;
+}
+
+function driverMoved(key: (typeof DRIVERS)[number], a: unknown, b: unknown): boolean {
+  if (typeof a === 'number' && typeof b === 'number') {
+    const scale = Math.max(Math.abs(a), Math.abs(b));
+    // Scores and ratios: ignore rounding-level noise
+    return scale > 0 && Math.abs(a - b) / scale > (key === 'score' || key === 'quality' ? 0.02 : 0.01);
+  }
+  return a !== b;
+}
+
+const sameList = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+
+/**
+ * Lists every stock whose verdict changed, whose fair value moved more than
+ * `FAIR_VALUE_TOLERANCE` (or appeared / disappeared), whose analysis started
+ * or stopped failing, or that was added / removed; with the inputs that moved.
+ * Price moves alone are not listed (prices change daily).
+ */
+export function compareSnapshots(before: Snapshot, after: Snapshot, tolerance = FAIR_VALUE_TOLERANCE): SnapshotComparison {
+  const prev = new Map(before.rows.map((r) => [r.ticker, r]));
+  const next = new Map(after.rows.map((r) => [r.ticker, r]));
+  const tickers = [...new Set([...prev.keys(), ...next.keys()])];
+  const changes: StockChange[] = [];
+
+  for (const ticker of tickers) {
+    const b = prev.get(ticker) ?? null;
+    const a = next.get(ticker) ?? null;
+    const kinds: StockChange['kinds'] = [];
+    let fairValueChange: number | null = null;
+
+    if (!b) {kinds.push('added');}
+    else if (!a) {kinds.push('removed');}
+    else {
+      if (Boolean(b.error) !== Boolean(a.error)) {kinds.push('error');}
+      if (!b.error && !a.error) {
+        if (b.recommendation !== a.recommendation) {kinds.push('verdict');}
+        if (b.fairValue !== null && a.fairValue !== null) {
+          fairValueChange = b.fairValue !== 0 ? Math.round(((a.fairValue - b.fairValue) / Math.abs(b.fairValue)) * 1000) / 10 : null;
+          const scale = Math.max(Math.abs(a.fairValue), Math.abs(b.fairValue));
+          if (scale > 0 && Math.abs(a.fairValue - b.fairValue) / scale > tolerance) {kinds.push('fairValue');}
+        } else if ((b.fairValue === null) !== (a.fairValue === null)) {
+          kinds.push('fairValue');
+        }
+      }
+    }
+    if (kinds.length === 0) {continue;}
+
+    const drivers: DriverChange[] = [];
+    if (a && b && !a.error && !b.error) {
+      for (const key of DRIVERS) {
+        if (driverMoved(key, b[key], a[key])) {drivers.push({ key, before: b[key], after: a[key] });}
+      }
+      if (!sameList(b.dataDisagree, a.dataDisagree)) {drivers.push({ key: 'dataDisagree', before: b.dataDisagree, after: a.dataDisagree });}
+      if (!sameList(b.missingData, a.missingData)) {drivers.push({ key: 'missingData', before: b.missingData, after: a.missingData });}
+    }
+    changes.push({ ticker, name: (a ?? b)!.name, kinds, before: b, after: a, fairValueChange, drivers });
+  }
+
+  // Verdict changes first, then by size of the fair value move
+  const rank = (c: StockChange) => (c.kinds.includes('verdict') ? 0 : c.kinds.includes('error') ? 1 : 2);
+  changes.sort((x, y) => rank(x) - rank(y) || Math.abs(y.fairValueChange ?? 0) - Math.abs(x.fairValueChange ?? 0));
+  return { counts: { before: countVerdicts(before.rows), after: countVerdicts(after.rows) }, changes };
+}
+
+const fmt = (v: unknown): string => {
+  if (v === null || v === undefined) {return '—';}
+  if (typeof v === 'number') {return Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 1000) / 1000);}
+  if (Array.isArray(v)) {return v.length ? v.join(', ') : 'none';}
+  return String(v);
+};
+
+/** The comparison as a Markdown report. */
+export function formatComparison(before: Snapshot, after: Snapshot, cmp: SnapshotComparison): string {
+  const c = cmp.counts;
+  const lines = [
+    `# Verdict snapshot comparison`,
+    '',
+    `Before: ${before.takenAt} (${before.rows.length} stocks) · After: ${after.takenAt} (${after.rows.length} stocks)`,
+    '',
+    '| | BUY | WAIT | AVOID |',
+    '|---|---|---|---|',
+    `| Before | ${c.before.BUY} | ${c.before.WAIT} | ${c.before.AVOID} |`,
+    `| After | ${c.after.BUY} | ${c.after.WAIT} | ${c.after.AVOID} |`,
+    '',
+  ];
+  if (cmp.changes.length === 0) {
+    lines.push(`No verdict changed and no fair value moved more than ${FAIR_VALUE_TOLERANCE * 100}%.`);
+    return lines.join('\n') + '\n';
+  }
+  lines.push(`## Changes (${cmp.changes.length})`, '');
+  for (const ch of cmp.changes) {
+    const b = ch.before;
+    const a = ch.after;
+    const verdict = `${b?.recommendation ?? '—'} → ${a?.recommendation ?? '—'}`;
+    const fv = `fair value ${fmt(b?.fairValue)} → ${fmt(a?.fairValue)}${ch.fairValueChange !== null ? ` (${ch.fairValueChange > 0 ? '+' : ''}${ch.fairValueChange}%)` : ''}`;
+    lines.push(`### ${ch.ticker} ${ch.name}: ${verdict}, ${fv}, price ${fmt(a?.price ?? b?.price)}`);
+    if (ch.kinds.includes('added')) {lines.push('- new in this snapshot');}
+    if (ch.kinds.includes('removed')) {lines.push('- not in this snapshot');}
+    if (ch.kinds.includes('error')) {lines.push(`- error: ${fmt(b?.error)} → ${fmt(a?.error)}`);}
+    for (const d of ch.drivers) {lines.push(`- ${d.key}: ${fmt(d.before)} → ${fmt(d.after)}`);}
+    lines.push('');
+  }
+  return lines.join('\n');
+}
