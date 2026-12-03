@@ -35,6 +35,10 @@ export interface SnapshotRow {
   missingData: string[];
   /** Ratios where our figure and Yahoo's disagree (CALCULATIONS §2.1) */
   dataDisagree: string[];
+  /** Data warnings (CALCULATIONS §6.4a); any of them blocks a BUY */
+  dataWarnings?: string[];
+  /** Our figure and Yahoo's for each disagreeing ratio */
+  disagreeValues?: Record<string, { ours: number | null; yahoo: number | null }>;
   /** The fetch or analysis failed; every other field is null */
   error: string | null;
 }
@@ -74,6 +78,10 @@ export function toSnapshotRow(ticker: string, a: StockAnalysis): SnapshotRow {
     pbRatio: num(a.financials.pbRatio),
     missingData: [...a.verdict.missingData],
     dataDisagree: (a.dataChecks ?? []).filter((c) => c.disagree).map((c) => c.key),
+    dataWarnings: (a.verdict.dataWarnings ?? []).map((w) => w.code),
+    disagreeValues: Object.fromEntries(
+      (a.dataChecks ?? []).filter((c) => c.disagree).map((c) => [c.key, { ours: num(c.ours), yahoo: num(c.yahoo) }])
+    ),
     error: null,
   };
 }
@@ -94,7 +102,7 @@ const DRIVERS = [
 ] as const satisfies readonly (keyof SnapshotRow)[];
 
 export interface DriverChange {
-  key: (typeof DRIVERS)[number] | 'dataDisagree' | 'missingData';
+  key: (typeof DRIVERS)[number] | 'dataDisagree' | 'dataWarnings' | 'missingData';
   before: unknown;
   after: unknown;
 }
@@ -178,6 +186,7 @@ export function compareSnapshots(before: Snapshot, after: Snapshot, tolerance = 
       for (const key of DRIVERS) {
         if (driverMoved(key, b[key], a[key])) {drivers.push({ key, before: b[key], after: a[key] });}
       }
+      if (!sameList(b.dataWarnings ?? [], a.dataWarnings ?? [])) {drivers.push({ key: 'dataWarnings', before: b.dataWarnings ?? [], after: a.dataWarnings ?? [] });}
       if (!sameList(b.dataDisagree, a.dataDisagree)) {drivers.push({ key: 'dataDisagree', before: b.dataDisagree, after: a.dataDisagree });}
       if (!sameList(b.missingData, a.missingData)) {drivers.push({ key: 'missingData', before: b.missingData, after: a.missingData });}
     }

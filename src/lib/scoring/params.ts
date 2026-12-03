@@ -221,6 +221,15 @@ export interface EngineParams {
     /** Yahoo's annual dividend and the statement's paid-per-share disagree when one is more than this × the other */
     mismatchRatio: number;
   };
+  /** Data warnings that block a BUY (dataWarnings.ts, ENGINE_SPEC §10.3 step 5u) */
+  dataWarnings: {
+    /** Our figure and Yahoo's (EPS, P/B, share count) block a BUY when one is more than this × the other, or the signs differ */
+    blockRatio: number;
+    /** Profit "mostly one-off" when unusual items after tax are more than this share of net income (same 12 months) */
+    oneOffShare: number;
+    /** Confidence points taken off per warning */
+    confidencePenalty: number;
+  };
 }
 
 export const DEFAULT_ENGINE_PARAMS: EngineParams = {
@@ -327,5 +336,10 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
   },
   dividends: {
     mismatchRatio: 1.25,
+  },
+  dataWarnings: {
+    blockRatio: 1.5,
+    oneOffShare: 0.5,
+    confidencePenalty: 10,
   },
 };

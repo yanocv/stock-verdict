@@ -257,7 +257,7 @@ Overall = weighted average *(param `weights`)*: valuation **35%**, financials **
 | Verdict | Rule |
 |---|---|
 | **AVOID** | Quality **< 3**: a weak business. A sound business at a high price is **WAIT**, however low the overall score (owner, 2026-11-23, following §8.2: valuation failures cap at WAIT) |
-| **BUY** | All of: quality **≥ 5.5**; valuation score **≥ 8**; a fair value exists (§5); reward ÷ risk **≥ 2** (below) |
+| **BUY** | All of: quality **≥ 5.5**; valuation score **≥ 8**; a fair value exists (§5); reward ÷ risk **≥ 2** (below); **no data warning** (§6.4a) |
 | **WAIT** | Everything else |
 
 - **Market expectations check** *(param `expectations.gapPts` 0.06)*: gap = model's starting growth (§5.4) − growth the price implies (§5.8).
@@ -271,6 +271,19 @@ Overall = weighted average *(param `weights`)*: valuation **35%**, financials **
 - Reward = fair value − price. Risk = the **larger** of (price − bear value, §5.7) and the 15% stop-loss (price × 0.15): you risk at least your stop, even when the bear value is just under or above the price.
 - Rounded to one decimal, returned as `verdict.rewardToRisk`, shown in the reasons. No fair value → no ratio (and no BUY).
 
+### 6.4a Data warnings ([`formulas/dataWarnings.ts`](../src/lib/formulas/dataWarnings.ts) `findDataWarnings`, since 2026-12-03)
+A figure that looks wrong **blocks a BUY**: a stock that passes every other BUY gate is **WAIT**, with the reason "Passes every BUY check, but some figures look wrong (see data warnings) — WAIT instead of BUY until they are confirmed". Warnings only ever move BUY → WAIT; they never change WAIT or AVOID. Each warning also takes **10 points** off confidence *(param `dataWarnings.confidencePenalty`)*. They are returned in `verdict.dataWarnings`, listed in an amber box on the verdict card, and counted with a ⚠ next to the verdict in the screener.
+
+| Warning | Rule |
+|---|---|
+| EPS sources far apart (`eps-sources`) | Our EPS (§2) and Yahoo's trailing EPS of **opposite sign**, or one more than **1.5×** the other *(param `dataWarnings.blockRatio`)*. Gaps between 10% (the display check, §2.1) and 1.5× don't block: they are mostly timing (our 12-month EPS includes the latest quarter, Yahoo's often not yet; ANA ¥380 vs ¥305) |
+| Book value sources far apart (`book-value-sources`) | Same rule on P/B (ours = price ÷ statement equity per share) |
+| Share count far apart (`shares-sources`) | Same rule on the statement share count vs the quote's (a split not yet in one of them, or a wrong count) |
+| Profit mostly one-off (`one-off-profit`) | Unusual items after tax (Yahoo's `totalUnusualItems` − `taxEffectOfUnusualItems`: gains on sale of shares or land, impairments) **more than half** of net income *(param `dataWarnings.oneOffShare` 0.5)* over the same 12 months: the last four quarters when each reports both, otherwise the latest annual statement. Net income ≤ 0 or no unusual-items figure → no warning. Not "net income above operating income": that also flags recurring income from affiliates and interest (Toyota, the trading houses, Nintendo) |
+| Free cash flow unknown (`fcf-unknown`) | Non-financials whose statements lack capital expenditure, so FCF is unknown (§2; JAL, JR West) |
+
+The 10% display check (§2.1) still shows every smaller disagreement next to the key metrics.
+
 ### 6.5 Suggested entry price
 - With a fair value: fair value × (0.75 − regime bonus − uncertainty bonus). Neutral regime, certain value → 70%; neutral regime, uncertain value → 65%.
 - Without: current price × 0.85.
@@ -279,7 +292,7 @@ The engine only runs its own simple FCF DCF when the caller gives no fair value 
 
 ### 6.6 Confidence (0–100)
 - Distance from the nearest threshold (4 or 7): 50 + 15 × distance, at most 95.
-- Minus 5 per missing core input (ROE, net margin, operating margin, FCF, current ratio, debt/equity, revenue growth, EPS growth, and P/E when EPS > 0), at least 20.
+- Minus 5 per missing core input (ROE, net margin, operating margin, FCF, current ratio, debt/equity, revenue growth, EPS growth, and P/E when EPS > 0), and minus 10 per data warning (§6.4a), at least 20.
 - Missing inputs are listed in `verdict.missingData`; an ADR adds "fair value (financials in a different currency)", and profit from outside operations adds "fair value (profit not from operations)".
 
 ### 6.7 Reasons

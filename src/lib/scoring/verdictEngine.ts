@@ -1,4 +1,5 @@
 import type {
+  DataWarning,
   FinancialMetrics,
   BalanceSheet,
   Verdict,
@@ -67,6 +68,8 @@ export interface VerdictEngineParams {
   extraReasons?: { bullish: string[]; bearish: string[] };
   /** Bear-case fair value per share (estimateFairValue().bear); the downside for the reward-to-risk check */
   bearFairValuePerShare?: number | null;
+  /** Figures that look wrong (findDataWarnings): any of them turns a BUY into WAIT and lowers confidence */
+  dataWarnings?: DataWarning[];
   /** Weights and thresholds; defaults to DEFAULT_ENGINE_PARAMS (override for backtests). */
   engineParams?: EngineParams;
 }
@@ -107,6 +110,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     modelGrowth = null,
     extraReasons,
     equityToAssets = null,
+    dataWarnings = [],
     engineParams: p = DEFAULT_ENGINE_PARAMS,
   } = params;
 
@@ -313,7 +317,12 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const distanceFromBuy = Math.abs(overall - p.verdict.buyMin);
   const minDistance = Math.min(distanceFromWait, distanceFromBuy);
   const distanceConfidence = Math.min(c.base + minDistance * c.perScorePoint, c.max);
-  const confidence = Math.round(Math.max(c.floor, distanceConfidence - missingData.length * c.missingInputPenalty));
+  const confidence = Math.round(
+    Math.max(
+      c.floor,
+      distanceConfidence - missingData.length * c.missingInputPenalty - dataWarnings.length * p.dataWarnings.confidencePenalty
+    )
+  );
 
   // Fallback fair value via simple DCF (display only, when no advanced DCF is given)
   const f = p.fallbackDcf;
@@ -358,10 +367,13 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const priceOk = scores.valuation >= g.valueBuyMin;
   // AVOID is for a weak business only (owner, 2026-11-23; §8.2): a sound
   // business at a high price is WAIT, however low the average gets
+  const passesBuyGates = qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk;
+  // A figure that looks wrong blocks a BUY until it is confirmed (step 5u)
+  const blockedByData = passesBuyGates && dataWarnings.length > 0;
   const recommendation: VerdictRecommendation =
     quality < g.weakQualityMax
       ? 'AVOID'
-      : qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk
+      : passesBuyGates && !blockedByData
         ? 'BUY'
         : 'WAIT';
   const fallingKnife = recommendation === 'BUY' && scores.technical <= g.fallingTechnicalMax;
@@ -404,6 +416,9 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   if (extraReasons) {
     bullish.push(...extraReasons.bullish);
     bearish.push(...extraReasons.bearish);
+  }
+  if (blockedByData) {
+    bearish.push('Passes every BUY check, but some figures look wrong (see data warnings) — WAIT instead of BUY until they are confirmed');
   }
   if (fallingKnife) {
     bearish.push('Good price, but still falling — consider buying in steps or waiting for the trend to turn');
@@ -480,5 +495,6 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     quality,
     fallingKnife,
     impliedGrowth,
+    dataWarnings,
   };
 }

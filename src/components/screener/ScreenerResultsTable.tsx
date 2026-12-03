@@ -2,7 +2,8 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown, Minus, ExternalLink } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, ExternalLink, AlertTriangle } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ScreenerResult } from '@/app/api/screener/route';
 
 interface Props {
@@ -23,6 +24,7 @@ function upsideIcon(upside: number | null) {
 }
 
 export function ScreenerResultsTable({ results }: Props) {
+  const t = useTranslations('common');
   // Sort: BUY first (score desc), then WAIT, then AVOID — errors last
   const sorted = [...results].sort((a, b) => {
     const order = { BUY: 0, WAIT: 1, AVOID: 2 };
@@ -80,9 +82,16 @@ export function ScreenerResultsTable({ results }: Props) {
                   {r.error ? (
                     <span className="text-xs text-muted-foreground">—</span>
                   ) : (
-                    <Badge variant={r.recommendation.toLowerCase() as 'buy' | 'wait' | 'avoid'}>
-                      {r.recommendation}
-                    </Badge>
+                    <span className="inline-flex items-center gap-1">
+                      <Badge variant={r.recommendation.toLowerCase() as 'buy' | 'wait' | 'avoid'}>
+                        {r.recommendation}
+                      </Badge>
+                      {r.dataWarnings > 0 && (
+                        <span title={t('dataWarningsShort', { count: r.dataWarnings })} aria-label={t('dataWarningsShort', { count: r.dataWarnings })}>
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                        </span>
+                      )}
+                    </span>
                   )}
                 </td>
                 <td className="p-3">

@@ -2,6 +2,7 @@ import { fetchStockData, type YahooStockData } from '@/lib/services/yahooFinance
 import { fetchStockNews, scoreNews } from '@/lib/services/newsService';
 import { fetchFinancialHistory, fetchPriceHistory } from '@/lib/services/financialHistoryService';
 import { generateVerdict } from '@/lib/scoring/verdictEngine';
+import { findDataWarnings } from '@/lib/formulas/dataWarnings';
 import { evaluateBuffett } from '@/lib/scoring/buffettScore';
 import { evaluateGraham } from '@/lib/scoring/grahamScore';
 import { evaluateLynch } from '@/lib/scoring/lynchScore';
@@ -212,6 +213,8 @@ export async function analyzeStock(
   const eventAdjustment = applyEvents(modelEstimate, events, dcfAnalysis.wacc ?? 0.08, currentYear);
   const fairValueEstimate = eventAdjustment.estimate;
 
+  const financialCompany = isFinancialCompany(overview);
+  const dataWarnings = findDataWarnings({ checks: own.checks, financials: reportedFinancials, history: financialHistory, financialCompany });
   const verdict = generateVerdict({
     financials,
     balanceSheet,
@@ -227,7 +230,8 @@ export async function analyzeStock(
     requiredMosBonus: macroRegime.marginOfSafetyBonus / 100,
     nonOperatingEarnings: fairValueEstimate.unavailableReason === 'non-operating-earnings',
     bearFairValuePerShare: fairValueEstimate.bear,
-    financialCompany: isFinancialCompany(overview),
+    financialCompany,
+    dataWarnings,
     equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
     uncertainValue:
       fairValueEstimate.method === 'dcf-earnings' || fairValueEstimate.adjustment === 'capped' || eventAdjustment.severe,

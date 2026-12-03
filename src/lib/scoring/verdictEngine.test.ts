@@ -767,3 +767,23 @@ describe('market expectations gap (reverse DCF)', () => {
     expect(r.reasons.bearish).toContain('Known event: X');
   });
 });
+
+describe('data warnings block a BUY (step 5u)', () => {
+  const base = { financials: strongMetrics, balanceSheet, price: 150, industryBenchmarks: DEFAULT_BENCHMARKS, dcfFairValuePerShare: 300 };
+
+  it('turns a BUY into WAIT, lowers confidence and says why', () => {
+    const clean = generateVerdict(base);
+    const r = generateVerdict({ ...base, dataWarnings: [{ code: 'eps-sources', ours: 40, yahoo: 100 }] });
+    expect(clean.recommendation).toBe('BUY');
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.confidence).toBeLessThan(clean.confidence);
+    expect(r.reasons.bearish.some((s) => s.includes('some figures look wrong'))).toBe(true);
+    expect(r.dataWarnings).toHaveLength(1);
+  });
+
+  it('never moves a stock up', () => {
+    const weak = generateVerdict({ ...base, dcfFairValuePerShare: 100 });
+    const warned = generateVerdict({ ...base, dcfFairValuePerShare: 100, dataWarnings: [{ code: 'fcf-unknown' }] });
+    expect(warned.recommendation).toBe(weak.recommendation);
+  });
+});

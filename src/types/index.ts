@@ -8,6 +8,8 @@ export type {
   Verdict,
   InvestorVerdict,
   InvestorCheck,
+  DataWarning,
+  DataWarningCode,
 } from './verdict';
 export type { MacroData } from './macro';
 export type { NewsArticle } from './news';

@@ -28,6 +28,8 @@ export interface ScreenerResult {
   currency: string;
   fairValue: number | null;
   upside: number | null;
+  /** Data warnings (CALCULATIONS §6.4a); any of them blocks a BUY */
+  dataWarnings: number;
   error?: string;
 }
 
@@ -60,6 +62,7 @@ async function processTicker(ticker: string, name: string, sector: string, marke
     currency: overview.currency,
     fairValue: verdict.fairValue,
     upside,
+    dataWarnings: verdict.dataWarnings?.length ?? 0,
   };
 }
 
@@ -110,6 +113,7 @@ export async function GET() {
                 currency: 'JPY',
                 fairValue: null,
                 upside: null,
+                dataWarnings: 0,
                 error: 'Failed to fetch data',
                 processed,
                 total,

@@ -1,6 +1,6 @@
 # Data plan: calculate it ourselves, check it against a second source
 
-> Status: **proposal**, owner request 2026-12-03 ("the things we can calculate ourselves, we should … find another free API … compare each other. We want the math to be flawless"). Steps 1–2 built 2026-12-03 (as-built rules in [`CALCULATIONS.md`](CALCULATIONS.md) §2 and §2.1); steps 3–6 open. Plan row: [`ENGINE_SPEC.md`](ENGINE_SPEC.md) §10.3 step 5o.
+> Status: **proposal**, owner request 2026-12-03 ("the things we can calculate ourselves, we should … find another free API … compare each other. We want the math to be flawless"). Steps 1–2 built 2026-12-03 (as-built rules in [`CALCULATIONS.md`](CALCULATIONS.md) §2 and §2.1); step 6 warnings built the same day (§6.4a); steps 3–5 open. Plan row: [`ENGINE_SPEC.md`](ENGINE_SPEC.md) §10.3 step 5o.
 
 ## Why
 
@@ -87,6 +87,6 @@ For each raw figure that two sources report for the same period:
 | 3 | EDINET for Japanese statements (official), compared with Yahoo's | Owner registers for a free EDINET API key and puts it in `.env.local` |
 | 4 | J-Quants Free: company forecasts, TSE 33 sector, 決算短信 EPS/BPS check | Owner registers (free) |
 | 5 | SEC EDGAR for US statements | Nothing (no key) |
-| 6 | Data warnings in the UI and the screener, nightly disagreement list | — |
+| 6 | Data warnings in the UI and the screener, nightly disagreement list | Warnings **done** 2026-12-03 (block a BUY; CALCULATIONS §6.4a, ENGINE_SPEC 5u). Disagreement list: `npm run snapshot` records every disagreement (CALCULATIONS §10); scheduling it nightly still open |
 
 Sources: [J-Quants plans and data periods](https://jpx-jquants.com/en/spec/data-spec), [J-Quants rate limits](https://jpx-jquants.com/en/spec/rate-limits.md), [J-Quants fins/summary fields](https://jpx-jquants.com/en/spec/fin-summary), [EDINET API (FSA)](https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0090_001.html).

@@ -21,6 +21,12 @@ function toDateObj(v: unknown): Date {
   return new Date(v as string);
 }
 
+/** Unusual items after tax: totalUnusualItems − taxEffectOfUnusualItems (null when Yahoo gives none) */
+function unusualAfterTax(s: any): number | null {
+  const total = n(s.totalUnusualItems);
+  return total !== null ? total - (n(s.taxEffectOfUnusualItems) ?? 0) : null;
+}
+
 /** Maps a fundamentalsTimeSeries FINANCIALS row to FinancialPeriod */
 function mapIncome(s: any, label: string): FinancialPeriod {
   return {
@@ -33,6 +39,7 @@ function mapIncome(s: any, label: string): FinancialPeriod {
     ebitda: n(s.EBITDA) ?? n(s.normalizedEBITDA),
     eps: n(s.basicEPS),
     epsDiluted: n(s.dilutedEPS),
+    unusualItems: unusualAfterTax(s),
   };
 }
 

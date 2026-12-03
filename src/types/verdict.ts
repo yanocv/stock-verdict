@@ -12,6 +12,18 @@ export interface VerdictScore {
   news: number;
 }
 
+/**
+ * A figure that looks wrong (dataWarnings.ts): shown on the card and the
+ * screener, lowers confidence, and blocks a BUY (ENGINE_SPEC §10.3 step 5u).
+ * `ours` / `yahoo`: the two figures, for the source comparisons.
+ */
+export type DataWarningCode = 'eps-sources' | 'book-value-sources' | 'shares-sources' | 'one-off-profit' | 'fcf-unknown';
+export interface DataWarning {
+  code: DataWarningCode;
+  ours?: number | null;
+  yahoo?: number | null;
+}
+
 export interface Verdict {
   recommendation: VerdictRecommendation;
   confidence: number; // 0-100
@@ -33,6 +45,8 @@ export interface Verdict {
   impliedGrowth?: number | null;
   /** BUY while the price is still falling: show the "buy in steps or wait for the trend" warning */
   fallingKnife?: boolean;
+  /** Figures that look wrong; any of them turns a BUY into WAIT */
+  dataWarnings?: DataWarning[];
 }
 
 export interface InvestorVerdict {

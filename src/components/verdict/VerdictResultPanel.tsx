@@ -20,6 +20,7 @@ import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
 import { dividendSourcesDisagree } from '@/lib/formulas/statements';
+import type { DataWarning } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import {
   TrendingUp,
@@ -70,6 +71,24 @@ function formatNum(value: number | null, decimals: number = 2): string {
   return value.toFixed(decimals);
 }
 
+
+/** One line per data warning (CALCULATIONS §6.4a) */
+function dataWarningText(w: DataWarning, t: (key: string, values?: Record<string, string | number>) => string): string {
+  const fix = (v: number | null | undefined, digits = 2) => (v == null ? '—' : v.toFixed(digits));
+  const millions = (v: number | null | undefined) => (v == null ? '—' : `${(v / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })}M`);
+  switch (w.code) {
+    case 'eps-sources':
+      return t('dataWarning_eps', { ours: fix(w.ours), yahoo: fix(w.yahoo) });
+    case 'book-value-sources':
+      return t('dataWarning_bookValue', { ours: fix(w.ours), yahoo: fix(w.yahoo) });
+    case 'shares-sources':
+      return t('dataWarning_shares', { ours: millions(w.ours), yahoo: millions(w.yahoo) });
+    case 'one-off-profit':
+      return t('dataWarning_oneOff', { pct: w.ours != null && w.yahoo ? Math.round((w.ours / w.yahoo) * 100) : '—' });
+    case 'fcf-unknown':
+      return t('dataWarning_fcf');
+  }
+}
 export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
   const t = useTranslations('common');
   const { overview, financials, verdict, investorVerdicts, news, macroData, calendarData, financialHistory, priceHistory, analystConsensus, technicalIndicators, dcfAnalysis, fairValueEstimate } = data;
@@ -147,6 +166,16 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t('missingData', { fields: verdict.missingData.join(', ') })}
                 </p>
+              )}
+              {verdict.dataWarnings && verdict.dataWarnings.length > 0 && (
+                <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                  <p className="font-medium">{t('dataWarningsTitle')}</p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {verdict.dataWarnings.map((w) => (
+                      <li key={w.code}>{dataWarningText(w, t)}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
 
