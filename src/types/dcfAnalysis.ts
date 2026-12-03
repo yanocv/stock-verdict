@@ -19,6 +19,8 @@ export interface DCFAnalysis {
   cashFlowBasis?: 'fcf' | 'earnings' | null;
   /** Average FCF per share when FCF persistently exceeds earnings (amortisation-heavy companies); the sanity cap then uses it instead of EPS */
   persistentFcfPerShare?: number | null;
+  /** True when only upkeep investment was charged, not growth investment (growthReinvestor: owner earnings) */
+  ownerEarnings?: boolean;
   /**
    * Cyclical company (cyclical.ts): valued on the lower of trailing EPS and
    * the average over `years` annual statements, with zero growth. Null/absent

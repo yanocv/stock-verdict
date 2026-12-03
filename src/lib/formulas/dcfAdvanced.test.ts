@@ -6,6 +6,7 @@ import {
   riskFreeRateFor,
   selectCashFlowBase,
   persistentFcf,
+  growthReinvestor,
   isHousebuilder,
   isInsurer,
   solveImpliedGrowth,
@@ -624,5 +625,39 @@ describe('solveImpliedGrowth (reverse DCF)', () => {
 
   it('returns null without a positive cash flow', () => {
     expect(solveImpliedGrowth({ ...base, cashFlow: 0, price: 100 })).toBeNull();
+  });
+});
+
+describe('owner earnings for growth reinvestors (5x)', () => {
+  // McDonald's Japan, ¥ billions
+  const cf = (endDate: string, fcf: number, capex: number, dep: number) =>
+    ({ period: endDate, endDate, freeCashFlow: fcf, capitalExpenditures: capex, depreciation: dep });
+  const inc = (endDate: string, netIncome: number, revenue: number) => ({ period: endDate, endDate, netIncome, revenue });
+  const mcd = {
+    cashFlowAnnual: [cf('2022-12-31', -4.0, -27.7, 13.9), cf('2023-12-31', 16.1, -32.4, 15.7), cf('2024-12-31', 10.7, -42.0, 17.1), cf('2025-12-31', 12.4, -40.8, 18.2)],
+    incomeAnnual: [inc('2022-12-31', 19.9, 352.3), inc('2023-12-31', 25.2, 382.0), inc('2024-12-31', 32.0, 405.5), inc('2025-12-31', 33.9, 416.6)],
+  };
+
+  it('recognises investment well beyond upkeep with growing revenue', () => {
+    const r = growthReinvestor(mcd)!;
+    expect(r.capexToDepreciation).toBeCloseTo(142.9 / 64.9, 2);
+    expect(r.revenueCagr).toBeCloseTo(0.0575, 3);
+  });
+
+  it('needs both: high capex and growing revenue', () => {
+    const flat = { ...mcd, incomeAnnual: mcd.incomeAnnual.map((p) => ({ ...p, revenue: 400 })) };
+    expect(growthReinvestor(flat)).toBeNull();
+    const upkeep = { ...mcd, cashFlowAnnual: mcd.cashFlowAnnual.map((p) => ({ ...p, capitalExpenditures: -p.depreciation })) };
+    expect(growthReinvestor(upkeep)).toBeNull();
+  });
+
+  it('charges only the reinvestment growth needs, not the conversion cap', () => {
+    const fin = { freeCashFlow: null, eps: 0.281, roe: 12.94 };
+    const capped = selectCashFlowBase(fin, { ...mcd, incomeAnnual: mcd.incomeAnnual.map((p) => ({ ...p, revenue: 400 })) }, 133, 0.02783)!;
+    const owner = selectCashFlowBase(fin, mcd, 133, 0.02783)!;
+    expect(capped.amount / (0.281 * 133)).toBeCloseTo(35.2 / 111.0, 2); // conversion 0.32
+    expect(owner.ownerEarnings).toBe(true);
+    expect(owner.amount / (0.281 * 133)).toBeCloseTo(1 - 0.02783 / 0.1294, 3); // 0.785
+    expect(selectCashFlowBase(fin, mcd, 133, 0.02783, false, true)!.ownerEarnings).toBeUndefined(); // cyclical
   });
 });

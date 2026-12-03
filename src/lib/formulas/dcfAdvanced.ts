@@ -220,6 +220,43 @@ export interface CashFlowBase {
   amount: number;
   /** True when the amount is average FCF because FCF persistently exceeds earnings (persistentFcf) */
   persistent?: boolean;
+  /** True when growth investment was not charged (growthReinvestor): owner earnings */
+  ownerEarnings?: boolean;
+}
+
+/**
+ * A company whose free cash flow is low because it invests for growth, not
+ * because its profit doesn't turn into cash (owner, 2026-12-03; McDonald's
+ * Japan: capex ¥40.8B vs depreciation ¥18.2B, revenue +5.8% a year).
+ * Over the latest `dcf.cashFlowYears` cash-flow years with both capex and
+ * depreciation (at least `ownerEarnings.minYears`): total capex ≥
+ * `minCapexToDepreciation` × total depreciation, and revenue grew at least
+ * `minRevenueCagr` a year from the first to the latest of those years.
+ * Buffett's owner earnings charge only upkeep, which depreciation
+ * approximates; the growth part pays for the growth the model assumes.
+ */
+export function growthReinvestor(
+  history: Pick<FinancialHistory, 'cashFlowAnnual' | 'incomeAnnual'> | null | undefined
+): { capexToDepreciation: number; revenueCagr: number } | null {
+  const { minCapexToDepreciation, minRevenueCagr, minYears } = DCF_PARAMS.ownerEarnings;
+  const years = (history?.cashFlowAnnual ?? [])
+    .filter((p) => isFiniteNumber(p.capitalExpenditures) && isFiniteNumber(p.depreciation) && p.depreciation! > 0)
+    .sort((a, b) => new Date(a.endDate).getTime() - new Date(b.endDate).getTime())
+    .slice(-DCF_PARAMS.cashFlowYears);
+  if (years.length < minYears) {return null;}
+  const capex = years.reduce((s, p) => s + Math.abs(p.capitalExpenditures!), 0);
+  const dep = years.reduce((s, p) => s + p.depreciation!, 0);
+  const revenue = new Map((history?.incomeAnnual ?? []).map((p) => [p.endDate.slice(0, 10), p.revenue]));
+  const first = revenue.get(years[0]!.endDate.slice(0, 10));
+  const last = revenue.get(years[years.length - 1]!.endDate.slice(0, 10));
+  if (!isFiniteNumber(first) || !isFiniteNumber(last) || first <= 0 || last <= 0) {return null;}
+  const span = (new Date(years[years.length - 1]!.endDate).getTime() - new Date(years[0]!.endDate).getTime()) / (365.25 * 86_400_000);
+  if (span < 1.5) {return null;}
+  const revenueCagr = (last / first) ** (1 / span) - 1;
+  const capexToDepreciation = capex / dep;
+  return capexToDepreciation >= minCapexToDepreciation && revenueCagr >= minRevenueCagr
+    ? { capexToDepreciation, revenueCagr }
+    : null;
 }
 
 /**
@@ -318,7 +355,9 @@ export function selectCashFlowBase(
   sharesOutstanding: number,
   longRunGrowth: number,
   /** Always use the earnings basis (insurers: cash flow follows premiums and claims) */
-  forceEarnings = false
+  forceEarnings = false,
+  /** Cyclical companies: investment beyond upkeep is often peak-cycle capacity, so it stays charged */
+  cyclical = false
 ): CashFlowBase | null {
   const eps = currentEps(financials);
   const earnings =
@@ -349,12 +388,13 @@ export function selectCashFlowBase(
     const reinvestPayout = roe !== null ? Math.min(1, Math.max(DCF_PARAMS.minPayout, 1 - longRunGrowth / roe)) : DCF_PARAMS.minPayout;
     // Conversion positive but below the band: the company keeps reinvesting
     // most of its profit (heavy capex every year, JX Advanced Metals 0.33).
-    // Credit no more of earnings than actually became free cash.
-    const payout =
-      !forceEarnings && conversion !== null && conversion > 0 && conversion < min
-        ? Math.min(reinvestPayout, conversion)
-        : reinvestPayout;
-    return { basis: 'earnings', amount: earnings * payout };
+    // Credit no more of earnings than actually became free cash — unless
+    // that reinvestment is growth investment (growthReinvestor): then only
+    // the reinvestment the assumed growth needs is charged (owner earnings).
+    const belowBand = !forceEarnings && conversion !== null && conversion > 0 && conversion < min;
+    const ownerEarnings = belowBand && !cyclical && growthReinvestor(history) !== null;
+    const payout = belowBand && !ownerEarnings ? Math.min(reinvestPayout, conversion) : reinvestPayout;
+    return { basis: 'earnings', amount: earnings * payout, ...(ownerEarnings ? { ownerEarnings: true } : {}) };
   }
   const fcf =
     averageLast(history?.cashFlowAnnual.map((p) => p.freeCashFlow) ?? [], DCF_PARAMS.cashFlowYears) ??
@@ -583,7 +623,8 @@ export function runAdvancedDCFForStock(
     ? null
     : selectCashFlowBase(
         financials, history, overview.sharesOutstanding,
-        Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate), isInsurer(overview) || isHousebuilder(overview)
+        Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate), isInsurer(overview) || isHousebuilder(overview),
+        Boolean(opts?.cyclical)
       );
   const analysis = runAdvancedDCF({
     freeCashFlow: base?.amount ?? 0,
@@ -616,6 +657,7 @@ export function runAdvancedDCFForStock(
       : null;
   Object.assign(analysis, {
     cyclical: opts?.cyclical ?? null,
+    ownerEarnings: Boolean(base?.ownerEarnings),
     impliedGrowthRate: implied?.growth ?? null,
     impliedGrowthBound: implied?.bound ?? null,
   });

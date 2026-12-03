@@ -157,6 +157,16 @@ export interface EngineParams {
     /** Lowest share of earnings counted as distributable in the earnings method */
     minPayout: number;
     /**
+     * Owner earnings for growth reinvestors (owner, 2026-12-03, after
+     * McDonald's Japan): when cash conversion is below the band only because
+     * the company invests well beyond upkeep — capital expenditure at least
+     * `minCapexToDepreciation` × depreciation over `minYears`+ matched years —
+     * and revenue grows at least `minRevenueCagr` a year, only upkeep
+     * (≈ depreciation) is charged, not the growth investment: the earnings
+     * basis with the usual reinvestment payout, not capped at conversion.
+     */
+    ownerEarnings: { minCapexToDepreciation: number; minRevenueCagr: number; minYears: number };
+    /**
      * Fair value is capped at this × (EPS × sector fair P/E). Cap only: a model
      * value below what earnings suggest is kept, since one-off gains can
      * inflate EPS (e.g. SoftBank) and raising would invent bargains.
@@ -304,6 +314,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     forecastMinAnalysts: 3,
     oneOffForecast: { ratio: 2, confirm: 0.8 },
     minPayout: 0.5,
+    ownerEarnings: { minCapexToDepreciation: 1.5, minRevenueCagr: 0.03, minYears: 3 },
     sanityCap: 1.5,
     equityRiskPremium: 0.055, // Damodaran global estimate
     terminalGrowth: 0.03,

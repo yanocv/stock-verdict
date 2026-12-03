@@ -24,6 +24,8 @@ export interface SnapshotRow {
   rewardToRisk: number | null;
   method: string | null;
   cashFlowBasis: string | null;
+  /** Growth investment not charged (owner earnings, CALCULATIONS §5.2) */
+  ownerEarnings?: boolean;
   growthRate: number | null;
   wacc: number | null;
   eps: number | null;
@@ -69,6 +71,7 @@ export function toSnapshotRow(ticker: string, a: StockAnalysis): SnapshotRow {
     rewardToRisk: num(a.verdict.rewardToRisk),
     method: a.fairValueEstimate?.method ?? null,
     cashFlowBasis: a.dcfAnalysis?.cashFlowBasis ?? null,
+    ownerEarnings: Boolean(a.dcfAnalysis?.ownerEarnings),
     growthRate: num(a.dcfAnalysis?.growthRate),
     wacc: num(a.dcfAnalysis?.wacc),
     eps: num(a.financials.eps),
@@ -98,7 +101,7 @@ export function errorRow(ticker: string, name: string, error: unknown): Snapshot
 
 /** Inputs listed when a stock changed, so the reason is visible. */
 const DRIVERS = [
-  'method', 'cashFlowBasis', 'growthRate', 'wacc', 'eps', 'epsBasis', 'cyclical', 'roe', 'pbRatio', 'score', 'quality', 'rewardToRisk',
+  'method', 'cashFlowBasis', 'ownerEarnings', 'growthRate', 'wacc', 'eps', 'epsBasis', 'cyclical', 'roe', 'pbRatio', 'score', 'quality', 'rewardToRisk',
 ] as const satisfies readonly (keyof SnapshotRow)[];
 
 export interface DriverChange {

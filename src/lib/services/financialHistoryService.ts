@@ -85,6 +85,7 @@ export function mapCashFlow(s: any, label: string): FinancialPeriod {
     operatingCashFlow: opCF,
     capitalExpenditures: capex,
     freeCashFlow: fcf,
+    depreciation: n(s.depreciationAndAmortization) ?? n(s.depreciationAmortizationDepletion) ?? n(s.depreciation),
     dividendsPaid: n(s.cashDividendsPaid) ?? n(s.commonStockDividendPaid),
   };
 }

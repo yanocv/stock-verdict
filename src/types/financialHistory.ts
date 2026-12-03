@@ -14,6 +14,8 @@ export interface FinancialPeriod {
   ebitda?: number | null;
   eps?: number | null;
   epsDiluted?: number | null;
+  /** Depreciation and amortization (cash-flow statement, positive) */
+  depreciation?: number | null;
   /** Unusual items after tax (gains on sale of shares or land, impairments…): Yahoo's totalUnusualItems − taxEffectOfUnusualItems */
   unusualItems?: number | null;
 
