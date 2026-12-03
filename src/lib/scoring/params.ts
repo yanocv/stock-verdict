@@ -202,6 +202,8 @@ export interface EngineParams {
     /** Beta: weeks of weekly returns used, and the minimum needed */
     betaWeeks: number;
     betaMinWeeks: number;
+    /** Adjusted beta = this × measured beta + (1 − this) × 1.0 (betas drift toward 1; the standard Blume adjustment) */
+    betaAdjustWeight: number;
     /** Our figure and Yahoo's disagree when more than this share apart (relative to the larger) */
     checkTolerance: number;
     /** …and, for percent figures, more than this many points apart */
@@ -308,6 +310,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
   ownRatios: {
     betaWeeks: 104,
     betaMinWeeks: 52,
+    betaAdjustWeight: 2 / 3,
     checkTolerance: 0.1,
     checkPctFloor: 1,
   },

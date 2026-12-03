@@ -136,6 +136,18 @@ export function weeklyBeta(stock: ChartDataPoint[] | null | undefined, index: Ch
   return varM > 0 ? cov / varM : null;
 }
 
+/**
+ * Adjusted beta (owner, 2026-12-03): measured betas drift toward 1 over
+ * time, so the discount rate uses `ownRatios.betaAdjustWeight` × measured +
+ * the rest × 1.0 (the Blume adjustment, Bloomberg's default "adjusted beta").
+ * Fujikura 2.18 → 1.79; a measured 0.45 → 0.63.
+ */
+export function adjustedBeta(beta: number | null): number | null {
+  if (!isNum(beta)) {return null;}
+  const w = DEFAULT_ENGINE_PARAMS.ownRatios.betaAdjustWeight;
+  return w * beta + (1 - w) * 1;
+}
+
 /** Ratios compared with Yahoo's, in the order they're shown. */
 export const CHECKED_RATIOS = [
   'eps', 'peRatio', 'pbRatio', 'psRatio', 'roe', 'operatingMargin', 'netProfitMargin',
@@ -206,7 +218,7 @@ export interface OwnRatioInputs {
  * - D/E = total debt ÷ equity; current ratio = current assets ÷ current liabilities
  * - Dividend yield = annual dividend per share ÷ price; payout = dividend per share ÷ EPS
  * - Revenue growth = latest annual revenue ÷ the year before − 1
- * - Beta = `weeklyBeta` against the market index
+ * - Beta = `adjustedBeta(weeklyBeta(...))` against the market index
  *
  * Yahoo's value is used only where ours can't be calculated.
  */
@@ -258,7 +270,7 @@ export function withOwnRatios(input: OwnRatioInputs): { financials: FinancialMet
     dividendYield: known(dps) && price > 0 ? (dps / price) * 100 : undefined,
     payoutRatio: known(dps) && known(eps) ? (eps > 0 ? (dps / eps) * 100 : null) : undefined,
     revenueGrowth: yearApart && rev1!.revenue! > 0 ? (rev0!.revenue! / rev1!.revenue! - 1) * 100 : undefined,
-    beta: weeklyBeta(input.prices, input.indexPrices) ?? undefined,
+    beta: adjustedBeta(weeklyBeta(input.prices, input.indexPrices)) ?? undefined,
   };
 
   const result: FinancialMetrics = { ...financials };

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ChartDataPoint, FinancialHistory, FinancialMetrics, FinancialPeriod } from '@/types';
 import {
-  averageEquity, figuresDisagree, latestAnnual, statementShares, trailingTwelveMonths, twelveMonths, weeklyBeta, withOwnRatios,
+  adjustedBeta, averageEquity, figuresDisagree, latestAnnual, statementShares, trailingTwelveMonths, twelveMonths, weeklyBeta, withOwnRatios,
 } from './ownRatios';
 
 const q = (endDate: string, netIncome: number | null, extra: Partial<FinancialPeriod> = {}): FinancialPeriod => ({
@@ -87,6 +87,15 @@ describe('weeklyBeta', () => {
   it('needs at least a year of weeks', () => {
     expect(weeklyBeta(series(indexMoves.slice(0, 30)), series(indexMoves.slice(0, 30)))).toBeNull();
     expect(weeklyBeta(null, series(indexMoves))).toBeNull();
+  });
+});
+
+describe('adjustedBeta', () => {
+  it('moves the measured beta a third of the way toward 1', () => {
+    expect(adjustedBeta(2.18)).toBeCloseTo(1.7867, 4); // Fujikura
+    expect(adjustedBeta(0.45)).toBeCloseTo(0.6333, 4);
+    expect(adjustedBeta(1)).toBe(1);
+    expect(adjustedBeta(null)).toBeNull();
   });
 });
 
