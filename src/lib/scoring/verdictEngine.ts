@@ -427,7 +427,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     bearish.push(...extraReasons.bearish);
   }
   if (blockedByData) {
-    bearish.push('Passes every BUY check, but some figures look wrong (see data warnings) — WAIT instead of BUY until they are confirmed');
+    bearish.push('Passes every BUY check, but the data check found something to confirm (see data warnings) — WAIT instead of BUY until it is checked');
   }
   if (fallingKnife) {
     bearish.push('Good price, but still falling — consider buying in steps or waiting for the trend to turn');

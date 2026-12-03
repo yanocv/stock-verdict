@@ -272,7 +272,7 @@ Overall = weighted average *(param `weights`)*: valuation **35%**, financials **
 - Rounded to one decimal, returned as `verdict.rewardToRisk`, shown in the reasons. No fair value → no ratio (and no BUY).
 
 ### 6.4a Data warnings ([`formulas/dataWarnings.ts`](../src/lib/formulas/dataWarnings.ts) `findDataWarnings`, since 2026-12-03)
-A figure that looks wrong, or a fair value too far above the price, **blocks a BUY**: a stock that passes every other BUY gate is **WAIT**, with the reason "Passes every BUY check, but some figures look wrong (see data warnings) — WAIT instead of BUY until they are confirmed". Warnings only ever move BUY → WAIT; they never change WAIT or AVOID. Each warning also takes **10 points** off confidence *(param `dataWarnings.confidencePenalty`)*. They are returned in `verdict.dataWarnings`, listed in an amber box on the verdict card, and counted with a ⚠ next to the verdict in the screener.
+A figure that looks wrong, or a fair value too far above the price, **blocks a BUY**: a stock that passes every other BUY gate is **WAIT**, with the reason "Passes every BUY check, but the data check found something to confirm (see data warnings) — WAIT instead of BUY until it is checked". Warnings only ever move BUY → WAIT; they never change WAIT or AVOID. Each warning also takes **10 points** off confidence *(param `dataWarnings.confidencePenalty`)*. They are returned in `verdict.dataWarnings`, listed in an amber box on the verdict card, and counted with a ⚠ next to the verdict in the screener.
 
 | Warning | Rule |
 |---|---|

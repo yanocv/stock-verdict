@@ -778,7 +778,7 @@ describe('data warnings block a BUY (step 5u)', () => {
     expect(clean.recommendation).toBe('BUY');
     expect(r.recommendation).toBe('WAIT');
     expect(r.confidence).toBeLessThan(clean.confidence);
-    expect(r.reasons.bearish.some((s) => s.includes('some figures look wrong'))).toBe(true);
+    expect(r.reasons.bearish.some((s) => s.includes('the data check found something'))).toBe(true);
     expect(r.dataWarnings).toHaveLength(1);
   });
 

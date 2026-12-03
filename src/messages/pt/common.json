@@ -40,7 +40,7 @@
   "dividendPaidCheck": "Pago no último ano fiscal (demonstração de fluxo de caixa): {amount} por ação",
   "dividendMismatch": "Os dois valores de dividendo diferem em mais de 25%. Confira o anúncio de dividendos da própria empresa antes de confiar em qualquer um deles.",
   "fallingKnife": "Preço bom, mas ainda em queda — considere comprar em etapas ou esperar a tendência virar.",
-  "dataWarningsTitle": "Verificação de dados: alguns números parecem errados. COMPRA bloqueada até serem confirmados.",
+  "dataWarningsTitle": "Verificação de dados: algo parece estranho. COMPRA bloqueada até ser conferido.",
   "dataWarning_eps": "LPA: nosso {ours}, Yahoo {yahoo} — diferença maior que 1,5×",
   "dataWarning_bookValue": "P/VP: nosso {ours}, Yahoo {yahoo} — diferença maior que 1,5×",
   "dataWarning_shares": "Ações: demonstrações {ours}, cotação {yahoo} — desdobramento ou contagem errada?",

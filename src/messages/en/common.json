@@ -40,7 +40,7 @@
   "dividendPaidCheck": "Paid in the last fiscal year (cash-flow statement): {amount} per share",
   "dividendMismatch": "The two dividend figures disagree by more than 25%. Check the company's own dividend announcement before relying on either.",
   "fallingKnife": "Good price, but still falling — consider buying in steps or waiting for the trend to turn.",
-  "dataWarningsTitle": "Data check: some figures look wrong. A BUY is blocked until they are confirmed.",
+  "dataWarningsTitle": "Data check: something looks off. A BUY is blocked until it is checked.",
   "dataWarning_eps": "EPS: ours {ours}, Yahoo {yahoo} — more than 1.5× apart",
   "dataWarning_bookValue": "P/B: ours {ours}, Yahoo {yahoo} — more than 1.5× apart",
   "dataWarning_shares": "Shares: statements {ours}, quote {yahoo} — a split or a wrong count?",
