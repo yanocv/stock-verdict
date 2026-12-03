@@ -7,6 +7,7 @@ Next.js app that turns one ticker (US like `AAPL`, Tokyo like `7203` / `7203.T`)
 - **`docs/README.md` — docs-first phase (owner, 2026-11-19): coding is paused until the 11-document set listed there is written and approved. Work through it in order; don't change source code meanwhile.**
 - `docs/PROJECT_SUMMARY_FOR_AI_AGENTS.md` — product, philosophy, progress
 - `docs/CALCULATIONS.md` — how the system calculates everything today (as built), step by step
+- `docs/DATA_PLAN.md` — proposal (2026-12-03): calculate every ratio ourselves from raw figures, compare with official sources (EDINET, J-Quants Free, SEC EDGAR)
 - `docs/DATABASE.md` — ER diagram (Mermaid) for the SQLite database: verdict log first, then watchlist, positions, rules, alerts
 - `docs/ENGINE_SPEC.md` — source of truth for the verdict engine plans: current gaps, planned layers and gate order, owner decisions (§8, §9.6, §10.4), investing principles (§10), **the plan (§10.3)**
 - `docs/docs_INVESTMENT_PHILOSOPHY.md`, `docs/docs_MASTER_PARAMETERS.md` — background only; where they disagree with ENGINE_SPEC or the code, ENGINE_SPEC and the code win
