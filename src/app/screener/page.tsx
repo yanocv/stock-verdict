@@ -7,8 +7,9 @@ import { ScreenerResultsTable } from '@/components/screener/ScreenerResultsTable
 import { ScanLine, Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ScreenerResult } from '@/app/api/screener/route';
+import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 
-const TOTAL = 30;
+const TOTAL = NIKKEI_UNIVERSE.length;
 
 export default function ScreenerPage() {
   const [results, setResults] = useState<ScreenerResult[]>([]);
@@ -90,8 +91,8 @@ export default function ScreenerPage() {
         </div>
         <h1 className="text-3xl font-bold tracking-tight">Nikkei Stock Screener</h1>
         <p className="text-muted-foreground text-sm max-w-md">
-          Scans the top 30 most liquid Nikkei 225 stocks through our full verdict engine and ranks
-          them by score. Macro data is shared across all tickers for consistency.
+          Scans all {TOTAL} Nikkei 225 stocks with the same analysis as a single-stock search and
+          ranks them by score. A full scan takes about 2–3 minutes; results appear as they come in.
         </p>
         <Link href="/" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />

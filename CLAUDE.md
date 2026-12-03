@@ -44,7 +44,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Sector bands: `src/lib/benchmarks/industries.ts` (`resolveSectorKey` maps Yahoo industry/sector names; shared with the Japan gates)
 - Data (Yahoo Finance, unofficial): `src/lib/services/yahooFinance.ts`, `financialHistoryService.ts`, `macroService.ts`, `newsService.ts`, `claudeService.ts`
 - Analysis pipeline: `src/lib/analysis/analyzeStock.ts` (`fetchStockInputs`, `marketInputs`, `analyzeStock`, `logVerdict`) — shared by the stock page and the screener, so both give the same verdict
-- API: `src/app/api/stock/[ticker]` (full analysis + live AI research + AI narrative), `screener` (same analysis over the fixed 31-ticker `NIKKEI_UNIVERSE`; saved research only), `debug/*` (404 in production)
+- API: `src/app/api/stock/[ticker]` (full analysis + live AI research + AI narrative), `screener` (same analysis over the full Nikkei 225 in `NIKKEI_UNIVERSE`; saved research only; update the list after Nikkei's April/October reviews), `debug/*` (404 in production)
 - UI: `src/components/verdict/*`; i18n strings in `src/messages/{en,ja,pt}/common.json` — add every new string in all three
 
 ## Conventions

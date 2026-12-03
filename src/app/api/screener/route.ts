@@ -10,9 +10,12 @@ import {
 
 /**
  * Nikkei screener: runs the same analysis as the stock page
- * (lib/analysis/analyzeStock.ts) over the fixed list in NIKKEI_UNIVERSE, in
- * list order. The only difference: AI research is read from what was saved
- * (never started here), so a scan costs no API budget.
+ * (lib/analysis/analyzeStock.ts) over the fixed list in NIKKEI_UNIVERSE (the
+ * full Nikkei 225), in list order. The only difference: AI research is read
+ * from what was saved (never started here), so a scan costs no API budget.
+ * About 900 Yahoo requests per scan (4 per stock), 3 stocks at a time; a
+ * stock whose fetch fails is retried once after RETRY_DELAY_MS (Yahoo
+ * throttles bursts).
  */
 export interface ScreenerResult {
   ticker: string;
@@ -29,6 +32,7 @@ export interface ScreenerResult {
 
 const BATCH_SIZE = 3;
 const BATCH_DELAY_MS = 450;
+const RETRY_DELAY_MS = 2000;
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -79,7 +83,10 @@ export async function GET() {
 
           const batchResults = await Promise.allSettled(
             batch.map(({ ticker, name, sector }) =>
-              processTicker(ticker, name, sector, market)
+              processTicker(ticker, name, sector, market).catch(async () => {
+                await sleep(RETRY_DELAY_MS);
+                return processTicker(ticker, name, sector, market);
+              })
             )
           );
 
