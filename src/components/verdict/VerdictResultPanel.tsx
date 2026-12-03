@@ -87,6 +87,8 @@ function dataWarningText(w: DataWarning, t: (key: string, values?: Record<string
       return t('dataWarning_oneOff', { pct: w.ours != null && w.yahoo ? Math.round((w.ours / w.yahoo) * 100) : '—' });
     case 'fcf-unknown':
       return t('dataWarning_fcf');
+    case 'too-good':
+      return t('dataWarning_tooGood', { ratio: w.ours != null && w.yahoo ? (w.ours / w.yahoo).toFixed(1) : '—' });
   }
 }
 export function VerdictResultPanel({ data }: VerdictResultPanelProps) {

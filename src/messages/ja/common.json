@@ -46,6 +46,7 @@
   "dataWarning_shares": "株式数：決算書 {ours}、株価データ {yahoo}（株式分割または誤った株数の可能性）",
   "dataWarning_oneOff": "直近12か月の利益の {pct}% が一時的な項目（株式・土地の売却益、減損など）です",
   "dataWarning_fcf": "フリーキャッシュフロー不明：決算書に設備投資額がありません",
+  "dataWarning_tooGood": "理論株価が株価の {ratio} 倍です。これほどの割安は稀で、数値やモデルの誤りであることが多いため、確認してから判断してください",
   "dataWarningsShort": "データ警告：{count}件",
   "knownEvents": "把握している企業イベント（AI調査）",
   "researchPending": "ニュースと開示資料を調査中です… 1分ほどで再読み込みすると結果が表示されます。",

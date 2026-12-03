@@ -110,6 +110,7 @@ describe('generateVerdict', () => {
       balanceSheet,
       price: 150,
       industryBenchmarks: DEFAULT_BENCHMARKS,
+      dcfFairValuePerShare: 200, // within 2× (step 5v would lower confidence)
     });
     expect(result.confidence).toBeGreaterThanOrEqual(50);
     expect(result.confidence).toBeLessThanOrEqual(95);
@@ -298,7 +299,7 @@ describe('arithmetic integrity', () => {
 describe('verdict boundaries', () => {
   it('score > 7.0 is BUY', () => {
     const r = generateVerdict({
-      financials: strongMetrics, balanceSheet, price: 50,
+      financials: strongMetrics, balanceSheet, price: 100,
       industryBenchmarks: DEFAULT_BENCHMARKS,
       dcfFairValuePerShare: 200, macroScore: 9, newsScore: 9,
     });
@@ -785,5 +786,21 @@ describe('data warnings block a BUY (step 5u)', () => {
     const weak = generateVerdict({ ...base, dcfFairValuePerShare: 100 });
     const warned = generateVerdict({ ...base, dcfFairValuePerShare: 100, dataWarnings: [{ code: 'fcf-unknown' }] });
     expect(warned.recommendation).toBe(weak.recommendation);
+  });
+});
+
+describe('too good to be true (step 5v)', () => {
+  const base = { financials: strongMetrics, balanceSheet, price: 150, industryBenchmarks: DEFAULT_BENCHMARKS };
+
+  it('blocks a BUY when the fair value is more than 2× the price', () => {
+    const r = generateVerdict({ ...base, dcfFairValuePerShare: 301 });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.dataWarnings).toEqual([{ code: 'too-good', ours: 301, yahoo: 150 }]);
+  });
+
+  it('allows exactly 2×', () => {
+    const r = generateVerdict({ ...base, dcfFairValuePerShare: 300 });
+    expect(r.recommendation).toBe('BUY');
+    expect(r.dataWarnings).toEqual([]);
   });
 });

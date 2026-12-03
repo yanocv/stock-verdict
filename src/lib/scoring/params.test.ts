@@ -37,6 +37,7 @@ describe('generateVerdict with engineParams override', () => {
     expect(normal.recommendation).toBe('WAIT');
     const lowBar = generateVerdict({
       ...base,
+      dcfFairValuePerShare: 150, // within 2× of the price (step 5v)
       engineParams: {
         ...DEFAULT_ENGINE_PARAMS,
         verdict: {

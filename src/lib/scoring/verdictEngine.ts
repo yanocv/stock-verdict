@@ -310,20 +310,6 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   if (currencyMismatch) {missingData.push('fair value (financials in a different currency)');}
   if (nonOperatingEarnings) {missingData.push('fair value (profit not from operations)');}
 
-  // Confidence: how far from the thresholds we are (50-95%),
-  // minus a penalty per missing core input (floor 20%).
-  const c = p.confidence;
-  const distanceFromWait = Math.abs(overall - p.verdict.avoidMax);
-  const distanceFromBuy = Math.abs(overall - p.verdict.buyMin);
-  const minDistance = Math.min(distanceFromWait, distanceFromBuy);
-  const distanceConfidence = Math.min(c.base + minDistance * c.perScorePoint, c.max);
-  const confidence = Math.round(
-    Math.max(
-      c.floor,
-      distanceConfidence - missingData.length * c.missingInputPenalty - dataWarnings.length * p.dataWarnings.confidencePenalty
-    )
-  );
-
   // Fallback fair value via simple DCF (display only, when no advanced DCF is given)
   const f = p.fallbackDcf;
   let fairValue: number | null = null;
@@ -344,6 +330,29 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // A given fair value wins, including null ("no reliable fair value"):
   // the simple fallback above only serves callers that don't estimate one.
   const displayFairValue = dcfFairValuePerShare !== undefined ? dcfFairValuePerShare : fairValue;
+
+  // Too good to be true (step 5v): a fair value more than 2× the price is far
+  // more often a data or model error than a real bargain (JAL +400%, Kioxia
+  // +142%), so it is treated as a data warning: no BUY until checked
+  const allWarnings: DataWarning[] =
+    displayFairValue !== null && price > 0 && displayFairValue > price * p.dataWarnings.maxFairValueToPrice
+      ? [...dataWarnings, { code: 'too-good', ours: displayFairValue, yahoo: price }]
+      : dataWarnings;
+
+  // Confidence: how far from the thresholds we are (50-95%),
+  // minus a penalty per missing core input (floor 20%).
+  const c = p.confidence;
+  const distanceFromWait = Math.abs(overall - p.verdict.avoidMax);
+  const distanceFromBuy = Math.abs(overall - p.verdict.buyMin);
+  const minDistance = Math.min(distanceFromWait, distanceFromBuy);
+  const distanceConfidence = Math.min(c.base + minDistance * c.perScorePoint, c.max);
+  const confidence = Math.round(
+    Math.max(
+      c.floor,
+      distanceConfidence - missingData.length * c.missingInputPenalty - allWarnings.length * p.dataWarnings.confidencePenalty
+    )
+  );
+
 
   // Reward-to-risk (P13): upside to fair value vs the downside, which is the
   // larger of the drop to the bear value and the stop-loss (you risk at least
@@ -369,7 +378,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // business at a high price is WAIT, however low the average gets
   const passesBuyGates = qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk;
   // A figure that looks wrong blocks a BUY until it is confirmed (step 5u)
-  const blockedByData = passesBuyGates && dataWarnings.length > 0;
+  const blockedByData = passesBuyGates && allWarnings.length > 0;
   const recommendation: VerdictRecommendation =
     quality < g.weakQualityMax
       ? 'AVOID'
@@ -495,6 +504,6 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     quality,
     fallingKnife,
     impliedGrowth,
-    dataWarnings,
+    dataWarnings: allWarnings,
   };
 }

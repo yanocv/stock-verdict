@@ -227,6 +227,8 @@ export interface EngineParams {
     blockRatio: number;
     /** Profit "mostly one-off" when unusual items after tax are more than this share of net income (same 12 months) */
     oneOffShare: number;
+    /** Fair value above this × the price is "too good to be true": a warning that blocks a BUY (step 5v) */
+    maxFairValueToPrice: number;
     /** Confidence points taken off per warning */
     confidencePenalty: number;
   };
@@ -340,6 +342,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
   dataWarnings: {
     blockRatio: 1.5,
     oneOffShare: 0.5,
+    maxFairValueToPrice: 2,
     confidencePenalty: 10,
   },
 };

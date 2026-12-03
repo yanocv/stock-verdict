@@ -272,7 +272,7 @@ Overall = weighted average *(param `weights`)*: valuation **35%**, financials **
 - Rounded to one decimal, returned as `verdict.rewardToRisk`, shown in the reasons. No fair value → no ratio (and no BUY).
 
 ### 6.4a Data warnings ([`formulas/dataWarnings.ts`](../src/lib/formulas/dataWarnings.ts) `findDataWarnings`, since 2026-12-03)
-A figure that looks wrong **blocks a BUY**: a stock that passes every other BUY gate is **WAIT**, with the reason "Passes every BUY check, but some figures look wrong (see data warnings) — WAIT instead of BUY until they are confirmed". Warnings only ever move BUY → WAIT; they never change WAIT or AVOID. Each warning also takes **10 points** off confidence *(param `dataWarnings.confidencePenalty`)*. They are returned in `verdict.dataWarnings`, listed in an amber box on the verdict card, and counted with a ⚠ next to the verdict in the screener.
+A figure that looks wrong, or a fair value too far above the price, **blocks a BUY**: a stock that passes every other BUY gate is **WAIT**, with the reason "Passes every BUY check, but some figures look wrong (see data warnings) — WAIT instead of BUY until they are confirmed". Warnings only ever move BUY → WAIT; they never change WAIT or AVOID. Each warning also takes **10 points** off confidence *(param `dataWarnings.confidencePenalty`)*. They are returned in `verdict.dataWarnings`, listed in an amber box on the verdict card, and counted with a ⚠ next to the verdict in the screener.
 
 | Warning | Rule |
 |---|---|
@@ -281,6 +281,7 @@ A figure that looks wrong **blocks a BUY**: a stock that passes every other BUY 
 | Share count far apart (`shares-sources`) | Same rule on the statement share count vs the quote's (a split not yet in one of them, or a wrong count) |
 | Profit mostly one-off (`one-off-profit`) | Unusual items after tax (Yahoo's `totalUnusualItems` − `taxEffectOfUnusualItems`: gains on sale of shares or land, impairments) **more than half** of net income *(param `dataWarnings.oneOffShare` 0.5)* over the same 12 months: the last four quarters when each reports both, otherwise the latest annual statement. Net income ≤ 0 or no unusual-items figure → no warning. Not "net income above operating income": that also flags recurring income from affiliates and interest (Toyota, the trading houses, Nintendo) |
 | Free cash flow unknown (`fcf-unknown`) | Non-financials whose statements lack capital expenditure, so FCF is unknown (§2; JAL, JR West) |
+| Too good to be true (`too-good`, since 2026-12-03, ENGINE_SPEC 5v) | The fair value the verdict uses (§5, after events) is **more than 2×** the price *(param `dataWarnings.maxFairValueToPrice`)*; exactly 2× passes. A bargain that large is rare; a data or model error is common (JAL +400% and Kioxia +142% were errors). Added inside the verdict engine, after the fair value is known; shown as "Fair value is X× the price … check before relying on it" |
 
 The 10% display check (§2.1) still shows every smaller disagreement next to the key metrics.
 

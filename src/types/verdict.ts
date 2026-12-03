@@ -17,7 +17,14 @@ export interface VerdictScore {
  * screener, lowers confidence, and blocks a BUY (ENGINE_SPEC §10.3 step 5u).
  * `ours` / `yahoo`: the two figures, for the source comparisons.
  */
-export type DataWarningCode = 'eps-sources' | 'book-value-sources' | 'shares-sources' | 'one-off-profit' | 'fcf-unknown';
+export type DataWarningCode =
+  | 'eps-sources'
+  | 'book-value-sources'
+  | 'shares-sources'
+  | 'one-off-profit'
+  | 'fcf-unknown'
+  /** Fair value above 2× the price (`ours` = fair value, `yahoo` = price) */
+  | 'too-good';
 export interface DataWarning {
   code: DataWarningCode;
   ours?: number | null;
