@@ -6,6 +6,7 @@ import {
   riskFreeRateFor,
   selectCashFlowBase,
   persistentFcf,
+  chargesAllInvestment,
   growthReinvestor,
   isHousebuilder,
   isInsurer,
@@ -658,6 +659,12 @@ describe('owner earnings for growth reinvestors (5x)', () => {
     expect(capped.amount / (0.281 * 133)).toBeCloseTo(35.2 / 111.0, 2); // conversion 0.32
     expect(owner.ownerEarnings).toBe(true);
     expect(owner.amount / (0.281 * 133)).toBeCloseTo(1 - 0.02783 / 0.1294, 3); // 0.785
-    expect(selectCashFlowBase(fin, mcd, 133, 0.02783, false, true)!.ownerEarnings).toBeUndefined(); // cyclical
+    expect(selectCashFlowBase(fin, mcd, 133, 0.02783, false, true)!.ownerEarnings).toBeUndefined(); // cyclical, rail, utility
+  });
+
+  it('never applies to railways and utilities', () => {
+    expect(chargesAllInvestment({ industry: 'Railroads' })).toBe(true); // JR Central
+    expect(chargesAllInvestment({ industry: 'Utilities - Regulated Electric' })).toBe(true);
+    expect(chargesAllInvestment({ industry: 'Restaurants' })).toBe(false);
   });
 });

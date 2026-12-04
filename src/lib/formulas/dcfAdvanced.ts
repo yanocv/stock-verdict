@@ -356,8 +356,12 @@ export function selectCashFlowBase(
   longRunGrowth: number,
   /** Always use the earnings basis (insurers: cash flow follows premiums and claims) */
   forceEarnings = false,
-  /** Cyclical companies: investment beyond upkeep is often peak-cycle capacity, so it stays charged */
-  cyclical = false
+  /**
+   * Charge all investment, never owner earnings: cyclicals (investment beyond
+   * upkeep is often peak-cycle capacity) and long-horizon investors
+   * (chargesAllInvestment: railways, utilities)
+   */
+  chargeAllInvestment = false
 ): CashFlowBase | null {
   const eps = currentEps(financials);
   const earnings =
@@ -392,7 +396,7 @@ export function selectCashFlowBase(
     // that reinvestment is growth investment (growthReinvestor): then only
     // the reinvestment the assumed growth needs is charged (owner earnings).
     const belowBand = !forceEarnings && conversion !== null && conversion > 0 && conversion < min;
-    const ownerEarnings = belowBand && !cyclical && growthReinvestor(history) !== null;
+    const ownerEarnings = belowBand && !chargeAllInvestment && growthReinvestor(history) !== null;
     const payout = belowBand && !ownerEarnings ? Math.min(reinvestPayout, conversion) : reinvestPayout;
     return { basis: 'earnings', amount: earnings * payout, ...(ownerEarnings ? { ownerEarnings: true } : {}) };
   }
@@ -574,6 +578,19 @@ export function isInsurer(overview: { industry?: string }): boolean {
 }
 
 /**
+ * Railways and utilities (Yahoo industries "Railroads", "Utilities - …"):
+ * owner earnings never apply (owner, 2026-12-04). Their investment is
+ * dominated by long, regulated projects that earn nothing for years (JR
+ * Central's Chuo maglev, power plants and grids), and their revenue growth
+ * after 2022 was mostly the post-COVID recovery, so their low free cash flow
+ * is real, not growth spending (JR Central's value had jumped ¥5,494 → ¥9,406).
+ */
+export function chargesAllInvestment(overview: { industry?: string }): boolean {
+  const industry = overview.industry ?? '';
+  return industry === 'Railroads' || /^Utilities/.test(industry);
+}
+
+/**
  * Housebuilders (Yahoo industry "Residential Construction": Haseko, Sekisui
  * House). Valued on earnings (owner, 2026-12-03): their free cash flow stays
  * far below profit for as long as they buy land and build homes for sale
@@ -624,7 +641,7 @@ export function runAdvancedDCFForStock(
     : selectCashFlowBase(
         financials, history, overview.sharesOutstanding,
         Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate), isInsurer(overview) || isHousebuilder(overview),
-        Boolean(opts?.cyclical)
+        Boolean(opts?.cyclical) || chargesAllInvestment(overview)
       );
   const analysis = runAdvancedDCF({
     freeCashFlow: base?.amount ?? 0,
