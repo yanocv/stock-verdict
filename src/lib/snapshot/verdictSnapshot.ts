@@ -1,5 +1,6 @@
 import type { StockAnalysis } from '@/lib/analysis/analyzeStock';
-import type { VerdictRecommendation } from '@/types';
+import type { FinancialHistory, FinancialPeriod, VerdictRecommendation } from '@/types';
+import { yearEndShares, type HandCheckedCompany } from '@/lib/formulas/handChecked.fixtures';
 
 /**
  * Verdict snapshot (ENGINE_SPEC §10.3 step 5t, CALCULATIONS §10). One row
@@ -241,4 +242,50 @@ export function formatComparison(before: Snapshot, after: Snapshot, cmp: Snapsho
     lines.push('');
   }
   return lines.join('\n');
+}
+
+/** One raw figure: the company's official one vs Yahoo's for the same fiscal year (step 5w) */
+export interface OfficialCheck {
+  ticker: string;
+  field: 'netIncome' | 'equity' | 'sharesOutstanding' | 'operatingCashFlow';
+  official: number;
+  yahoo: number | null;
+  /** (Yahoo − official) ÷ official, percent */
+  diffPct: number | null;
+  /** Within 1% (the agreement band of DATA_PLAN §3) */
+  ok: boolean;
+}
+
+/**
+ * Compares Yahoo's annual statement rows with the hand-checked official
+ * figures (handChecked.fixtures.ts) for the same fiscal year end. A missing
+ * Yahoo row counts as not ok.
+ */
+export function checkOfficialFigures(
+  c: HandCheckedCompany,
+  history: Pick<FinancialHistory, 'incomeAnnual' | 'balanceAnnual' | 'cashFlowAnnual'> | null | undefined
+): OfficialCheck[] {
+  const sameYear = (rows: FinancialPeriod[] | undefined) => rows?.find((p) => p.endDate.slice(0, 10) === c.fiscalYearEnd);
+  const inc = sameYear(history?.incomeAnnual);
+  const bal = sameYear(history?.balanceAnnual);
+  const cf = sameYear(history?.cashFlowAnnual);
+  const pairs: [OfficialCheck['field'], number, number | null | undefined][] = [
+    ['netIncome', c.netIncome, inc?.netIncome],
+    ['equity', c.equity, bal?.shareholderEquity],
+    ['sharesOutstanding', yearEndShares(c), bal?.sharesOutstanding],
+    ['operatingCashFlow', c.operatingCashFlow, cf?.operatingCashFlow],
+  ];
+  return pairs.map(([field, official, y]) => {
+    const yahoo = typeof y === 'number' && Number.isFinite(y) ? y : null;
+    const diffPct = yahoo !== null ? Math.round(((yahoo - official) / official) * 10000) / 100 : null;
+    return { ticker: c.ticker, field, official, yahoo, diffPct, ok: diffPct !== null && Math.abs(diffPct) <= 1 };
+  });
+}
+
+export function formatOfficialChecks(checks: OfficialCheck[]): string {
+  const lines = ['## Official figures vs Yahoo (hand-checked companies)', '', '| Stock | Figure | Official | Yahoo | Difference | |', '|---|---|---|---|---|---|'];
+  for (const c of checks) {
+    lines.push(`| ${c.ticker} | ${c.field} | ${fmt(c.official)} | ${fmt(c.yahoo)} | ${c.diffPct === null ? '—' : `${c.diffPct}%`} | ${c.ok ? 'ok' : '**check**'} |`);
+  }
+  return lines.join('\n') + '\n';
 }

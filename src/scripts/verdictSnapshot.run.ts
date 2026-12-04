@@ -24,8 +24,10 @@ import { fetchMacroData } from '@/lib/services/macroService';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { analyzeStock, fetchIndexPrices, fetchStockInputs, marketInputs, type MarketInputs } from '@/lib/analysis/analyzeStock';
 import {
-  compareSnapshots, errorRow, formatComparison, toSnapshotRow, type Snapshot, type SnapshotRow,
+  checkOfficialFigures, compareSnapshots, errorRow, formatComparison, formatOfficialChecks, toSnapshotRow,
+  type OfficialCheck, type Snapshot, type SnapshotRow,
 } from '@/lib/snapshot/verdictSnapshot';
+import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
 
 const DIR = path.join(process.cwd(), 'data', 'snapshots');
 // Same pacing as the screener (Yahoo throttles bursts)
@@ -87,6 +89,19 @@ it('verdict snapshot', async () => {
     report = `Snapshot ${file} compared with ${prev.file}\n\n` + formatComparison(base, snapshot, compareSnapshots(base, snapshot));
   } else {
     report = `Snapshot ${file}: first snapshot, nothing to compare with.\n`;
+  }
+  // Yahoo's raw figures vs the companies' own published ones (step 5w)
+  if (!only?.length) {
+    const official: OfficialCheck[] = [];
+    for (const c of HAND_CHECKED) {
+      try {
+        official.push(...checkOfficialFigures(c, (await fetchStockInputs(c.ticker)).financialHistory));
+      } catch {
+        // a failed fetch shows up as missing Yahoo figures
+        official.push(...checkOfficialFigures(c, null));
+      }
+    }
+    report += `\n${formatOfficialChecks(official)}`;
   }
   const errors = rows.filter((r) => r.error);
   if (errors.length) {report += `\n## Failed (${errors.length})\n\n${errors.map((r) => `- ${r.ticker}: ${r.error}`).join('\n')}\n`;}

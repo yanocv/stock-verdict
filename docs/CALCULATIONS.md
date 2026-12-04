@@ -71,6 +71,19 @@ Owner decision (DATA_PLAN.md): data sources give raw reported figures; every rat
 
 ---
 
+### 2.2 Hand-checked against the companies' own results ([`formulas/handChecked.fixtures.ts`](../src/lib/formulas/handChecked.fixtures.ts), since 2026-12-04)
+Proof that the maths and the data are right, not only consistent (ENGINE_SPEC §10.3 step 5w, DATA_PLAN §4). For each company in the fixtures, the figures were copied by hand from its own published annual results (決算短信), never from a data site:
+
+1. **Formulas** (`handChecked.test.ts`, part of `npm run test:run`): the published raw figures go through our real pipeline code (`completeFinancials` → `withOwnRatios`, §2–§2.1) and must give what the company printed: **ROE** within the printed rounding (±0.05 pt) plus 1%; **book value per share** within 1%. **EPS**: ours is net income ÷ **today's** shares (year-end shares, excluding treasury shares), because a valuation is per share owned from now on; the company divides by the **average** shares during the year. The test checks ours equals net income ÷ year-end shares, that the printed EPS restated to our share count matches within 1%, and that net income ÷ average shares reproduces the printed EPS. With buybacks ours is slightly higher (Haseko ¥207.2 vs ¥204.54 printed, +1.3%; Toyota identical to two decimals).
+2. **Data** (`npm run snapshot`, CALCULATIONS §10): Yahoo's annual statement row for the same fiscal year end is compared with the official net income, equity, year-end shares and operating cash flow; **within 1%** is ok (DATA_PLAN §3), otherwise the report marks it **check**.
+
+| Company | Document | ROE printed / ours | BPS printed / ours | Yahoo vs official (4 figures) |
+|---|---|---|---|---|
+| Toyota (IFRS) | 決算短信 FY2026-03, 2026-05-08 | 10.1% / 10.15% | ¥3,062.82 / ¥3,062.8 | all 0% (2026-12-04) |
+| Haseko (J-GAAP) | Results FY2026-03 (English translation of the 決算短信), 2026-05-15 | 10.0% / 10.02% | ¥2,126.38 / ¥2,126.4 | all 0% (2026-12-04) |
+
+Free cash flow can't be hand-checked from the 決算短信: it prints investing cash flow, not capital expenditure. Add companies by copying their 決算短信 summary page and share-count note into the fixtures.
+
 ## 3. Market: macro score and regime
 
 ### 3.1 Index trend ([`formulas/indexTrend.ts`](../src/lib/formulas/indexTrend.ts))
@@ -382,5 +395,7 @@ A check on our own rules, not part of any verdict (ENGINE_SPEC §10.3 step 5t). 
 - missing data, the ratios where ours and Yahoo's disagree (§2.1), and the error when the stock failed (fetched twice, 2 s apart, before it counts as failed).
 
 It then compares with the previous snapshot (or `SNAPSHOT_BASE=<file>`) and writes `data/snapshots/comparison.md`: verdict counts before and after, then every stock whose **verdict changed**, whose **fair value moved more than 10%** *(`FAIR_VALUE_TOLERANCE`, relative to the larger value)* or appeared / disappeared, that **started or stopped failing**, or that was added or removed. Each listed stock shows the inputs that moved (numbers by more than 1%, scores by more than 2%). Price moves alone are not listed. Verdict changes come first, then the largest fair-value moves. `SNAPSHOT_TICKERS=1808.T,1928.T` runs only those stocks (file name ends in `-partial`; compared only on them).
+
+Since 2026-12-04 the report ends with **official figures vs Yahoo** for the hand-checked companies (§2.2), skipped on partial runs.
 
 **Use:** run it before and after every rule change, and report the comparison with the change. Comparing snapshots taken on different days also shows Yahoo's data changing under us.

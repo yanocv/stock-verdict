@@ -75,7 +75,7 @@ For each raw figure that two sources report for the same period:
 ## 4. Making the maths provably right
 
 - **One function per formula**, in `src/lib/formulas/`, each with the formula in its comment and in CALCULATIONS.
-- **Hand-checked tests**: for 5 to 10 real companies (e.g. Toyota, Kubota, JAL, MUFG, Takeda), take the figures from the company's published 決算短信 / securities report and assert that our EPS, BPS, P/B, ROE and FCF match the company's printed figures.
+- **Hand-checked tests** (built 2026-12-04 for Toyota and Haseko, CALCULATIONS §2.2): for 5 to 10 real companies (e.g. Toyota, Kubota, JAL, MUFG, Takeda), take the figures from the company's published 決算短信 / securities report and assert that our EPS, BPS, P/B, ROE and FCF match the company's printed figures.
 - **Nightly data check** (screener run): a list of every disagreement across the Nikkei 225, so new Yahoo errors are seen before they turn into a verdict.
 
 ## 5. Proposed order

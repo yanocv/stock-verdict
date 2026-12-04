@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { compareSnapshots, errorRow, formatComparison, type Snapshot, type SnapshotRow } from './verdictSnapshot';
+import { checkOfficialFigures, compareSnapshots, errorRow, formatComparison, formatOfficialChecks, type Snapshot, type SnapshotRow } from './verdictSnapshot';
+import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
 
 const row = (ticker: string, over: Partial<SnapshotRow> = {}): SnapshotRow => ({
   ...errorRow(ticker, ticker, ''),
@@ -48,5 +49,22 @@ describe('compareSnapshots', () => {
     const md = formatComparison(before, after, cmp);
     expect(md).toContain('### B B: WAIT → AVOID');
     expect(md).toContain('fair value 1,000 → 2,000 (+100%)');
+  });
+});
+
+describe('checkOfficialFigures (step 5w)', () => {
+  it("compares Yahoo's row for the same fiscal year with the official figures", () => {
+    const c = HAND_CHECKED.find((x) => x.ticker === '1808.T')!;
+    const row = (extra: object) => [{ period: c.fiscalYearEnd, endDate: `${c.fiscalYearEnd}T00:00:00.000Z`, ...extra }];
+    const checks = checkOfficialFigures(c, {
+      incomeAnnual: row({ netIncome: c.netIncome }),
+      balanceAnnual: row({ shareholderEquity: c.equity * 1.02, sharesOutstanding: c.sharesIssued - c.treasuryShares }),
+      cashFlowAnnual: [],
+    });
+    expect(checks.map((x) => [x.field, x.ok])).toEqual([
+      ['netIncome', true], ['equity', false], ['sharesOutstanding', true], ['operatingCashFlow', false],
+    ]);
+    expect(checks[1]!.diffPct).toBe(2);
+    expect(formatOfficialChecks(checks)).toContain('| 1808.T | equity |');
   });
 });
