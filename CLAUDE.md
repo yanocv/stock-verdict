@@ -53,6 +53,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 
 ## Conventions
 
+- State placement (owner, 2026-12-06): keep state as low as possible, as high as necessary. UI-only state (tabs, hover, open/closed, form inputs) stays in the component that uses it (`useState`); state several children share is lifted to the nearest common parent, usually the page; server data goes through TanStack Query hooks in `src/hooks/` (`useStock`, `useMarket`), never copied into `useState` or a store; only genuinely app-wide client state goes into Zustand (`src/state/langStore.ts`, `useWatchlist`). Pages fetch and pass data down as props; cards render. Financial logic belongs in `src/lib/` on the server, not in components.
 - Lint enforces braces on every `if`, `import type` for types, `===` (except `== null`), no `any`
 - Missing data is `null` and must stay neutral in scoring; it lowers confidence and is listed in `verdict.missingData`
 - Per-share fair value: use `estimateFairValue(...).value` (not `dcfAnalysis.baseCase` directly); never mix statement currency and price currency (`getCurrencyMismatch`)
@@ -75,4 +76,4 @@ Diagrams (owner request, 2026-10-25):
 - ER diagram: draw it when the database and backend work starts (verdict log, watchlist, positions, alerts, rules). Desktop UI designs are in `docs/design/`.
 - Business flow diagram: draw it at the end of the project.
 
-Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); make `dev` the default branch (GitHub settings), merge old docs into one source of truth, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6.
+Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); make `dev` the default branch (GitHub settings), merge old docs into one source of truth, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6; review Claude Code features that could make development more efficient (owner, 2026-12-06: must-knows plus new and useful features, e.g. project skills or slash commands for the snapshot and the docs rules, hooks that run lint/typecheck/tests, subagents, settings and permissions).
