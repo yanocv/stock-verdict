@@ -39,6 +39,8 @@
   "noDividend": "Sem dividendo",
   "dividendPaidCheck": "Pago no último ano fiscal (demonstração de fluxo de caixa): {amount} por ação",
   "dividendMismatch": "Os dois valores de dividendo diferem em mais de 25%. Confira o anúncio de dividendos da própria empresa antes de confiar em qualquer um deles.",
+  "dividendRaisedNote": "O valor pago fica atrás da taxa atual: o dividendo de fim de ano é pago após o fechamento, e o dividendo vem subindo.",
+  "dividendReplaced": "O Yahoo mostra {yahoo} por ação, mais que o dobro do pago no último ano, e o valor pago não saltou, então usamos o valor pago, que é menor. Confira o anúncio de dividendos da própria empresa.",
   "fallingKnife": "Preço bom, mas ainda em queda — considere comprar em etapas ou esperar a tendência virar.",
   "dataWarningsTitle": "Verificação de dados: algo parece estranho. COMPRA bloqueada até ser conferido.",
   "dataWarning_eps": "LPA: nosso {ours}, Yahoo {yahoo} — diferença maior que 1,5×",

@@ -27,6 +27,14 @@ export interface FinancialMetrics {
   dividendPerShare?: number | null;
   /** Cross-check: dividends paid in the latest annual cash-flow statement ÷ shares outstanding */
   dividendPerSharePaid?: number | null;
+  /**
+   * Yahoo's rate vs the paid figure (reconcileDividend): agree, raised (paid
+   * lags a rising dividend), replaced (more than 2× apart: the lower paid
+   * figure is used), disagree (shown with a warning)
+   */
+  dividendStatus?: 'agree' | 'raised' | 'replaced' | 'disagree';
+  /** Yahoo's rate when the paid figure replaced it */
+  dividendPerShareYahoo?: number | null;
   payoutRatio: number | null;
   beta: number | null;
   /** Analysts' average EPS estimate for the current fiscal year (Yahoo earningsTrend "0y") */

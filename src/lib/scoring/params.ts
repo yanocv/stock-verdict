@@ -230,6 +230,10 @@ export interface EngineParams {
   dividends: {
     /** Yahoo's annual dividend and the statement's paid-per-share disagree when one is more than this × the other */
     mismatchRatio: number;
+    /** More than this × apart: the lower of the two is used as the dividend (reconcileDividend) */
+    replaceRatio: number;
+    /** Paid amount up at least this × in a year: a gap above `replaceRatio` still counts as a raise */
+    fastRaise: number;
   };
   /** Data warnings that block a BUY (dataWarnings.ts, ENGINE_SPEC §10.3 step 5u) */
   dataWarnings: {
@@ -349,6 +353,8 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
   },
   dividends: {
     mismatchRatio: 1.25,
+    replaceRatio: 2,
+    fastRaise: 1.5,
   },
   dataWarnings: {
     blockRatio: 1.5,

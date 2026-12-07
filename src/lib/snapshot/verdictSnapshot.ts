@@ -25,6 +25,9 @@ export interface SnapshotRow {
   rewardToRisk: number | null;
   method: string | null;
   cashFlowBasis: string | null;
+  /** Dividend used and Yahoo's rate vs the paid figure (CALCULATIONS §2) */
+  dividendPerShare?: number | null;
+  dividendStatus?: string | null;
   /** Growth investment not charged (owner earnings, CALCULATIONS §5.2) */
   ownerEarnings?: boolean;
   growthRate: number | null;
@@ -73,6 +76,8 @@ export function toSnapshotRow(ticker: string, a: StockAnalysis): SnapshotRow {
     method: a.fairValueEstimate?.method ?? null,
     cashFlowBasis: a.dcfAnalysis?.cashFlowBasis ?? null,
     ownerEarnings: Boolean(a.dcfAnalysis?.ownerEarnings),
+    dividendPerShare: num(a.financials.dividendPerShare),
+    dividendStatus: a.financials.dividendStatus ?? null,
     growthRate: num(a.dcfAnalysis?.growthRate),
     wacc: num(a.dcfAnalysis?.wacc),
     eps: num(a.financials.eps),

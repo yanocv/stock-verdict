@@ -39,6 +39,8 @@
   "noDividend": "No dividend",
   "dividendPaidCheck": "Paid in the last fiscal year (cash-flow statement): {amount} per share",
   "dividendMismatch": "The two dividend figures disagree by more than 25%. Check the company's own dividend announcement before relying on either.",
+  "dividendRaisedNote": "The cash paid lags the current rate: the year-end dividend is paid after the year ends, and the dividend has been rising.",
+  "dividendReplaced": "Yahoo shows {yahoo} per share, more than twice what was paid last year, and the paid amount hasn't jumped, so the lower paid figure is used. Check the company's own dividend announcement.",
   "fallingKnife": "Good price, but still falling — consider buying in steps or waiting for the trend to turn.",
   "dataWarningsTitle": "Data check: something looks off. A BUY is blocked until it is checked.",
   "dataWarning_eps": "EPS: ours {ours}, Yahoo {yahoo} — more than 1.5× apart",

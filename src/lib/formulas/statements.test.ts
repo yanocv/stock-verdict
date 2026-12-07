@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FinancialMetrics } from '@/types';
-import { completeFinancials, dividendPaidPerShare, dividendSourcesDisagree, withSustainableGrowth } from './statements';
+import { completeFinancials, dividendPaidPerShare, reconcileDividend, withSustainableGrowth } from './statements';
 
 const fin = { freeCashFlow: -34 } as FinancialMetrics;
 const period = (endDate: string, freeCashFlow: number | null) => ({ period: endDate.slice(0, 4), endDate, freeCashFlow });
@@ -150,11 +150,35 @@ describe('dividend per share cross-check', () => {
     expect(f.dividendPerSharePaid).toBe(50);
   });
 
-  it('flags sources more than 25% apart, or one zero and one not', () => {
-    expect(dividendSourcesDisagree({ dividendPerShare: 100, dividendPerSharePaid: 105.57 })).toBe(false); // Toyota
-    expect(dividendSourcesDisagree({ dividendPerShare: 66, dividendPerSharePaid: 24.09 })).toBe(true); // DeNA
-    expect(dividendSourcesDisagree({ dividendPerShare: 96, dividendPerSharePaid: 0 })).toBe(true);
-    expect(dividendSourcesDisagree({ dividendPerShare: 0, dividendPerSharePaid: 0 })).toBe(false);
-    expect(dividendSourcesDisagree({ dividendPerShare: 100, dividendPerSharePaid: null })).toBe(false);
+  it('agrees within 25%, and flags one zero and one not', () => {
+    expect(reconcileDividend(100, 105.57)).toEqual({ dividendStatus: 'agree' }); // Toyota
+    expect(reconcileDividend(96, 0)).toEqual({ dividendStatus: 'disagree' });
+    expect(reconcileDividend(0, 0)).toEqual({ dividendStatus: 'agree' });
+    expect(reconcileDividend(100, null)).toEqual({});
+  });
+
+  it('treats a higher rate as a raise when the paid amount is rising (paid lags a year)', () => {
+    expect(reconcileDividend(64, 48.99, 42.0)).toEqual({ dividendStatus: 'raised' }); // McDonald's Japan
+    expect(reconcileDividend(64, 48.99, 52)).toEqual({ dividendStatus: 'disagree' }); // paid falling
+    expect(reconcileDividend(40, 60, 50)).toEqual({ dividendStatus: 'disagree' }); // Yahoo lower
+  });
+
+  it('uses the lower figure when more than 2x apart', () => {
+    expect(reconcileDividend(350, 124.53)).toEqual({ dividendPerShare: 124.53, dividendStatus: 'replaced', dividendPerShareYahoo: 350 }); // Credit Saison
+    expect(reconcileDividend(20, 66)).toEqual({ dividendStatus: 'disagree' }); // Yahoo already the lower
+    expect(reconcileDividend(30, 0.0067, 6.2)).toMatchObject({ dividendStatus: 'replaced' }); // Sumitomo Pharma, dividend stopped
+  });
+
+  it('keeps a far higher rate when the paid amount itself jumped (fast-growing dividend)', () => {
+    expect(reconcileDividend(61.67, 27, 11)).toEqual({ dividendStatus: 'raised' }); // Fujikura
+    expect(reconcileDividend(350, 124.5, 119.2)).toMatchObject({ dividendStatus: 'replaced' }); // Credit Saison: paid flat
+  });
+
+  it('completeFinancials replaces a rate far above what was paid, so the yield uses the paid figure', () => {
+    const h = { cashFlowAnnual: [cf('2025-03-31', -1100), cf('2026-03-31', -1245)] };
+    const f = completeFinancials({ freeCashFlow: null, eps: null, dividendPerShare: 350 } as FinancialMetrics, h, { sharesOutstanding: 10, currentPrice: 4694 });
+    expect(f.dividendPerShare).toBeCloseTo(124.5, 6);
+    expect(f.dividendStatus).toBe('replaced');
+    expect(dividendPaidPerShare(h, 10, 1)).toBe(110);
   });
 });

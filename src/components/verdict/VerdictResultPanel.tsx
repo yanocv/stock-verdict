@@ -19,7 +19,6 @@ import { AnalystConsensusCard } from './AnalystConsensusCard';
 import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
-import { dividendSourcesDisagree } from '@/lib/formulas/statements';
 import type { DataWarning } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import {
@@ -237,7 +236,15 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
                   {t('dividendPaidCheck', { amount: formatDividend(financials.dividendPerSharePaid, currency) })}
                 </div>
               )}
-              {dividendSourcesDisagree(financials) && (
+              {financials.dividendStatus === 'raised' && (
+                <div className="text-xs text-muted-foreground">{t('dividendRaisedNote')}</div>
+              )}
+              {financials.dividendStatus === 'replaced' && financials.dividendPerShareYahoo != null && (
+                <div className="text-xs font-medium text-amber-600">
+                  {t('dividendReplaced', { yahoo: formatDividend(financials.dividendPerShareYahoo, currency) })}
+                </div>
+              )}
+              {financials.dividendStatus === 'disagree' && (
                 <div className="text-xs font-medium text-amber-600">{t('dividendMismatch')}</div>
               )}
             </div>

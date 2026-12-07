@@ -33,6 +33,8 @@ export const FinancialMetricsSchema = z.object({
   dividendPerShare: z.number().nullable().optional(),
   epsBasis: z.enum(['ttm', 'annual', 'yahoo']).optional(),
   dividendPerSharePaid: z.number().nullable().optional(),
+  dividendStatus: z.enum(['agree', 'raised', 'replaced', 'disagree']).optional(),
+  dividendPerShareYahoo: z.number().nullable().optional(),
   payoutRatio: z.number().nullable(),
   beta: z.number().nullable(),
   forwardEps: z.number().nullable().optional(),

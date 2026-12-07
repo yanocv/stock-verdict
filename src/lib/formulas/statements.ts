@@ -94,8 +94,56 @@ export function completeFinancials(
     }
   }
   const paidPerShare = dividendPaidPerShare(history, quote?.sharesOutstanding);
-  if (paidPerShare !== null) {result = { ...result, dividendPerSharePaid: paidPerShare };}
+  if (paidPerShare !== null) {
+    result = { ...result, dividendPerSharePaid: paidPerShare };
+    const previousPaid = dividendPaidPerShare(history, quote?.sharesOutstanding, 1);
+    result = { ...result, ...reconcileDividend(result.dividendPerShare, paidPerShare, previousPaid) };
+  }
   return result;
+}
+
+export type DividendStatus = NonNullable<FinancialMetrics['dividendStatus']>;
+
+/**
+ * Yahoo's annual dividend rate against the dividends actually paid
+ * (cash-flow statement ÷ shares), owner 2026-12-07 (ENGINE_SPEC 5y):
+ *
+ * - within `dividends.mismatchRatio` (1.25×) → `agree`;
+ * - Yahoo higher by up to `dividends.replaceRatio` (2×) **and** the paid
+ *   amount rose from the year before → `raised`: the paid figure lags (a year
+ *   pays last year's year-end dividend; McDonald's Japan ¥64 vs ¥49 paid,
+ *   ¥42 the year before). Yahoo's rate is kept, no warning;
+ * - more than 2× apart, Yahoo higher, and the paid amount itself rose at
+ *   least `dividends.fastRaise` (1.5×) in a year → also `raised`: a dividend
+ *   growing that fast outruns the lagging paid figure (Fujikura ¥3.8 → ¥6.6
+ *   → ¥11 → ¥27 paid, Yahoo ¥61.67);
+ * - otherwise more than 2× apart → the **lower** of the two is used, so a
+ *   wrong rate never inflates the yield (Credit Saison: Yahoo ¥350 vs ¥125
+ *   paid, the company's own dividend ¥130; Sumitomo Pharma: Yahoo ¥30, no
+ *   dividend paid). `replaced` when the paid figure replaced Yahoo's
+ *   (`dividendPerShareYahoo` keeps Yahoo's), `disagree` when Yahoo's was the
+ *   lower one;
+ * - otherwise (or exactly one of them zero) → `disagree`: shown with a warning.
+ */
+export function reconcileDividend(
+  yahoo: number | null | undefined,
+  paid: number | null,
+  previousPaid: number | null = null
+): Pick<FinancialMetrics, 'dividendPerShare' | 'dividendStatus' | 'dividendPerShareYahoo'> | Record<string, never> {
+  if (yahoo === null || yahoo === undefined || paid === null) {return {};}
+  if (yahoo === 0 || paid === 0) {return { dividendStatus: yahoo === paid ? 'agree' : 'disagree' };}
+  const { mismatchRatio, replaceRatio, fastRaise } = DEFAULT_ENGINE_PARAMS.dividends;
+  const ratio = Math.max(yahoo, paid) / Math.min(yahoo, paid);
+  if (ratio <= mismatchRatio) {return { dividendStatus: 'agree' };}
+  const growth = previousPaid !== null && previousPaid > 0 ? paid / previousPaid : null;
+  if (ratio > replaceRatio) {
+    if (paid >= yahoo) {return { dividendStatus: 'disagree' };}
+    return growth !== null && growth >= fastRaise
+      ? { dividendStatus: 'raised' }
+      : { dividendPerShare: paid, dividendStatus: 'replaced', dividendPerShareYahoo: yahoo };
+  }
+  const rising = growth !== null && growth > 1;
+  return { dividendStatus: yahoo > paid && rising ? 'raised' : 'disagree' };
 }
 
 /**
@@ -107,27 +155,16 @@ export function completeFinancials(
  */
 export function dividendPaidPerShare(
   history: Pick<FinancialHistory, 'cashFlowAnnual'> | null | undefined,
-  sharesOutstanding: number | undefined
+  sharesOutstanding: number | undefined,
+  /** 0 = latest year with a dividends line, 1 = the one before, … */
+  yearsBack = 0
 ): number | null {
   if (!sharesOutstanding || sharesOutstanding <= 0) {return null;}
-  const paid = latestValue(history?.cashFlowAnnual ?? [], (p) => p.dividendsPaid);
+  const paid = [...(history?.cashFlowAnnual ?? [])]
+    .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())
+    .map((p) => p.dividendsPaid)
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v))[yearsBack];
   return paid === undefined ? null : Math.abs(paid) / sharesOutstanding;
-}
-
-/**
- * True when Yahoo's annual dividend per share and the statement's paid per
- * share disagree: one is more than `dividends.mismatchRatio` × the other, or
- * exactly one of them is zero. False when either is unknown.
- */
-export function dividendSourcesDisagree(
-  financials: Pick<FinancialMetrics, 'dividendPerShare' | 'dividendPerSharePaid'>
-): boolean {
-  const a = financials.dividendPerShare;
-  const b = financials.dividendPerSharePaid;
-  if (a === null || a === undefined || b === null || b === undefined) {return false;}
-  if (a === 0 || b === 0) {return a !== b;}
-  const { mismatchRatio } = DEFAULT_ENGINE_PARAMS.dividends;
-  return Math.max(a, b) / Math.min(a, b) > mismatchRatio;
 }
 
 /** Most recent finite value of a statement field (by period end date). */
