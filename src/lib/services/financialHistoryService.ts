@@ -28,11 +28,12 @@ function unusualAfterTax(s: any): number | null {
 }
 
 /** Maps a fundamentalsTimeSeries FINANCIALS row to FinancialPeriod */
-function mapIncome(s: any, label: string): FinancialPeriod {
+export function mapIncome(s: any, label: string): FinancialPeriod {
   return {
     period: label,
     endDate: toDateObj(s.date).toISOString(),
-    revenue: n(s.totalRevenue),
+    // Yahoo sometimes sends only operatingRevenue (from 2026-12-08 for every Tokyo stock checked)
+    revenue: n(s.totalRevenue) ?? n(s.operatingRevenue),
     grossProfit: n(s.grossProfit),
     operatingIncome: n(s.operatingIncome) ?? n(s.totalOperatingIncomeAsReported),
     netIncome: n(s.netIncome) ?? n(s.netIncomeCommonStockholders),

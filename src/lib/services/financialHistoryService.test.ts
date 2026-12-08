@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapCashFlow } from './financialHistoryService';
+import { mapCashFlow, mapIncome } from './financialHistoryService';
 
 describe('mapCashFlow: free cash flow', () => {
   const row = (fields: Record<string, number>) => ({ date: new Date('2026-03-31'), ...fields });
@@ -20,5 +20,21 @@ describe('mapCashFlow: free cash flow', () => {
 
   it('is unknown with neither capex nor a Yahoo figure', () => {
     expect(mapCashFlow(row({ operatingCashFlow: 500 }), '2026').freeCashFlow).toBeNull();
+  });
+});
+
+describe('mapIncome: revenue', () => {
+  const row = (fields: Record<string, number>) => ({ date: new Date('2025-12-31'), ...fields });
+
+  it('uses totalRevenue when Yahoo sends it', () => {
+    expect(mapIncome(row({ totalRevenue: 100, operatingRevenue: 90 }), '2025').revenue).toBe(100);
+  });
+
+  it('falls back to operatingRevenue (Canon, 2026-12-08: totalRevenue no longer sent)', () => {
+    expect(mapIncome(row({ operatingRevenue: 4_624_727 }), '2025').revenue).toBe(4_624_727);
+  });
+
+  it('is unknown with neither', () => {
+    expect(mapIncome(row({ netIncome: 5 }), '2025').revenue).toBeNull();
   });
 });
