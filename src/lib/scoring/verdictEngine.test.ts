@@ -546,7 +546,7 @@ describe('requiredMosBonus (market regime)', () => {
     const cautious = generateVerdict({ ...base, requiredMosBonus: 0.10 });
     expect(calm.suggestedBuyPrice).toBeCloseTo(75, 6);
     expect(cautious.suggestedBuyPrice).toBeCloseTo(65, 6);
-    expect(cautious.reasons.bearish.some((r) => r.includes('extra 10% discount'))).toBe(true);
+    expect(cautious.reasons.bearish.some((r) => r.includes('Buy Below is set an extra 10% lower (already included)'))).toBe(true);
   });
 
   it('changes nothing when there is no fair value', () => {
@@ -755,6 +755,8 @@ describe('market expectations gap (reverse DCF)', () => {
     const disagree = generateVerdict({ ...base, impliedGrowth: -0.04, modelGrowth: 0.07 });
     expect(disagree.suggestedBuyPrice).toBeLessThan(agree.suggestedBuyPrice!); // extra 5% discount
     expect(disagree.reasons.bearish.some((r) => r.includes('may know something'))).toBe(true);
+    // The reason names the real cause, not "key data missing" (Canon, 2026-12-08)
+    expect(disagree.reasons.bearish.some((r) => r.includes('(the market is far more pessimistic than the model)'))).toBe(true);
     expect(disagree.impliedGrowth).toBe(-0.04);
   });
 

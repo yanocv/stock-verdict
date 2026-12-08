@@ -311,7 +311,7 @@ The engine only runs its own simple FCF DCF when the caller gives no fair value 
 - Missing inputs are listed in `verdict.missingData`; an ADR adds "fair value (financials in a different currency)", and profit from outside operations adds "fair value (profit not from operations)".
 
 ### 6.7 Reasons
-Plain-language bullets for and against, from the same inputs: strong ROE, positive FCF, PEG < 1, liquidity, EPS growth, MoS > 20% / > 40% or price > 20% above fair value, price below the suggested entry, high debt, low current ratio, high P/E, falling EPS, "Market caution: a BUY needs an extra N% discount" when the regime bonus applies, "Fair value is less certain (…): a BUY needs an extra 5% discount" when the uncertainty bonus applies, and "Profit comes from outside its operations…" for §5.1's no-value case (the "Strong ROE" reason is then skipped).
+Plain-language bullets for and against, from the same inputs: strong ROE, positive FCF, PEG < 1, liquidity, EPS growth, MoS > 20% / > 40% or price > 20% above fair value, price below the suggested entry, high debt, low current ratio, high P/E, falling EPS, "Market caution: Buy Below is set an extra N% lower (already included)" when the regime bonus applies, "Fair value is less certain (…): Buy Below is set an extra 5% lower (already included)" when the uncertainty bonus applies (the brackets name every cause that applies: estimated from earnings or capped; the market far more pessimistic than the model, §6.4; key data missing). Both discounts are already in the Buy Below price, so a BUY can show them: it means the price cleared the larger discount, and "Profit comes from outside its operations…" for §5.1's no-value case (the "Strong ROE" reason is then skipped).
 
 ---
 

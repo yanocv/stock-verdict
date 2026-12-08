@@ -456,13 +456,17 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   }
   if (requiredMosBonus > 0 && displayFairValue !== null) {
     bearish.push(
-      `Market caution: a BUY needs an extra ${Math.round(requiredMosBonus * 100)}% discount to fair value`
+      `Market caution: Buy Below is set an extra ${Math.round(requiredMosBonus * 100)}% lower (already included)`
     );
   }
   if (valueUncertain && displayFairValue !== null) {
-    const why = uncertainValue ? 'estimated from earnings or capped' : 'key data missing';
+    const why = [
+      uncertainValue ? 'estimated from earnings or capped' : null,
+      marketMorePessimistic ? 'the market is far more pessimistic than the model' : null,
+      missingData.length >= p.marginOfSafety.uncertainMissingInputs ? 'key data missing' : null,
+    ].filter(Boolean).join('; ');
     bearish.push(
-      `Fair value is less certain (${why}): a BUY needs an extra ${Math.round(p.marginOfSafety.uncertaintyBonus * 100)}% discount`
+      `Fair value is less certain (${why}): Buy Below is set an extra ${Math.round(p.marginOfSafety.uncertaintyBonus * 100)}% lower (already included)`
     );
   }
 
