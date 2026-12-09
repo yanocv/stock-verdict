@@ -110,3 +110,28 @@ export function checkPosition(input: CheckInput, rules: UserRules = DEFAULT_USER
 
   return { peakPrice, lastVerdict: verdict ?? pos.lastVerdict, alerts };
 }
+
+/** The levels the check uses today, for display (null when not applicable). */
+export interface PositionLevels {
+  stopLoss: number;
+  /** null without a fair value */
+  takeProfit1: number | null;
+  takeProfit2: number | null;
+  /** null until take-profit 2 has been reached (the trailing stop guards the last part) */
+  trailingStop: number | null;
+}
+
+export function positionLevels(
+  pos: Pick<PositionState, 'buyPrice' | 'peakPrice'>,
+  fairValue: number | null,
+  alreadyFired: ReadonlySet<CheckAlertType>,
+  rules: UserRules = DEFAULT_USER_RULES
+): PositionLevels {
+  const fv = fairValue !== null && fairValue > 0 ? fairValue : null;
+  return {
+    stopLoss: pos.buyPrice * (1 - rules.stopLossPct),
+    takeProfit1: fv,
+    takeProfit2: fv === null ? null : fv * (1 + rules.takeProfit.secondStepAbove),
+    trailingStop: alreadyFired.has('take-profit-2') ? pos.peakPrice * (1 - rules.trailingStopPct) : null,
+  };
+}

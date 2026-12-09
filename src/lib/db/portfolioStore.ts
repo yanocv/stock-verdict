@@ -60,6 +60,7 @@ export interface PortfolioStore {
   applyCheck(positionId: number, result: CheckResult, verdictId?: number | null): void;
   alerts(filter?: { unreadOnly?: boolean; limit?: number }): StoredAlert[];
   markRead(alertId: number): void;
+  markAllRead(): void;
   close(): void;
 }
 
@@ -116,6 +117,7 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
   const insertAlert = db.prepare(`
     INSERT OR IGNORE INTO alerts (position_id, verdict_id, type, details_json, triggered_at) VALUES (?, ?, ?, ?, ?)`);
   const setRead = db.prepare('UPDATE alerts SET read_at = ? WHERE id = ? AND read_at IS NULL');
+  const setAllRead = db.prepare('UPDATE alerts SET read_at = ? WHERE read_at IS NULL');
 
   const position = (id: number): Position | null => {
     const row = getPosition.get(id) as PositionRow | undefined;
@@ -214,6 +216,9 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
     },
     markRead(alertId) {
       setRead.run(now().toISOString(), alertId);
+    },
+    markAllRead() {
+      setAllRead.run(now().toISOString());
     },
     close() {
       db.close();

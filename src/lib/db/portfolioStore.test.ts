@@ -67,6 +67,8 @@ describe('portfolio store (SQLite)', () => {
     expect(all[2]).toMatchObject({ ticker: '7203.T', level: 4000, shares: 50, readAt: null });
     s.markRead(all[0]!.id);
     expect(s.alerts({ unreadOnly: true })).toHaveLength(2);
+    s.markAllRead();
+    expect(s.alerts({ unreadOnly: true })).toHaveLength(0);
     s.close();
   });
 });

@@ -9,7 +9,7 @@ import { useStock } from '@/hooks/useStock';
 import { StockSearchBar } from '@/components/stock/StockSearchBar';
 import { VerdictResultPanel } from '@/components/verdict/VerdictResultPanel';
 import { MarketDashboard } from '@/components/market/MarketDashboard';
-import { Loader2, AlertCircle, ScanLine } from 'lucide-react';
+import { Loader2, AlertCircle, ScanLine, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -47,13 +47,22 @@ export default function Home() {
         </div>
         <h1 className="text-4xl font-bold tracking-tight">{t('appTitle')}</h1>
         <p className="text-muted-foreground text-base">{t('appSubtitle')}</p>
-        <Link
-          href="/screener"
-          className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-        >
-          <ScanLine className="w-3.5 h-3.5" />
-          Find BUY stocks — Nikkei Screener
-        </Link>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link
+            href="/screener"
+            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+          >
+            <ScanLine className="w-3.5 h-3.5" />
+            {t('screenerLink')}
+          </Link>
+          <Link
+            href="/portfolio"
+            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            {t('portfolioLink')}
+          </Link>
+        </div>
       </header>
 
       {/* ── Search Bar ── */}

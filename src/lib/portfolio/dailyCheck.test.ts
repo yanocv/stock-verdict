@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkPosition, DEFAULT_USER_RULES, type CheckAlertType, type PositionState } from './dailyCheck';
+import { checkPosition, positionLevels, DEFAULT_USER_RULES, type CheckAlertType, type PositionState } from './dailyCheck';
 
 const pos = (over: Partial<PositionState> = {}): PositionState => ({
   buyPrice: 1000,
@@ -77,5 +77,13 @@ describe('checkPosition', () => {
   it('closed position: only the verdict is tracked', () => {
     const r = checkPosition({ position: pos({ sharesHeld: 0 }), price: 500, fairValue: 1500, verdict: 'BUY', alreadyFired: none });
     expect(r.alerts).toEqual([]);
+  });
+});
+
+describe('positionLevels', () => {
+  it('stop from the buy price, take-profits from the fair value, trailing only once armed', () => {
+    const p = { buyPrice: 1000, peakPrice: 2000 };
+    expect(positionLevels(p, 1500, new Set())).toEqual({ stopLoss: 850, takeProfit1: 1500, takeProfit2: 1650.0000000000002, trailingStop: null });
+    expect(positionLevels(p, null, new Set(['take-profit-1', 'take-profit-2']))).toEqual({ stopLoss: 850, takeProfit1: null, takeProfit2: null, trailingStop: 1800 });
   });
 });
