@@ -1,4 +1,4 @@
-import type { StockAnalysis } from '@/lib/analysis/analyzeStock';
+import type { StockAnalysis, StockInputs } from '@/lib/analysis/analyzeStock';
 import type { FinancialHistory, FinancialPeriod, VerdictRecommendation } from '@/types';
 import { yearEndShares, type HandCheckedCompany } from '@/lib/formulas/handChecked.fixtures';
 
@@ -45,6 +45,8 @@ export interface SnapshotRow {
   dataWarnings?: string[];
   /** Our figure and Yahoo's for each disagreeing ratio */
   disagreeValues?: Record<string, { ours: number | null; yahoo: number | null }>;
+  /** Which key raw inputs Yahoo sent for this stock (step 5aa; older snapshots lack it) */
+  fields?: Partial<Record<KeyField, boolean>>;
   /** The fetch or analysis failed; every other field is null */
   error: string | null;
 }
@@ -293,4 +295,94 @@ export function formatOfficialChecks(checks: OfficialCheck[]): string {
     lines.push(`| ${c.ticker} | ${c.field} | ${fmt(c.official)} | ${fmt(c.yahoo)} | ${c.diffPct === null ? '—' : `${c.diffPct}%`} | ${c.ok ? 'ok' : '**check**'} |`);
   }
   return lines.join('\n') + '\n';
+}
+
+// --- Missing-field check (ENGINE_SPEC step 5aa) ---------------------------
+
+/**
+ * Key raw inputs whose coverage across the scan is tracked. On 2026-12-08
+ * Yahoo stopped sending `totalRevenue` overnight and revenue went missing for
+ * every stock; this makes such a break visible at the top of the report.
+ */
+export const KEY_FIELDS = [
+  'revenue', 'netIncome', 'operatingCashFlow', 'capex', 'equity', 'shares', 'eps', 'analystEstimate', 'priceHistory',
+] as const;
+export type KeyField = (typeof KEY_FIELDS)[number];
+
+/** Alert when fewer than `minShare` of the stocks have a field, or the share fell `maxDrop` or more since the last run */
+export const COVERAGE_LIMITS = { minShare: 0.5, maxDrop: 0.15 } as const;
+
+const anyRow = (rows: FinancialPeriod[] | undefined, key: keyof FinancialPeriod) =>
+  (rows ?? []).some((p) => num(p[key]) !== null);
+
+/** Whether each key input is present (statement fields: in any annual row) */
+export function fieldPresence(inputs: Pick<StockInputs, 'stockData' | 'financialHistory' | 'priceHistory'>): Record<KeyField, boolean> {
+  const h = inputs.financialHistory;
+  const f = inputs.stockData.financials;
+  return {
+    revenue: anyRow(h?.incomeAnnual, 'revenue'),
+    netIncome: anyRow(h?.incomeAnnual, 'netIncome'),
+    operatingCashFlow: anyRow(h?.cashFlowAnnual, 'operatingCashFlow'),
+    capex: anyRow(h?.cashFlowAnnual, 'capitalExpenditures'),
+    equity: anyRow(h?.balanceAnnual, 'shareholderEquity'),
+    shares: anyRow(h?.balanceAnnual, 'sharesOutstanding'),
+    eps: num(f.eps) !== null,
+    analystEstimate: num(f.forwardEps) !== null,
+    priceHistory: (inputs.priceHistory?.length ?? 0) > 0,
+  };
+}
+
+export interface FieldCoverage { field: KeyField; have: number; of: number; share: number }
+
+/** Share of the analysed stocks (failed fetches left out) that have each field; null when no row records fields */
+export function fieldCoverage(snapshot: Snapshot): FieldCoverage[] | null {
+  const rows = snapshot.rows.filter((r) => !r.error && r.fields);
+  if (rows.length === 0) {return null;}
+  return KEY_FIELDS.map((field) => {
+    const have = rows.filter((r) => r.fields?.[field]).length;
+    return { field, have, of: rows.length, share: have / rows.length };
+  });
+}
+
+export interface CoverageAlert { field: KeyField; before: number | null; after: number; reason: 'low' | 'drop' }
+
+export function coverageAlerts(before: Snapshot | null, after: Snapshot, limits = COVERAGE_LIMITS): CoverageAlert[] {
+  const now = fieldCoverage(after);
+  if (!now) {return [];}
+  const prev = before ? fieldCoverage(before) : null;
+  const alerts: CoverageAlert[] = [];
+  for (const c of now) {
+    const was = prev?.find((p) => p.field === c.field)?.share ?? null;
+    if (was !== null && was - c.share >= limits.maxDrop) {
+      alerts.push({ field: c.field, before: was, after: c.share, reason: 'drop' });
+    } else if (c.share < limits.minShare) {
+      alerts.push({ field: c.field, before: was, after: c.share, reason: 'low' });
+    }
+  }
+  return alerts;
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** Warning block for the top of the report ('' when nothing is wrong) */
+export function formatCoverageAlerts(alerts: CoverageAlert[]): string {
+  if (alerts.length === 0) {return '';}
+  const lines = alerts.map((a) =>
+    a.reason === 'drop'
+      ? `- **${a.field}**: ${pct(a.before!)} → ${pct(a.after)} of stocks since the last run`
+      : `- **${a.field}**: only ${pct(a.after)} of stocks have it`
+  );
+  return `## ⚠ Missing data across the scan\n\nA data source may have changed. Check these before trusting the changes below.\n\n${lines.join('\n')}\n\n`;
+}
+
+/** Coverage table for the end of the report */
+export function formatCoverage(before: Snapshot | null, after: Snapshot): string {
+  const now = fieldCoverage(after);
+  if (!now) {return '';}
+  const prev = before ? fieldCoverage(before) : null;
+  const rows = now.map((c) => {
+    const was = prev?.find((p) => p.field === c.field);
+    return `| ${c.field} | ${was ? pct(was.share) : '—'} | ${pct(c.share)} (${c.have}/${c.of}) |`;
+  });
+  return `## Field coverage\n\n| Field | Before | Now |\n|---|---|---|\n${rows.join('\n')}\n`;
 }

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { checkOfficialFigures, compareSnapshots, errorRow, formatComparison, formatOfficialChecks, type Snapshot, type SnapshotRow } from './verdictSnapshot';
+import {
+  checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
+  formatCoverageAlerts, formatOfficialChecks, KEY_FIELDS, type Snapshot, type SnapshotRow,
+} from './verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
 
 const row = (ticker: string, over: Partial<SnapshotRow> = {}): SnapshotRow => ({
@@ -66,5 +69,49 @@ describe('checkOfficialFigures (step 5w)', () => {
     ]);
     expect(checks[1]!.diffPct).toBe(2);
     expect(formatOfficialChecks(checks)).toContain('| 1808.T | equity |');
+  });
+});
+
+describe('missing-field check (step 5aa)', () => {
+  const all = Object.fromEntries(KEY_FIELDS.map((f) => [f, true]));
+  const withFields = (ticker: string, missing: string[] = []) =>
+    row(ticker, { fields: { ...all, ...Object.fromEntries(missing.map((f) => [f, false])) } });
+
+  it('alerts when a field disappears for many stocks at once (Yahoo dropped totalRevenue, 2026-12-08)', () => {
+    const before = snap([withFields('A'), withFields('B'), withFields('C'), withFields('D')]);
+    const after = snap([withFields('A', ['revenue']), withFields('B', ['revenue']), withFields('C'), withFields('D')]);
+    const alerts = coverageAlerts(before, after);
+    expect(alerts).toEqual([{ field: 'revenue', before: 1, after: 0.5, reason: 'drop' }]);
+    expect(formatCoverageAlerts(alerts)).toContain('**revenue**: 100% → 50% of stocks since the last run');
+  });
+
+  it('alerts on a field most stocks lack, even without a previous run', () => {
+    const after = snap([withFields('A', ['capex']), withFields('B', ['capex']), withFields('C')]);
+    expect(coverageAlerts(null, after).map((a) => [a.field, a.reason])).toEqual([['capex', 'low']]);
+  });
+
+  it('stays quiet for small moves, failed fetches and old snapshots without fields', () => {
+    const before = snap([withFields('A'), withFields('B'), withFields('C'), withFields('D'), withFields('E'), withFields('F'), withFields('G')]);
+    const after = snap([withFields('A', ['eps']), withFields('B'), withFields('C'), withFields('D'), withFields('E'), withFields('F'), withFields('G'), errorRow('H', 'H', 'x')]);
+    expect(coverageAlerts(before, after)).toEqual([]);
+    expect(coverageAlerts(snap([row('A')]), after)).toEqual([]);
+    expect(formatCoverageAlerts([])).toBe('');
+    expect(formatCoverage(before, after)).toContain('| eps | 100% | 86% (6/7) |');
+  });
+
+  it('reads presence from the raw inputs', () => {
+    const p = fieldPresence({
+      stockData: { financials: { eps: 10, forwardEps: null } },
+      financialHistory: {
+        incomeAnnual: [{ revenue: null, netIncome: 5 }, { revenue: 100, netIncome: null }],
+        balanceAnnual: [{ shareholderEquity: 50 }],
+        cashFlowAnnual: [{ operatingCashFlow: 7, capitalExpenditures: null }],
+      },
+      priceHistory: [],
+    } as unknown as Parameters<typeof fieldPresence>[0]);
+    expect(p).toEqual({
+      revenue: true, netIncome: true, operatingCashFlow: true, capex: false, equity: true, shares: false,
+      eps: true, analystEstimate: false, priceHistory: false,
+    });
   });
 });

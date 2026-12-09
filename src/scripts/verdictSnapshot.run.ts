@@ -24,7 +24,8 @@ import { fetchMacroData } from '@/lib/services/macroService';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { analyzeStock, fetchIndexPrices, fetchStockInputs, marketInputs, type MarketInputs } from '@/lib/analysis/analyzeStock';
 import {
-  checkOfficialFigures, compareSnapshots, errorRow, formatComparison, formatOfficialChecks, toSnapshotRow,
+  checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
+  formatCoverageAlerts, formatOfficialChecks, toSnapshotRow,
   type OfficialCheck, type Snapshot, type SnapshotRow,
 } from '@/lib/snapshot/verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
@@ -42,7 +43,7 @@ async function analyzeOne(ticker: string, name: string, sector: string, market: 
     try {
       const inputs = await fetchStockInputs(ticker);
       const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
-      return toSnapshotRow(ticker, analysis);
+      return { ...toSnapshotRow(ticker, analysis), fields: fieldPresence(inputs) };
     } catch (err) {
       if (attempt >= 1) {return errorRow(ticker, name, err);}
       await sleep(RETRY_DELAY_MS);
@@ -81,15 +82,20 @@ it('verdict snapshot', async () => {
   writeFileSync(path.join(DIR, file), JSON.stringify(snapshot, null, 1));
 
   const prev = previousSnapshot(file);
+  // A partial run is compared only on the stocks it covered
+  const tickers = new Set(rows.map((r) => r.ticker));
+  const base: Snapshot | null = prev
+    ? only?.length ? { ...prev.snapshot, rows: prev.snapshot.rows.filter((r) => tickers.has(r.ticker)) } : prev.snapshot
+    : null;
+  // Missing-field alerts go first: a broken source explains many changes at once (step 5aa)
+  const alerts = formatCoverageAlerts(coverageAlerts(base, snapshot));
   let report: string;
-  if (prev) {
-    // A partial run is compared only on the stocks it covered
-    const tickers = new Set(rows.map((r) => r.ticker));
-    const base = only?.length ? { ...prev.snapshot, rows: prev.snapshot.rows.filter((r) => tickers.has(r.ticker)) } : prev.snapshot;
-    report = `Snapshot ${file} compared with ${prev.file}\n\n` + formatComparison(base, snapshot, compareSnapshots(base, snapshot));
+  if (prev && base) {
+    report = `Snapshot ${file} compared with ${prev.file}\n\n${alerts}` + formatComparison(base, snapshot, compareSnapshots(base, snapshot));
   } else {
-    report = `Snapshot ${file}: first snapshot, nothing to compare with.\n`;
+    report = `Snapshot ${file}: first snapshot, nothing to compare with.\n\n${alerts}`;
   }
+  report += `\n${formatCoverage(base, snapshot)}`;
   // Yahoo's raw figures vs the companies' own published ones (step 5w)
   if (!only?.length) {
     const official: OfficialCheck[] = [];
