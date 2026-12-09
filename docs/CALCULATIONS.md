@@ -304,6 +304,15 @@ The 10% display check (§2.1) still shows every smaller disagreement next to the
 - Without: current price × 0.85.
 - A BUY needs the price at or under this Buy Below (§6.4), so the card's verdict and its Buy Below never contradict each other.
 
+### 6.5a Exit plan as price levels (`verdict.exitLevels`, since 2026-12-09, ENGINE_SPEC 5z option A)
+The exit plan approved in ENGINE_SPEC §10.4.2, shown on the card under Buy Below whenever a fair value exists *(params `verdict.exitPlan`, `verdict.stopLossPct`)*:
+- **Take-profit 1** = fair value: take **25%** of the position.
+- **Take-profit 2** = fair value × **1.10**: take **half** of the rest.
+- **The rest**: the user's own trailing stop (no level shown; set per position once positions exist, step 5b).
+- **Stop-loss** = today's price × **0.85** (the same 15% as the reward-to-risk gate, §6.4). Measured from the user's own entry once positions exist.
+- A level the price is already above is marked "reached". The levels move with the fair value every day.
+- Wording is levels and the user's own plan ("Your exit plan (price levels, not advice)"), never "sell now" (FIEA).
+
 The engine only runs its own simple FCF DCF when the caller gives no fair value at all. The app always gives one (possibly "none"), so that fallback is for tests and backtests.
 
 ### 6.6 Confidence (0–100)

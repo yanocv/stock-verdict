@@ -829,3 +829,16 @@ describe('BUY needs the price at or under Buy Below (step 5ac)', () => {
     expect(above.reasons.bearish).toContain('Price is above the Buy Below of 195 — WAIT instead of BUY');
   });
 });
+
+describe('exit plan as levels (step 5z option A)', () => {
+  const base = { financials: strongMetrics, balanceSheet, industryBenchmarks: DEFAULT_BENCHMARKS };
+
+  it('take-profit at fair value and +10%, stop-loss 15% under today\'s price', () => {
+    const r = generateVerdict({ ...base, price: 150, dcfFairValuePerShare: 300 });
+    expect(r.exitLevels).toEqual({ takeProfit1: 300, takeProfit2: 330, stopLoss: 127.5, firstShare: 0.25, secondShareOfRest: 0.5 });
+  });
+
+  it('none without a fair value', () => {
+    expect(generateVerdict({ ...base, price: 150, dcfFairValuePerShare: null }).exitLevels).toBeNull();
+  });
+});

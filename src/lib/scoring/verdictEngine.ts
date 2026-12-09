@@ -1,5 +1,6 @@
 import type {
   DataWarning,
+  ExitLevels,
   FinancialMetrics,
   BalanceSheet,
   Verdict,
@@ -399,6 +400,20 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
       ? displayFairValue * entryFactor
       : price * p.suggestedBuy.noFairValuePriceFactor;
 
+  // Exit plan as levels (step 5z option A): the plan already approved in
+  // §10.4.2, shown as prices; the last part rides the user's trailing stop
+  const xp = p.verdict.exitPlan;
+  const exitLevels: ExitLevels | null =
+    displayFairValue !== null && price > 0
+      ? {
+          takeProfit1: displayFairValue,
+          takeProfit2: displayFairValue * (1 + xp.secondStepAbove),
+          stopLoss: price * (1 - p.verdict.stopLossPct),
+          firstShare: xp.firstShare,
+          secondShareOfRest: xp.secondShareOfRest,
+        }
+      : null;
+
   // Reasons
   const bullish: string[] = [];
   const bearish: string[] = [];
@@ -518,6 +533,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     lynchCategory,
     missingData,
     rewardToRisk,
+    exitLevels,
     quality,
     fallingKnife,
     impliedGrowth,

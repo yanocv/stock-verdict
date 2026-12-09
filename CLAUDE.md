@@ -30,7 +30,7 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
 npm run typecheck
-npm run test:run    # vitest; 519 tests as of 2026-12-09
+npm run test:run    # vitest; 521 tests as of 2026-12-09
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change
 ```
 
@@ -76,4 +76,4 @@ Diagrams (owner request, 2026-10-25):
 - ER diagram: draw it when the database and backend work starts (verdict log, watchlist, positions, alerts, rules). Desktop UI designs are in `docs/design/`.
 - Business flow diagram: draw it at the end of the project.
 
-Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); make `dev` the default branch (GitHub settings), merge old docs into one source of truth, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6; review Claude Code features that could make development more efficient (owner, 2026-12-06: must-knows plus new and useful features, e.g. project skills or slash commands for the snapshot and the docs rules, hooks that run lint/typecheck/tests, subagents, settings and permissions).
+Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); make `dev` the default branch (GitHub settings), merge old docs into one source of truth, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6; Claude Code setup (2026-12-09): `.claude/settings.json` allows lint/typecheck/tests/snapshot and read-only git, denies `git commit` and `git push`; skills `/snapshot` (run + summarise the scan, owner-triggered) and `docs-rules` (done checklist). Still open: optional hook that lints edited files, trim this file.

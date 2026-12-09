@@ -31,6 +31,15 @@ export interface DataWarning {
   yahoo?: number | null;
 }
 
+export interface ExitLevels {
+  takeProfit1: number;
+  takeProfit2: number;
+  stopLoss: number;
+  /** Share sold at step 1, and share of the rest sold at step 2 (decimals) */
+  firstShare: number;
+  secondShareOfRest: number;
+}
+
 export interface Verdict {
   recommendation: VerdictRecommendation;
   confidence: number; // 0-100
@@ -46,6 +55,12 @@ export interface Verdict {
   missingData: string[];
   /** Upside to fair value ÷ downside to the bear value (or stop-loss), one decimal; null without a fair value */
   rewardToRisk?: number | null;
+  /**
+   * Exit plan as price levels (ENGINE_SPEC 5z option A): take-profit steps at
+   * fair value and fair value + 10%, and the stop-loss 15% under today's price
+   * (under the user's own entry once positions exist). Null without a fair value.
+   */
+  exitLevels?: ExitLevels | null;
   /** Business quality 0–10: average of the financials and health scores (gate input) */
   quality?: number;
   /** Growth a year the price implies (reverse DCF, decimal), when computed */

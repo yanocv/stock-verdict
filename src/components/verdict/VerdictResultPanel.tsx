@@ -19,7 +19,7 @@ import { AnalystConsensusCard } from './AnalystConsensusCard';
 import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
-import type { DataWarning } from '@/types';
+import type { DataWarning, ExitLevels } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import {
   TrendingUp,
@@ -72,6 +72,40 @@ function formatNum(value: number | null, decimals: number = 2): string {
 
 
 /** One line per data warning (CALCULATIONS §6.4a) */
+/**
+ * Exit plan as price levels (ENGINE_SPEC 5z option A). Levels only, in the
+ * user's own terms, never "sell now" (FIEA); a level the price is already
+ * above is marked as reached.
+ */
+function ExitPlan({ levels, price, currency, t }: {
+  levels: ExitLevels;
+  price: number;
+  currency: string;
+  t: (key: string, values?: Record<string, string | number>) => string;
+}) {
+  const pct = (v: number) => Math.round(v * 100);
+  const reached = (level: number) => (price >= level ? ` (${t('exitReached')})` : '');
+  return (
+    <div className="mt-2 max-w-xs text-xs text-muted-foreground">
+      <p className="font-medium">{t('exitPlanTitle')}</p>
+      <p>
+        {t('exitTakeProfit1', { share: pct(levels.firstShare), price: formatCurrency(levels.takeProfit1, currency) })}
+        {reached(levels.takeProfit1)}
+      </p>
+      <p>
+        {t('exitTakeProfit2', {
+          step: pct(levels.takeProfit2 / levels.takeProfit1 - 1),
+          share: pct(levels.secondShareOfRest),
+          price: formatCurrency(levels.takeProfit2, currency),
+        })}
+        {reached(levels.takeProfit2)}
+      </p>
+      <p>{t('exitTrailing')}</p>
+      <p>{t('exitStopLoss', { pct: pct(1 - levels.stopLoss / price), price: formatCurrency(levels.stopLoss, currency) })}</p>
+    </div>
+  );
+}
+
 function dataWarningText(w: DataWarning, t: (key: string, values?: Record<string, string | number>) => string): string {
   const fix = (v: number | null | undefined, digits = 2) => (v == null ? '—' : v.toFixed(digits));
   const millions = (v: number | null | undefined) => (v == null ? '—' : `${(v / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })}M`);
@@ -199,6 +233,9 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
                     {t('buyBelow')}:{' '}
                     {formatCurrency(verdict.suggestedBuyPrice, currency)}
                   </div>
+                )}
+                {verdict.exitLevels && (
+                  <ExitPlan levels={verdict.exitLevels} price={overview.currentPrice} currency={currency} t={t} />
                 )}
                 {dcfAnalysis.cyclical && (
                   <div className="mt-1 max-w-xs text-xs text-muted-foreground">

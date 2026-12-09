@@ -37,6 +37,13 @@ export interface EngineParams {
     /** Stop-loss below the entry price used as the downside in that case (decimal) */
     stopLossPct: number;
     /**
+     * Exit plan shown as price levels (owner, 2026-12-09, ENGINE_SPEC 5z
+     * option A; plan §10.4.2): take `firstShare` at fair value, then
+     * `secondShareOfRest` of the rest at fair value × (1 + `secondStepAbove`);
+     * the remainder rides the user's own trailing stop
+     */
+    exitPlan: { firstShare: number; secondStepAbove: number; secondShareOfRest: number };
+    /**
      * Verdict gates (owner, 2026-11-23). Quality = average of the financials
      * and health scores. AVOID: quality < weakQualityMax (a weak business;
      * a high price alone gives WAIT). BUY: quality ≥ qualityMin, valuation ≥ valueBuyMin, a fair
@@ -269,6 +276,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     avoidMax: 4,
     minRewardToRisk: 2,
     stopLossPct: 0.15,
+    exitPlan: { firstShare: 0.25, secondStepAbove: 0.10, secondShareOfRest: 0.5 },
     gates: { weakQualityMax: 3, qualityMin: 5.5, valueBuyMin: 8, fallingTechnicalMax: 4 },
   },
   expectations: { gapPts: 0.06 },
