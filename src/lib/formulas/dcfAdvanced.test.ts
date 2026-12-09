@@ -241,7 +241,7 @@ describe('runAdvancedDCFForStock', () => {
     expect(result.currencyMismatch).toEqual({ price: 'USD', financial: 'TWD' });
   });
 
-  it('values a cyclical company with zero growth and records the earnings used', () => {
+  it('values a cyclical company with zero growth, 1% after year 10, and records the earnings used', () => {
     const macro = { usTenYearYield: 4.99, jgbTenYearYield: 2.78 };
     const jp = { ...overview, ticker: '285A.T' };
     const cyclical = { eps: 121, average: 121, years: 3, basis: 'average' as const };
@@ -249,7 +249,7 @@ describe('runAdvancedDCFForStock', () => {
     const cyc = runAdvancedDCFForStock(jp, financials, balanceSheet, null, macro, { cyclical });
     expect(normal.growthRate!).toBeGreaterThan(0.05); // 30% EPS growth, shrunk
     expect(cyc.growthRate).toBe(0);
-    expect(cyc.terminalGrowthRate).toBe(0);
+    expect(cyc.terminalGrowthRate).toBe(DEFAULT_ENGINE_PARAMS.dcf.cyclicalTerminalGrowth);
     expect(cyc.cyclical).toEqual(cyclical);
     expect(normal.cyclical).toBeNull();
     expect(cyc.baseCase!).toBeLessThan(normal.baseCase!);

@@ -137,6 +137,22 @@ export interface EngineParams {
      * which the market plainly doesn't accept (e.g. Toyota at ~9× earnings).
      */
     betaFloor: number;
+    /**
+     * Beta for every company valued on P/B–ROE (banks, credit, brokers),
+     * instead of its measured beta: the market's own (owner, 2026-12-09,
+     * ENGINE_SPEC 5ad option C). Measured bank betas (often 1.2–1.5) priced
+     * banks at ~0.5× book-value fair value; a sector-wide figure keeps them
+     * consistent with each other.
+     */
+    pbRoeBeta: number;
+    /**
+     * Growth after year 10 for cyclical companies (owner, 2026-12-09, 5ad
+     * option A). Earnings stay at the cycle average with no growth of their
+     * own; this only lets the business grow with the economy after the
+     * projection instead of shrinking in real terms forever. Never above
+     * the normal terminal growth.
+     */
+    cyclicalTerminalGrowth: number;
     /** Annual periods used to measure cash conversion (FCF ÷ net income) */
     cashFlowYears: number;
     /** Use free cash flow when FCF ÷ net income is in this range; otherwise earnings */
@@ -324,6 +340,8 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     riskFreeRate: 0.045,      // US 10Y fallback (live ^TNX preferred)
     riskFreeRateJp: 0.029,    // JGB 10Y fallback (live MoF yield preferred); JGB 10Y was 2.91% on 2026-10-22
     betaFloor: 0.8,
+    pbRoeBeta: 1.0,
+    cyclicalTerminalGrowth: 0.01,
     cashFlowYears: 4,
     fcfToEarnings: { min: 0.5, max: 1.5 },
     maxCashConversion: 1.0,

@@ -691,10 +691,11 @@ export function runAdvancedDCFForStock(
     // This also keeps finance-arm debt (Toyota) out of the equity value.
     netDebt: base?.basis === 'earnings' ? 0 : balanceSheet.totalDebt - balanceSheet.cash,
     beta: financials.beta ?? 1.0,
-    // Cyclicals: zero growth, also after year 10, since today's profits may
-    // be a peak and resources deplete (Graham's no-growth case)
+    // Cyclicals: no growth of their own on cycle-average earnings, since
+    // today's profits may be a peak (Graham's no-growth case); after year 10
+    // only `dcf.cyclicalTerminalGrowth` (1%), growth with the economy
     growthRate: growth?.rate ?? 0,
-    ...(opts?.cyclical ? { terminalGrowthRate: 0 } : {}),
+    ...(opts?.cyclical ? { terminalGrowthRate: DCF_PARAMS.cyclicalTerminalGrowth } : {}),
     riskFreeRate,
     currentPrice: overview.currentPrice,
   });

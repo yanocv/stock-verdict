@@ -3,7 +3,6 @@ import type { IndustryBenchmarks } from '@/lib/benchmarks/industries';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import {
   calculateWACC,
-  clampBeta,
   currentEps,
   isInsurer,
   DEFAULT_EQUITY_RISK_PREMIUM,
@@ -131,7 +130,7 @@ function pbRoeValuation(input: Parameters<typeof pbRoeFairValue>[0]): {
 
   const growth = Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate);
   const costOfEquity =
-    calculateWACC(riskFreeRate, clampBeta(financials.beta ?? 1), DEFAULT_EQUITY_RISK_PREMIUM) + costOfEquityShift;
+    calculateWACC(riskFreeRate, DCF_PARAMS.pbRoeBeta, DEFAULT_EQUITY_RISK_PREMIUM) + costOfEquityShift;
   if (roe <= growth || costOfEquity <= growth) {return { value: null, reason: 'roe-too-low' };}
 
   return { value: (equity / sharesOutstanding) * ((roe - growth) / (costOfEquity - growth)), reason: null };

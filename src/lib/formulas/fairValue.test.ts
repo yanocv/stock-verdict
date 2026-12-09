@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { estimateFairValue, pbRoeFairValue, isFinancialCompany, hasNonOperatingEarnings } from './fairValue';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 
-const { betaFloor, equityRiskPremium, sanityCap } = DEFAULT_ENGINE_PARAMS.dcf;
+const { pbRoeBeta, equityRiskPremium, sanityCap } = DEFAULT_ENGINE_PARAMS.dcf;
 const benchmarks = { pe: { cheap: 10, fair: 15, expensive: 25 } };
 const dcf = (
   baseCase: number | null,
@@ -82,9 +82,20 @@ describe('estimateFairValue', () => {
       benchmarks,
     });
     expect(fv.method).toBe('pb-roe');
-    // BVPS 200; cost of equity 3% + 0.8 × 5.5% = 7.4%; P/B = (10% − 3%) ÷ (7.4% − 3%)
-    const coe = 0.03 + betaFloor * equityRiskPremium;
+    // BVPS 200; cost of equity 3% + 1.0 (sector beta, not the measured 0.35) × 5.5% = 8.5%; P/B = (10% − 3%) ÷ (8.5% − 3%)
+    const coe = 0.03 + pbRoeBeta * equityRiskPremium;
     expect(fv.modelValue).toBeCloseTo(200 * (0.10 - 0.03) / (coe - 0.03), 6);
+  });
+
+  // Owner, 2026-12-09 (5ad option C): one cost of equity for all P/B–ROE companies
+  it('values every bank at the same sector beta, whatever its measured beta', () => {
+    const history = { incomeAnnual: [], balanceAnnual: [{ period: '2026', endDate: '', shareholderEquity: 20_000 }] };
+    const bank = (beta: number) => estimateFairValue({
+      overview: { sector: 'Financial Services', sharesOutstanding: 100 },
+      financials: { operatingMargin: 10, netProfitMargin: 8, roe: 10, beta, eps: 20 },
+      history, dcf: dcf(null, null), benchmarks,
+    }).modelValue;
+    expect(bank(0.35)).toBeCloseTo(bank(1.6)!, 6);
   });
 });
 
