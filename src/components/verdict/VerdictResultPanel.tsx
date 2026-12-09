@@ -21,6 +21,7 @@ import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
 import type { DataWarning, ExitLevels } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
+import type { NoValueReason } from '@/lib/formulas/fairValue';
 import {
   TrendingUp,
   TrendingDown,
@@ -77,6 +78,16 @@ function formatNum(value: number | null, decimals: number = 2): string {
  * user's own terms, never "sell now" (FIEA); a level the price is already
  * above is marked as reached.
  */
+/** Card text for each reason there is no fair value (CALCULATIONS §5.9) */
+const NO_VALUE_TEXT: Record<NoValueReason, string> = {
+  'currency-mismatch': 'noValueCurrency',
+  'non-operating-earnings': 'noValueNonOperating',
+  'no-profit-or-cash': 'noValueNoProfit',
+  'debt-exceeds-value': 'noValueDebt',
+  'roe-too-low': 'noValueRoe',
+  'missing-data': 'noValueMissing',
+};
+
 function ExitPlan({ levels, price, currency, t }: {
   levels: ExitLevels;
   price: number;
@@ -213,6 +224,13 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
                 </div>
               )}
             </div>
+
+            {verdict.fairValue === null && fairValueEstimate.noValueReason && (
+              <div className="max-w-xs text-right text-sm">
+                <div className="font-medium">{t('noFairValueTitle')}</div>
+                <div className="text-xs text-muted-foreground">{t(NO_VALUE_TEXT[fairValueEstimate.noValueReason])}</div>
+              </div>
+            )}
 
             {verdict.fairValue !== null && (
               <div className="text-right text-sm">

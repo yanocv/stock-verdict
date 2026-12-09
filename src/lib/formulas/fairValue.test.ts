@@ -24,7 +24,7 @@ describe('estimateFairValue', () => {
   it('passes the DCF value through when it agrees with earnings', () => {
     // EPS 10 × fair P/E 15 = 150; DCF 200 is under the 1.5× cap (225)
     const fv = estimateFairValue({ overview: industrial, financials: { operatingMargin: 10, netProfitMargin: 8, roe: 12, beta: 1, eps: 10 }, history: null, dcf: dcf(200), benchmarks });
-    expect(fv).toEqual({ value: 200, method: 'dcf-fcf', modelValue: 200, multiplesValue: 150, adjustment: null, bear: null, bull: null, unavailableReason: null });
+    expect(fv).toEqual({ value: 200, method: 'dcf-fcf', modelValue: 200, multiplesValue: 150, adjustment: null, bear: null, bull: null, unavailableReason: null, noValueReason: null });
   });
 
   it('caps a DCF value far above what earnings support', () => {
@@ -117,6 +117,45 @@ describe('isFinancialCompany', () => {
   it('matches the Financial Services sector only', () => {
     expect(isFinancialCompany({ sector: 'Financial Services' })).toBe(true);
     expect(isFinancialCompany({ sector: 'Industrials' })).toBe(false);
+  });
+});
+
+describe('why there is no fair value (noValueReason)', () => {
+  const fin = { operatingMargin: 10, netProfitMargin: 8, roe: 12, beta: 1, eps: 10 };
+  const bank = { sector: 'Financial Services', industry: 'Banks - Regional', sharesOutstanding: 100 };
+  const equity = (e: number) => ({ incomeAnnual: [], balanceAnnual: [{ period: '2026', endDate: '', shareholderEquity: e }] });
+
+  it('no cash-flow base: no profit and no positive free cash flow', () => {
+    const fv = estimateFairValue({ overview: industrial, financials: { ...fin, eps: -3, roe: -5, netProfitMargin: -4, operatingMargin: -2 }, history: null, dcf: dcf(null, null), benchmarks });
+    expect(fv.noValueReason).toBe('no-profit-or-cash');
+  });
+
+  it('a base but no value: net debt larger than the cash flows', () => {
+    const fv = estimateFairValue({ overview: industrial, financials: fin, history: null, dcf: dcf(null, 'fcf'), benchmarks });
+    expect(fv.noValueReason).toBe('debt-exceeds-value');
+  });
+
+  it('currency mismatch and non-operating profit keep their reason', () => {
+    const adr = estimateFairValue({ overview: industrial, financials: fin, history: null, dcf: { ...dcf(null, null), currencyMismatch: { price: 'USD', statements: 'TWD' } as never }, benchmarks });
+    expect(adr.noValueReason).toBe('currency-mismatch');
+    const softbank = estimateFairValue({ overview: industrial, financials: { ...fin, operatingMargin: -11 }, history: null, dcf: dcf(500, 'earnings'), benchmarks });
+    expect(softbank.noValueReason).toBe('non-operating-earnings');
+  });
+
+  it('bank with ROE at or below long-run growth', () => {
+    const fv = estimateFairValue({ overview: bank, financials: { ...fin, roe: 0.5 }, history: equity(20_000), dcf: dcf(null, null), benchmarks });
+    expect(fv.value).toBeNull();
+    expect(fv.noValueReason).toBe('roe-too-low');
+  });
+
+  it('bank without book value: missing data', () => {
+    const fv = estimateFairValue({ overview: bank, financials: fin, history: null, dcf: dcf(null, null), benchmarks });
+    expect(fv.noValueReason).toBe('missing-data');
+  });
+
+  it('is null when there is a value', () => {
+    const fv = estimateFairValue({ overview: industrial, financials: fin, history: null, dcf: dcf(120), benchmarks });
+    expect(fv.noValueReason).toBeNull();
   });
 });
 

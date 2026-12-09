@@ -41,7 +41,30 @@ export interface FairValueEstimate {
   bull: number | null;
   /** Why no value is given on purpose (null when there is one, or the method just had no data) */
   unavailableReason: 'currency-mismatch' | 'non-operating-earnings' | null;
+  /**
+   * Why `value` is null, for the card (CALCULATIONS §5.9); null when there is
+   * a value. Covers `unavailableReason` and the cases where the method had
+   * nothing to value.
+   */
+  noValueReason: NoValueReason | null;
 }
+
+/**
+ * Why no fair value is shown:
+ * - 'currency-mismatch': statements and price in different currencies (ADRs)
+ * - 'non-operating-earnings': profit comes from outside operations (SoftBank)
+ * - 'no-profit-or-cash': no positive earnings and no positive average free cash flow
+ * - 'debt-exceeds-value': net debt is larger than the value of the cash flows
+ * - 'roe-too-low': bank whose return on equity doesn't exceed long-run growth
+ * - 'missing-data': shares, equity or ROE missing
+ */
+export type NoValueReason =
+  | 'currency-mismatch'
+  | 'non-operating-earnings'
+  | 'no-profit-or-cash'
+  | 'debt-exceeds-value'
+  | 'roe-too-low'
+  | 'missing-data';
 
 /**
  * True when a company reports a profit but its operations lose money, so the
@@ -76,12 +99,20 @@ export function pbRoeFairValue(input: {
   /** Added to the cost of equity (bear +0.01, bull −0.01) */
   costOfEquityShift?: number;
 }): number | null {
+  return pbRoeValuation(input).value;
+}
+
+/** pbRoeFairValue with the reason when there is no value. */
+function pbRoeValuation(input: Parameters<typeof pbRoeFairValue>[0]): {
+  value: number | null;
+  reason: 'roe-too-low' | 'missing-data' | null;
+} {
   const { financials, history, sharesOutstanding, riskFreeRate, costOfEquityShift = 0 } = input;
   const equities = (history?.balanceAnnual ?? [])
     .map((p) => p.shareholderEquity)
     .filter((v): v is number => typeof v === 'number' && v > 0);
   const equity = equities[equities.length - 1];
-  if (equity === undefined || sharesOutstanding <= 0) {return null;}
+  if (equity === undefined || sharesOutstanding <= 0) {return { value: null, reason: 'missing-data' };}
 
   // ROE: the lower of the latest (Yahoo, last 12 months) and the average of
   // recent annual statements, so a one-off gain can't inflate the value
@@ -96,14 +127,14 @@ export function pbRoeFairValue(input: {
   const averageRoe = incomes.length > 0 ? avg(incomes) / avg(equities.slice(-years)) : null;
   const roe =
     latestRoe !== null && averageRoe !== null ? Math.min(latestRoe, averageRoe) : latestRoe ?? averageRoe;
-  if (roe === null) {return null;}
+  if (roe === null) {return { value: null, reason: 'missing-data' };}
 
   const growth = Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate);
   const costOfEquity =
     calculateWACC(riskFreeRate, clampBeta(financials.beta ?? 1), DEFAULT_EQUITY_RISK_PREMIUM) + costOfEquityShift;
-  if (roe <= growth || costOfEquity <= growth) {return null;}
+  if (roe <= growth || costOfEquity <= growth) {return { value: null, reason: 'roe-too-low' };}
 
-  return (equity / sharesOutstanding) * ((roe - growth) / (costOfEquity - growth));
+  return { value: (equity / sharesOutstanding) * ((roe - growth) / (costOfEquity - growth)), reason: null };
 }
 
 /**
@@ -127,37 +158,50 @@ export function estimateFairValue(input: {
   const { overview, financials, history, dcf, benchmarks } = input;
   const none: FairValueEstimate = {
     value: null, method: null, modelValue: null, multiplesValue: null, adjustment: null,
-    bear: null, bull: null, unavailableReason: null,
+    bear: null, bull: null, unavailableReason: null, noValueReason: 'missing-data',
   };
-  if (dcf.currencyMismatch) {return { ...none, unavailableReason: 'currency-mismatch' };}
+  if (dcf.currencyMismatch) {
+    return { ...none, unavailableReason: 'currency-mismatch', noValueReason: 'currency-mismatch' };
+  }
 
   const financial = isFinancialCompany(overview);
   // Banks are valued on book value, so their earnings mix doesn't matter here
   if (!financial && hasNonOperatingEarnings(financials)) {
-    return { ...none, unavailableReason: 'non-operating-earnings' };
+    return { ...none, unavailableReason: 'non-operating-earnings', noValueReason: 'non-operating-earnings' };
   }
 
   let method: FairValueMethod | null;
   let modelValue: number | null;
   let bearModel: number | null;
   let bullModel: number | null;
+  let noValueReason: NoValueReason;
   // Banks on book value; insurers on earnings like other companies (isInsurer)
   if (financial && !isInsurer(overview)) {
     method = 'pb-roe';
     const pbRoe = (costOfEquityShift: number) =>
-      pbRoeFairValue({
+      pbRoeValuation({
         financials,
         history,
         sharesOutstanding: overview.sharesOutstanding,
         riskFreeRate: dcf.riskFreeRate ?? DEFAULT_RISK_FREE_RATE,
         costOfEquityShift,
       });
-    modelValue = pbRoe(0);
-    bearModel = pbRoe(SCENARIO_COE_SHIFT);
-    bullModel = pbRoe(-SCENARIO_COE_SHIFT);
+    const base = pbRoe(0);
+    modelValue = base.value;
+    noValueReason = base.reason ?? 'missing-data';
+    bearModel = pbRoe(SCENARIO_COE_SHIFT).value;
+    bullModel = pbRoe(-SCENARIO_COE_SHIFT).value;
   } else {
     method = dcf.cashFlowBasis === 'earnings' ? 'dcf-earnings' : dcf.cashFlowBasis === 'fcf' ? 'dcf-fcf' : null;
     modelValue = dcf.baseCase;
+    // No cash-flow base: loss-making and no positive average FCF. With a
+    // base but no value: net debt is larger than the discounted cash flows.
+    noValueReason =
+      dcf.cashFlowBasis == null
+        ? 'no-profit-or-cash'
+        : overview.sharesOutstanding > 0
+          ? 'debt-exceeds-value'
+          : 'missing-data';
     bearModel = gridValue(dcf.sensitivityTable, BEAR_CELL);
     bullModel = gridValue(dcf.sensitivityTable, BULL_CELL);
   }
@@ -169,7 +213,7 @@ export function estimateFairValue(input: {
   const eps =
     fcfPerShare !== null && fcfPerShare > (accountingEps ?? 0) ? fcfPerShare : accountingEps;
   const multiplesValue = eps !== null && eps > 0 ? eps * benchmarks.pe.fair : null;
-  if (modelValue === null) {return { ...none, method, multiplesValue };}
+  if (modelValue === null) {return { ...none, method, multiplesValue, noValueReason };}
 
   const cap = multiplesValue !== null ? multiplesValue * DCF_PARAMS.sanityCap : Infinity;
   const value = Math.min(modelValue, cap);
@@ -182,6 +226,7 @@ export function estimateFairValue(input: {
     bear: bearModel !== null ? Math.min(bearModel, cap, value) : null,
     bull: bullModel !== null ? Math.max(Math.min(bullModel, cap), value) : null,
     unavailableReason: null,
+    noValueReason: null,
   };
 }
 

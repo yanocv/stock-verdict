@@ -211,6 +211,20 @@ A range around the base value, so a single number isn't presented as certain. It
 ### 5.8 Growth the price implies (reverse DCF)
 `solveImpliedGrowth` in [`formulas/dcfAdvanced.ts`](../src/lib/formulas/dcfAdvanced.ts): the same DCF as §5.4 run backwards — the starting growth rate (searched between −30% and +60% a year by bisection) at which the value per share equals today's price, with the same cash flow, discount rate, 10-year fade and terminal value. Returned as `dcfAnalysis.impliedGrowthRate` (and `impliedGrowthBound` when the price lies outside that range). Not computed for banks (P/B–ROE) or without a cash-flow base. Used by the expectations check (§6.4) and given to the AI research as context (§9).
 
+### 5.9 When there is no fair value (`fairValueEstimate.noValueReason`, since 2026-12-09)
+`estimateFairValue` returns `value: null` with one reason, checked in this order, and the card shows "No fair value" with a one-line explanation instead of a blank:
+
+| Reason | When |
+|---|---|
+| `currency-mismatch` | Statements and price in different currencies (ADRs, §5.3) |
+| `non-operating-earnings` | Operating margin ≤ 0 while the company reports a profit (P15, SoftBank); not applied to banks |
+| `no-profit-or-cash` | Non-bank with no cash-flow base: earnings not positive and average free cash flow not positive (§5.2) |
+| `debt-exceeds-value` | Non-bank with a cash-flow base, but net debt is larger than the discounted cash flows (§5.4 gives no positive equity value) |
+| `roe-too-low` | Bank whose ROE (lower of latest and average, §5.5) is at or below long-run growth, or whose cost of equity is |
+| `missing-data` | Shares outstanding, book value or ROE missing |
+
+`unavailableReason` keeps only the first two (the deliberate ones); it still decides whether the investor lenses may use statement-based values. The reason changes nothing in the verdict: without a fair value a stock can't pass the BUY gates (§6.4) whatever the reason.
+
 ## 6. Verdict ([`scoring/verdictEngine.ts`](../src/lib/scoring/verdictEngine.ts) `generateVerdict`)
 
 ### 6.1 Sector benchmarks ([`benchmarks/industries.ts`](../src/lib/benchmarks/industries.ts))

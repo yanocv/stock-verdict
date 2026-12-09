@@ -5,7 +5,7 @@ import { applyEvents, isApplicable } from './eventAdjustment';
 
 const estimate: FairValueEstimate = {
   value: 5000, method: 'dcf-earnings', modelValue: 5000, multiplesValue: 4000, adjustment: null,
-  bear: 4000, bull: 6000, unavailableReason: null,
+  bear: 4000, bull: 6000, unavailableReason: null, noValueReason: null,
 };
 const event = (over: Partial<ResearchEvent> = {}): ResearchEvent => ({
   type: 'patent_expiry', title: 'Main drug patent expiry', expectedYear: 2028, direction: 'negative',
