@@ -379,7 +379,12 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const priceOk = scores.valuation >= g.valueBuyMin;
   // AVOID is for a weak business only (owner, 2026-11-23; §8.2): a sound
   // business at a high price is WAIT, however low the average gets
-  const passesBuyGates = qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk;
+  // The price must also be at or under the card's Buy Below (owner, 2026-12-09,
+  // step 5ac): the score steps alone let NEC be BUY 29% under fair value while
+  // its Buy Below (fair value × 0.60) was well under the price
+  const entryFactor = p.suggestedBuy.fairValueFactor - mosBonus;
+  const aboveBuyBelow = displayFairValue !== null && price > displayFairValue * entryFactor;
+  const passesBuyGates = qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk && !aboveBuyBelow;
   // A figure that looks wrong blocks a BUY until it is confirmed (step 5u)
   const blockedByData = passesBuyGates && allWarnings.length > 0;
   const recommendation: VerdictRecommendation =
@@ -389,7 +394,6 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
         ? 'BUY'
         : 'WAIT';
   const fallingKnife = recommendation === 'BUY' && scores.technical <= g.fallingTechnicalMax;
-  const entryFactor = p.suggestedBuy.fairValueFactor - mosBonus;
   const suggestedBuyPrice =
     displayFairValue !== null
       ? displayFairValue * entryFactor
@@ -406,6 +410,11 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     } else if (rewardToRisk >= min) {
       bullish.push(`Upside vs downside is ${rewardToRisk.toFixed(1)} : 1`);
     }
+  }
+  if (qualityOk && priceOk && !failsRewardToRisk && aboveBuyBelow && displayFairValue !== null) {
+    bearish.push(
+      `Price is above the Buy Below of ${Math.round(displayFairValue * entryFactor).toLocaleString('en-US')} — WAIT instead of BUY`
+    );
   }
   if (quality < g.weakQualityMax) {
     bearish.push(`Weak business: quality ${quality.toFixed(1)} of 10 (financials and health) — AVOID`);

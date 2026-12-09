@@ -271,14 +271,14 @@ Overall = weighted average *(param `weights`)*: valuation **35%**, financials **
 | Verdict | Rule |
 |---|---|
 | **AVOID** | Quality **< 3**: a weak business. A sound business at a high price is **WAIT**, however low the overall score (owner, 2026-11-23, following §8.2: valuation failures cap at WAIT) |
-| **BUY** | All of: quality **≥ 5.5**; valuation score **≥ 8**; a fair value exists (§5); reward ÷ risk **≥ 2** (below); **no data warning** (§6.4a) |
+| **BUY** | All of: quality **≥ 5.5**; valuation score **≥ 8**; a fair value exists (§5); reward ÷ risk **≥ 2** (below); **price at or under the Buy Below** (§6.5; since 2026-12-09, ENGINE_SPEC 5ac: the valuation score's discount steps alone let ANA, NEC, Nisshin Seifun and Astellas be BUY above their own Buy Below; all four became WAIT); **no data warning** (§6.4a) |
 | **WAIT** | Everything else |
 
 - **Market expectations check** *(param `expectations.gapPts` 0.06)*: gap = model's starting growth (§5.4) − growth the price implies (§5.8).
   - Gap ≥ **6 pt** (market far more pessimistic): the fair value counts as **uncertain** (extra 5% discount for BUY, §6.2) and the reasons say "The price implies X% growth a year; the model assumes Y%. The market may know something the numbers don't show (patents, guidance, regulation)". The AI research (§9) then looks for what that is.
   - Gap ≤ **−6 pt** (market far more optimistic): reason "The price already assumes X% growth a year … high expectations are priced in".
 - **Falling-price warning** (`verdict.fallingKnife`): a BUY whose technical score is **≤ 4** (price below its moving averages) stays BUY, and the screen adds: "Good price, but still falling — consider buying in steps or waiting for the trend to turn." The trend informs timing; it no longer blocks the verdict.
-- **Reasons** explain a missed BUY: "Good price, but business quality X is below 5.5 — WAIT instead of BUY", "Upside vs downside is X : 1, below 2 : 1 — WAIT instead of BUY", or "Weak business: quality X of 10 — AVOID".
+- **Reasons** explain a missed BUY: "Good price, but business quality X is below 5.5 — WAIT instead of BUY", "Upside vs downside is X : 1, below 2 : 1 — WAIT instead of BUY", "Price is above the Buy Below of X — WAIT instead of BUY", or "Weak business: quality X of 10 — AVOID".
 - `verdict.buyMin` (7) and `verdict.avoidMax` (4) no longer decide the verdict; they are only the thresholds the confidence distance is measured from (§6.6).
 
 **Reward-to-risk** *(param `verdict.minRewardToRisk` 2, `verdict.stopLossPct` 0.15)*:
@@ -302,6 +302,7 @@ The 10% display check (§2.1) still shows every smaller disagreement next to the
 ### 6.5 Suggested entry price
 - With a fair value: fair value × (0.75 − regime bonus − uncertainty bonus). Neutral regime, certain value → 70%; neutral regime, uncertain value → 65%.
 - Without: current price × 0.85.
+- A BUY needs the price at or under this Buy Below (§6.4), so the card's verdict and its Buy Below never contradict each other.
 
 The engine only runs its own simple FCF DCF when the caller gives no fair value at all. The app always gives one (possibly "none"), so that fallback is for tests and backtests.
 

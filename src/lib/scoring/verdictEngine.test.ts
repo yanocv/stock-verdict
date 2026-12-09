@@ -813,3 +813,19 @@ describe('too good to be true (step 5v)', () => {
     expect(r.dataWarnings).toEqual([]);
   });
 });
+
+describe('BUY needs the price at or under Buy Below (step 5ac)', () => {
+  const base = { financials: strongMetrics, balanceSheet, industryBenchmarks: DEFAULT_BENCHMARKS, dcfFairValuePerShare: 300 };
+
+  it('is WAIT when the score steps pass but the price is above Buy Below (NEC, 2026-12-09)', () => {
+    // 50% under fair value passes every step; a 10% market caution puts Buy Below at 300 × 0.65 = 195
+    const under = generateVerdict({ ...base, price: 150, requiredMosBonus: 0.1 });
+    expect(under.recommendation).toBe('BUY');
+    expect(under.suggestedBuyPrice).toBeCloseTo(195, 6);
+    // 200 is still 33% under fair value, but above 195
+    const above = generateVerdict({ ...base, price: 200, requiredMosBonus: 0.1, bearFairValuePerShare: 250 });
+    expect(above.scores.valuation).toBeGreaterThanOrEqual(8);
+    expect(above.recommendation).toBe('WAIT');
+    expect(above.reasons.bearish).toContain('Price is above the Buy Below of 195 — WAIT instead of BUY');
+  });
+});
