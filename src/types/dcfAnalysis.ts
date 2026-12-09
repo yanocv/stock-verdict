@@ -21,6 +21,10 @@ export interface DCFAnalysis {
   persistentFcfPerShare?: number | null;
   /** True when only upkeep investment was charged, not growth investment (growthReinvestor: owner earnings) */
   ownerEarnings?: boolean;
+  /** Free cash flow ÷ net income over the last few years (selectCashFlowBase); null when unknown */
+  cashConversion?: number | null;
+  /** True when the growth median is an input cut to the clip's maximum (growthEstimate): the fair value counts as less certain */
+  growthCapped?: boolean;
   /**
    * Cyclical company (cyclical.ts): valued on the lower of trailing EPS and
    * the average over `years` annual statements, with zero growth. Null/absent

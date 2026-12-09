@@ -53,6 +53,8 @@ export interface VerdictEngineParams {
   nonOperatingEarnings?: boolean;
   /** True when the fair value is estimated from earnings or was capped: a BUY needs an extra discount (P14) */
   uncertainValue?: boolean;
+  /** True when the DCF growth rests on inputs cut to the clip's maximum (growthEstimate): also less certain */
+  growthCapped?: boolean;
   /**
    * Banks, insurers and other financials (isFinancialCompany): Health uses
    * capital strength (`equityToAssets`) instead of current ratio and
@@ -104,6 +106,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     requiredMosBonus = 0,
     nonOperatingEarnings = false,
     uncertainValue = false,
+    growthCapped = false,
     bearFairValuePerShare = null,
     financialCompany = false,
     impliedGrowth = null,
@@ -142,7 +145,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const marketMorePessimistic = expectationGap !== null && expectationGap >= p.expectations.gapPts;
   const marketMoreOptimistic = expectationGap !== null && expectationGap <= -p.expectations.gapPts;
   const valueUncertain =
-    uncertainValue || marketMorePessimistic || missingData.length >= p.marginOfSafety.uncertainMissingInputs;
+    uncertainValue || growthCapped || marketMorePessimistic || missingData.length >= p.marginOfSafety.uncertainMissingInputs;
   const mosBonus = requiredMosBonus + (valueUncertain ? p.marginOfSafety.uncertaintyBonus : 0);
 
   // Missing fields (null) leave a score unchanged instead of counting as zero:
@@ -462,6 +465,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   if (valueUncertain && displayFairValue !== null) {
     const why = [
       uncertainValue ? 'estimated from earnings or capped' : null,
+      growthCapped ? 'growth rests on figures too large to take at face value' : null,
       marketMorePessimistic ? 'the market is far more pessimistic than the model' : null,
       missingData.length >= p.marginOfSafety.uncertainMissingInputs ? 'key data missing' : null,
     ].filter(Boolean).join('; ');

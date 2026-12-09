@@ -18,6 +18,7 @@ import {
   projectCashFlows,
   cagr,
   estimateGrowthRate,
+  growthEstimate,
   DEFAULT_GROWTH_RATE,
   calculateWACC,
   dcfWithWACC,
@@ -404,7 +405,7 @@ describe('selectCashFlowBase', () => {
 
   it('values current earnings at the usual cash conversion', () => {
     // Conversion (100 + 200) ÷ (140 + 160) = 1.0 → 1,000; the odd TTM FCF 9,999 is ignored
-    expect(selectCashFlowBase(fin, history([100, 200], [140, 160]), 100, 0.03)).toEqual({ basis: 'fcf', amount: 1000 });
+    expect(selectCashFlowBase(fin, history([100, 200], [140, 160]), 100, 0.03)).toEqual({ basis: 'fcf', amount: 1000, conversion: 1 });
   });
 
   it('does not undervalue a company whose profits just grew', () => {
@@ -449,6 +450,13 @@ describe('selectCashFlowBase', () => {
     expect(base!.amount).toBeCloseTo(1000 * (103 / 313), 6);
   });
 
+  it('credits at least 25% of earnings when the conversion is near zero (Dai Nippon Printing, 2026-12-09)', () => {
+    // FCF −24, −2, +60, −33 vs net income 86, 111, 111, 104 (¥bn): conversion 0.002, swings that cancel out
+    const base = selectCashFlowBase({ ...fin, roe: 7.6 }, history([-24, -2, 60, -33], [86, 111, 111, 104]), 100, 0.03);
+    expect(base!.basis).toBe('earnings');
+    expect(base!.amount).toBeCloseTo(1000 * DEFAULT_ENGINE_PARAMS.dcf.minConversionCredit, 6);
+  });
+
   it('keeps at least the minimum payout for low-ROE companies', () => {
     const base = selectCashFlowBase({ ...fin, roe: 4 }, history([-10], [100]), 100, 0.03);
     expect(base!.amount).toBeCloseTo(1000 * DEFAULT_ENGINE_PARAMS.dcf.minPayout, 6);
@@ -462,7 +470,7 @@ describe('selectCashFlowBase', () => {
 
   it('falls back to latest FCF ÷ earnings without history', () => {
     // FCF 900 ÷ earnings 1,000 = 0.9 → in line → 900
-    expect(selectCashFlowBase({ freeCashFlow: 900, eps: 10, roe: 12 }, null, 100, 0.03)).toEqual({ basis: 'fcf', amount: 900 });
+    expect(selectCashFlowBase({ freeCashFlow: 900, eps: 10, roe: 12 }, null, 100, 0.03)).toEqual({ basis: 'fcf', amount: 900, conversion: 0.9 });
   });
 });
 
@@ -543,7 +551,7 @@ describe('cash conversion above earnings', () => {
       cashFlowAnnual: [{ period: '2025', endDate: '', freeCashFlow: 140 }],
       incomeAnnual: [{ period: '2025', endDate: '', netIncome: 100 }],
     };
-    expect(selectCashFlowBase({ freeCashFlow: null, eps: 10, roe: 12 }, h, 100, 0.03)).toEqual({ basis: 'fcf', amount: 1000 });
+    expect(selectCashFlowBase({ freeCashFlow: null, eps: 10, roe: 12 }, h, 100, 0.03)).toMatchObject({ basis: 'fcf', amount: 1000 });
   });
 });
 
@@ -558,7 +566,7 @@ describe('FCF persistently above earnings (amortisation)', () => {
     // Takeda-like: FCF ≥ net income in all 4 years; average 471 (latest 627)
     const h = history([343, 236, 678, 627], [317, 144, 108, -152]);
     expect(persistentFcf(h)).toBeCloseTo(471, 6);
-    expect(selectCashFlowBase(fin, h, 100, 0.03)).toEqual({ basis: 'fcf', amount: 471, persistent: true });
+    expect(selectCashFlowBase(fin, h, 100, 0.03)).toMatchObject({ basis: 'fcf', amount: 471, persistent: true });
     // Latest year below the average → the latest year
     expect(persistentFcf(history([600, 600, 300], [100, 100, 100]))).toBe(300);
   });
@@ -666,5 +674,28 @@ describe('owner earnings for growth reinvestors (5x)', () => {
     expect(chargesAllInvestment({ industry: 'Railroads' })).toBe(true); // JR Central
     expect(chargesAllInvestment({ industry: 'Utilities - Regulated Electric' })).toBe(true);
     expect(chargesAllInvestment({ industry: 'Restaurants' })).toBe(false);
+  });
+});
+
+describe('growthEstimate: median on capped inputs (NEC, 2026-12-09)', () => {
+  const period = (fields: Record<string, number | null>) => ({ period: '', endDate: '', ...fields });
+  // NEC's figures (¥bn): FCF from a weak start year, revenue +2.6% a year
+  const nec = {
+    cashFlowAnnual: [74.4, 171.5, 193.8, 346.9].map((v) => period({ freeCashFlow: v })),
+    incomeAnnual: [3313, 3477, 3423, 3583].map((v) => period({ revenue: v })),
+  };
+
+  it('flags the median when it is an input cut to the maximum', () => {
+    const { max } = DEFAULT_ENGINE_PARAMS.dcf.growthInputClip;
+    const g = growthEstimate({ epsGrowth: 25.3 }, nec); // FCF +67% and EPS +25.3% both cut to 25%
+    expect(g.cappedMedian).toBe(true);
+    expect(g.rate).toBeCloseTo(0.03 + DEFAULT_ENGINE_PARAMS.dcf.growthShrink * (max - 0.03), 10);
+  });
+
+  it('does not flag a capped input the median ignores', () => {
+    // with steady analysts' estimates the median moves off the capped figures
+    const g = growthEstimate({ epsGrowth: 25.3, eps: 236, forwardEps: 240.8, nextYearEps: 273.6, forwardEpsAnalysts: 5 }, nec);
+    expect(g.cappedMedian).toBe(false);
+    expect(estimateGrowthRate({ epsGrowth: 25.3 }, nec)).toBe(growthEstimate({ epsGrowth: 25.3 }, nec).rate);
   });
 });

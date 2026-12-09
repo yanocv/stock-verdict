@@ -760,6 +760,13 @@ describe('market expectations gap (reverse DCF)', () => {
     expect(disagree.impliedGrowth).toBe(-0.04);
   });
 
+  it('treats the value as uncertain when the growth rests on capped inputs (NEC, 2026-12-09)', () => {
+    const plain = generateVerdict({ ...base });
+    const capped = generateVerdict({ ...base, growthCapped: true });
+    expect(capped.suggestedBuyPrice).toBeLessThan(plain.suggestedBuyPrice!); // extra 5% discount
+    expect(capped.reasons.bearish.some((r) => r.includes('(growth rests on figures too large to take at face value)'))).toBe(true);
+  });
+
   it('warns when the price already assumes far more growth than the model', () => {
     const r = generateVerdict({ ...base, impliedGrowth: 0.2, modelGrowth: 0.05 });
     expect(r.reasons.bearish.some((x) => x.includes('priced in'))).toBe(true);

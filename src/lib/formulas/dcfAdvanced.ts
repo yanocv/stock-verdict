@@ -114,6 +114,21 @@ export function estimateGrowthRate(
     Partial<Pick<FinancialMetrics, 'eps' | 'forwardEps' | 'forwardEpsAnalysts' | 'nextYearEps'>>,
   history?: Pick<FinancialHistory, 'cashFlowAnnual' | 'incomeAnnual'> | null
 ): number {
+  return growthEstimate(financials, history).rate;
+}
+
+/**
+ * estimateGrowthRate with one more fact: `cappedMedian` is true when the
+ * median itself is an input cut down to the clip's maximum. The growth then
+ * rests on figures too large to take at face value (NEC, 2026-12: FCF +67% a
+ * year from a weak start year and one quarter's +25% EPS jump outvoted
+ * revenue +2.6%), so the fair value counts as less certain (verdict P14).
+ */
+export function growthEstimate(
+  financials: Pick<FinancialMetrics, 'epsGrowth'> &
+    Partial<Pick<FinancialMetrics, 'eps' | 'forwardEps' | 'forwardEpsAnalysts' | 'nextYearEps'>>,
+  history?: Pick<FinancialHistory, 'cashFlowAnnual' | 'incomeAnnual'> | null
+): { rate: number; cappedMedian: boolean } {
   const estimates: number[] = [];
 
   // A one-off gain in the analysts' estimate isn't growth; Yahoo's quarterly
@@ -150,13 +165,16 @@ export function estimateGrowthRate(
     estimates.push(financials.epsGrowth / 100);
   }
 
-  if (estimates.length === 0) {return DEFAULT_GROWTH_RATE;}
+  if (estimates.length === 0) {return { rate: DEFAULT_GROWTH_RATE, cappedMedian: false };}
 
   const { min, max } = DCF_PARAMS.growthInputClip;
   const sorted = estimates.map((g) => Math.min(max, Math.max(min, g))).sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   const median = sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
-  return DEFAULT_TERMINAL_GROWTH_RATE + DCF_PARAMS.growthShrink * (median - DEFAULT_TERMINAL_GROWTH_RATE);
+  return {
+    rate: DEFAULT_TERMINAL_GROWTH_RATE + DCF_PARAMS.growthShrink * (median - DEFAULT_TERMINAL_GROWTH_RATE),
+    cappedMedian: median >= max,
+  };
 }
 
 export interface AdvancedDCFParams {
@@ -222,6 +240,8 @@ export interface CashFlowBase {
   persistent?: boolean;
   /** True when growth investment was not charged (growthReinvestor): owner earnings */
   ownerEarnings?: boolean;
+  /** Free cash flow ÷ net income over the last `dcf.cashFlowYears` years (null when unknown) */
+  conversion?: number | null;
 }
 
 /**
@@ -377,7 +397,7 @@ export function selectCashFlowBase(
     if (!forceEarnings && conversion !== null && conversion >= min && conversion <= max) {
       // FCF above earnings (working-capital swings, capex below depreciation)
       // doesn't last, so it is never credited above earnings
-      return { basis: 'fcf', amount: earnings * Math.min(conversion, DCF_PARAMS.maxCashConversion) };
+      return { basis: 'fcf', amount: earnings * Math.min(conversion, DCF_PARAMS.maxCashConversion), conversion };
     }
     // Free cash flow above earnings in every recent year (at least
     // `dcf.persistentFcfYears`) is not a one-off swing but non-cash charges,
@@ -386,7 +406,7 @@ export function selectCashFlowBase(
     // above the latest year.
     if (!forceEarnings && history && conversion !== null && conversion > max) {
       const persistent = persistentFcf(history);
-      if (persistent !== null) {return { basis: 'fcf', amount: persistent, persistent: true };}
+      if (persistent !== null) {return { basis: 'fcf', amount: persistent, persistent: true, conversion };}
     }
     const roe = financials.roe !== null && financials.roe > 0 ? financials.roe / 100 : null;
     const reinvestPayout = roe !== null ? Math.min(1, Math.max(DCF_PARAMS.minPayout, 1 - longRunGrowth / roe)) : DCF_PARAMS.minPayout;
@@ -397,8 +417,15 @@ export function selectCashFlowBase(
     // the reinvestment the assumed growth needs is charged (owner earnings).
     const belowBand = !forceEarnings && conversion !== null && conversion > 0 && conversion < min;
     const ownerEarnings = belowBand && !chargeAllInvestment && growthReinvestor(history) !== null;
-    const payout = belowBand && !ownerEarnings ? Math.min(reinvestPayout, conversion) : reinvestPayout;
-    return { basis: 'earnings', amount: earnings * payout, ...(ownerEarnings ? { ownerEarnings: true } : {}) };
+    // Never below `dcf.minConversionCredit`: a conversion near zero is usually
+    // swings that cancel out, not a real rate (Dai Nippon Printing, 2026-12:
+    // FCF −24, −2, +60, −33 ¥bn summed to 0.2% of profit, a fair value of ¥10;
+    // a negative conversion already gets the full payout)
+    const payout =
+      belowBand && !ownerEarnings
+        ? Math.min(reinvestPayout, Math.max(conversion, DCF_PARAMS.minConversionCredit))
+        : reinvestPayout;
+    return { basis: 'earnings', amount: earnings * payout, conversion, ...(ownerEarnings ? { ownerEarnings: true } : {}) };
   }
   const fcf =
     averageLast(history?.cashFlowAnnual.map((p) => p.freeCashFlow) ?? [], DCF_PARAMS.cashFlowYears) ??
@@ -643,6 +670,7 @@ export function runAdvancedDCFForStock(
         Math.min(DEFAULT_TERMINAL_GROWTH_RATE, riskFreeRate), isInsurer(overview) || isHousebuilder(overview),
         Boolean(opts?.cyclical) || chargesAllInvestment(overview)
       );
+  const growth = opts?.cyclical ? null : growthEstimate(financials, history);
   const analysis = runAdvancedDCF({
     freeCashFlow: base?.amount ?? 0,
     sharesOutstanding: overview.sharesOutstanding,
@@ -652,7 +680,7 @@ export function runAdvancedDCFForStock(
     beta: financials.beta ?? 1.0,
     // Cyclicals: zero growth, also after year 10, since today's profits may
     // be a peak and resources deplete (Graham's no-growth case)
-    growthRate: opts?.cyclical ? 0 : estimateGrowthRate(financials, history),
+    growthRate: growth?.rate ?? 0,
     ...(opts?.cyclical ? { terminalGrowthRate: 0 } : {}),
     riskFreeRate,
     currentPrice: overview.currentPrice,
@@ -675,6 +703,8 @@ export function runAdvancedDCFForStock(
   Object.assign(analysis, {
     cyclical: opts?.cyclical ?? null,
     ownerEarnings: Boolean(base?.ownerEarnings),
+    cashConversion: base?.conversion ?? null,
+    growthCapped: growth?.cappedMedian ?? false,
     impliedGrowthRate: implied?.growth ?? null,
     impliedGrowthBound: implied?.bound ?? null,
   });

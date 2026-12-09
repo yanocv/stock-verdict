@@ -235,6 +235,7 @@ export async function analyzeStock(
     equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
     uncertainValue:
       fairValueEstimate.method === 'dcf-earnings' || fairValueEstimate.adjustment === 'capped' || eventAdjustment.severe,
+    growthCapped: Boolean(dcfAnalysis.growthCapped),
     impliedGrowth,
     modelGrowth,
     extraReasons: eventReasons(eventAdjustment, events),

@@ -157,6 +157,11 @@ export interface EngineParams {
     /** Lowest share of earnings counted as distributable in the earnings method */
     minPayout: number;
     /**
+     * Least share of earnings credited when cash conversion is positive but
+     * below `fcfToEarnings.min` (a near-zero conversion is mostly noise)
+     */
+    minConversionCredit: number;
+    /**
      * Owner earnings for growth reinvestors (owner, 2026-12-03, after
      * McDonald's Japan): when cash conversion is below the band only because
      * the company invests well beyond upkeep — capital expenditure at least
@@ -318,6 +323,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     forecastMinAnalysts: 3,
     oneOffForecast: { ratio: 2, confirm: 0.8 },
     minPayout: 0.5,
+    minConversionCredit: 0.25,
     ownerEarnings: { minCapexToDepreciation: 1.5, minRevenueCagr: 0.03, minYears: 3 },
     sanityCap: 1.5,
     equityRiskPremium: 0.055, // Damodaran global estimate

@@ -1,6 +1,7 @@
 import type { StockAnalysis, StockInputs } from '@/lib/analysis/analyzeStock';
 import type { FinancialHistory, FinancialPeriod, VerdictRecommendation } from '@/types';
 import { yearEndShares, type HandCheckedCompany } from '@/lib/formulas/handChecked.fixtures';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 
 /**
  * Verdict snapshot (ENGINE_SPEC §10.3 step 5t, CALCULATIONS §10). One row
@@ -30,6 +31,9 @@ export interface SnapshotRow {
   dividendStatus?: string | null;
   /** Growth investment not charged (owner earnings, CALCULATIONS §5.2) */
   ownerEarnings?: boolean;
+  /** FCF ÷ net income over the last years, and the analysts behind the estimate (since 2026-12-09) */
+  cashConversion?: number | null;
+  analysts?: number | null;
   growthRate: number | null;
   wacc: number | null;
   eps: number | null;
@@ -78,6 +82,8 @@ export function toSnapshotRow(ticker: string, a: StockAnalysis): SnapshotRow {
     method: a.fairValueEstimate?.method ?? null,
     cashFlowBasis: a.dcfAnalysis?.cashFlowBasis ?? null,
     ownerEarnings: Boolean(a.dcfAnalysis?.ownerEarnings),
+    cashConversion: num(a.dcfAnalysis?.cashConversion),
+    analysts: num(a.financials.forwardEpsAnalysts),
     dividendPerShare: num(a.financials.dividendPerShare),
     dividendStatus: a.financials.dividendStatus ?? null,
     growthRate: num(a.dcfAnalysis?.growthRate),
@@ -109,7 +115,7 @@ export function errorRow(ticker: string, name: string, error: unknown): Snapshot
 
 /** Inputs listed when a stock changed, so the reason is visible. */
 const DRIVERS = [
-  'method', 'cashFlowBasis', 'ownerEarnings', 'growthRate', 'wacc', 'eps', 'epsBasis', 'cyclical', 'roe', 'pbRatio', 'score', 'quality', 'rewardToRisk',
+  'method', 'cashFlowBasis', 'ownerEarnings', 'cashConversion', 'analysts', 'growthRate', 'wacc', 'eps', 'epsBasis', 'cyclical', 'roe', 'pbRatio', 'score', 'quality', 'rewardToRisk',
 ] as const satisfies readonly (keyof SnapshotRow)[];
 
 export interface DriverChange {
@@ -327,7 +333,8 @@ export function fieldPresence(inputs: Pick<StockInputs, 'stockData' | 'financial
     equity: anyRow(h?.balanceAnnual, 'shareholderEquity'),
     shares: anyRow(h?.balanceAnnual, 'sharesOutstanding'),
     eps: num(f.eps) !== null,
-    analystEstimate: num(f.forwardEps) !== null,
+    // Counted only when backed by enough analysts for the model to use it (NEC fell to 1 on Yahoo, 2026-12)
+    analystEstimate: num(f.forwardEps) !== null && (f.forwardEpsAnalysts ?? 0) >= DEFAULT_ENGINE_PARAMS.dcf.forecastMinAnalysts,
     priceHistory: (inputs.priceHistory?.length ?? 0) > 0,
   };
 }

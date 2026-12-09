@@ -23,6 +23,13 @@ describe('isCyclical', () => {
     expect(isCyclical({ industry: 'Auto Manufacturers' })).toBe(false);
     expect(isCyclical({ industry: '' })).toBe(false);
   });
+
+  it('also by ticker where Yahoo files a cyclical under another industry', () => {
+    // Mitsui Kinzoku: non-ferrous metals, Yahoo says "Conglomerates"
+    expect(isCyclical({ industry: 'Conglomerates', ticker: '5706.T' })).toBe(true);
+    // the trading houses stay out
+    expect(isCyclical({ industry: 'Conglomerates', ticker: '8058.T' })).toBe(false);
+  });
 });
 
 describe('normalizedEarnings', () => {

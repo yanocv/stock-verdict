@@ -54,8 +54,20 @@ export const CYCLICAL_INDUSTRIES: ReadonlySet<string> = new Set([
   'Airlines',
 ]);
 
-export function isCyclical(overview: { industry?: string | null }): boolean {
-  return CYCLICAL_INDUSTRIES.has(overview.industry ?? '');
+/**
+ * Cyclical companies Yahoo files under an industry that isn't on the list
+ * (owner, 2026-12-09). Only where the business plainly is one of the
+ * industries above; add the reason.
+ */
+export const CYCLICAL_TICKERS: ReadonlyMap<string, string> = new Map([
+  // Non-ferrous metals: zinc and copper smelting, copper foil (TSE 非鉄金属).
+  // Yahoo: "Conglomerates". Net profit ¥8.5bn → ¥91bn in three years, the
+  // price ×10 and back in 2025–2026
+  ['5706.T', 'Mitsui Kinzoku: non-ferrous metals (Yahoo: Conglomerates)'],
+]);
+
+export function isCyclical(overview: { industry?: string | null; ticker?: string | null }): boolean {
+  return CYCLICAL_INDUSTRIES.has(overview.industry ?? '') || CYCLICAL_TICKERS.has(overview.ticker ?? '');
 }
 
 export interface NormalizedEarnings {
