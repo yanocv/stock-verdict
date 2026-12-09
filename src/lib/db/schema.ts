@@ -6,6 +6,9 @@
  * Verdicts are append-only: triggers refuse UPDATE and DELETE, so the log
  * stays an honest decision journal. company_research caches AI research per
  * stock; api_usage records every paid API call for the budget guard.
+ * positions, position_sales, user_rules and alerts hold the portfolio and
+ * the daily check (step 5b); stop and take-profit alerts fire once per
+ * position (partial unique index).
  */
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS stocks (
@@ -89,10 +92,55 @@ CREATE TABLE IF NOT EXISTS api_usage (
   ok            INTEGER NOT NULL
 );
 
+-- Portfolio, rules and alerts (step 5b, CALCULATIONS §11)
+CREATE TABLE IF NOT EXISTS positions (
+  id           INTEGER PRIMARY KEY,
+  ticker       TEXT NOT NULL,
+  account      TEXT NOT NULL CHECK (account IN ('nisa', 'taxable')),
+  buy_price    REAL NOT NULL CHECK (buy_price > 0),
+  shares       INTEGER NOT NULL CHECK (shares > 0),
+  bought_on    TEXT NOT NULL,
+  peak_price   REAL NOT NULL,
+  last_verdict TEXT CHECK (last_verdict IN ('BUY', 'WAIT', 'AVOID')),
+  status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  closed_on    TEXT,
+  notes        TEXT
+);
+
+CREATE TABLE IF NOT EXISTS position_sales (
+  id          INTEGER PRIMARY KEY,
+  position_id INTEGER NOT NULL REFERENCES positions (id),
+  sold_on     TEXT NOT NULL,
+  shares      INTEGER NOT NULL CHECK (shares > 0),
+  price       REAL NOT NULL CHECK (price > 0)
+);
+
+CREATE TABLE IF NOT EXISTS user_rules (
+  id                INTEGER PRIMARY KEY CHECK (id = 1),
+  stop_loss_pct     REAL NOT NULL,
+  trailing_stop_pct REAL NOT NULL,
+  take_profit_json  TEXT NOT NULL,
+  updated_at        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS alerts (
+  id           INTEGER PRIMARY KEY,
+  position_id  INTEGER NOT NULL REFERENCES positions (id),
+  verdict_id   INTEGER REFERENCES verdicts (id),
+  type         TEXT NOT NULL CHECK (type IN ('stop-loss', 'take-profit-1', 'take-profit-2', 'trailing-stop', 'verdict-change')),
+  details_json TEXT NOT NULL,
+  triggered_at TEXT NOT NULL,
+  read_at      TEXT
+);
+
 CREATE INDEX IF NOT EXISTS verdicts_by_ticker ON verdicts (ticker, created_at);
 CREATE INDEX IF NOT EXISTS verdicts_by_date ON verdicts (created_at, recommendation);
 CREATE INDEX IF NOT EXISTS research_by_ticker ON company_research (ticker, researched_at);
 CREATE INDEX IF NOT EXISTS api_usage_by_time ON api_usage (at);
+CREATE INDEX IF NOT EXISTS positions_by_status ON positions (status, ticker);
+CREATE INDEX IF NOT EXISTS sales_by_position ON position_sales (position_id);
+CREATE INDEX IF NOT EXISTS alerts_by_time ON alerts (triggered_at);
+CREATE UNIQUE INDEX IF NOT EXISTS alerts_once_per_position ON alerts (position_id, type) WHERE type <> 'verdict-change';
 
 CREATE TRIGGER IF NOT EXISTS verdicts_append_only_update BEFORE UPDATE ON verdicts
 BEGIN SELECT RAISE(ABORT, 'verdicts are append-only'); END;

@@ -425,3 +425,32 @@ Since 2026-12-04 the report ends with **official figures vs Yahoo** for the hand
 **Missing-field check** (since 2026-12-09, ENGINE_SPEC step 5aa; `fieldPresence`, `coverageAlerts`). Each row records whether Yahoo sent nine key raw inputs: revenue, net income, operating cash flow, capex, equity, shares (each present in any annual statement row), trailing EPS, the analysts' estimate (counted only when at least 3 analysts back it, the model's own rule, since 2026-12-09), and price history. The report shows the share of stocks that have each field (failed fetches left out) next to the previous run's, and puts a **"Missing data across the scan"** warning at the top when a field's share fell **15 points or more** since the previous run, or fewer than **50%** of stocks have it *(`COVERAGE_LIMITS`)*. Snapshots from before this check have no field data, so the comparison starts with the next run. Why: on 2026-12-08 Yahoo stopped sending `totalRevenue` overnight; revenue went missing for every stock and 42 fair values or verdicts moved with no rule change (§2, revenue row). First run: every field at 100% except capex (93%) and the analysts' estimate (224 of 225).
 
 **Use:** run it before and after every rule change, and report the comparison with the change. Comparing snapshots taken on different days also shows Yahoo's data changing under us.
+
+---
+
+## 11. Portfolio and the daily check ([`portfolio/dailyCheck.ts`](../src/lib/portfolio/dailyCheck.ts), since 2026-12-09, ENGINE_SPEC 5b step 1)
+
+Built: the tables, the check and the run over all open positions. **Not built yet:** a screen to enter positions, fetching the day's prices, and running the check every day (5b steps 2–3). Nothing here changes any verdict.
+
+**Positions** ([`db/portfolioStore.ts`](../src/lib/db/portfolioStore.ts)). A position records ticker (normalised: `7203` → `7203.T`), account (`nisa` or `taxable`), buy price, shares bought, date, the highest price since buying (starts at the buy price) and the verdict at the last check (or when bought). Sales are recorded separately. Shares held = shares bought − shares sold. A sale of more than the shares held is refused, and the position closes when none are left.
+
+**The user's rules** (one set for now; defaults until the user saves their own):
+
+| Rule | Default | Source |
+|---|---|---|
+| Stop-loss under the buy price | 15% | `verdict.stopLossPct` *(param)*, the same stop as the 2 : 1 gate (§6.4) |
+| Take-profit 1 | at fair value: 25% of the shares bought | `verdict.exitPlan` *(param)*, as on the card (§6.5a) |
+| Take-profit 2 | at fair value × 1.10: half of the rest (37.5% of the shares bought) | same |
+| Trailing stop | 10% under the highest price since buying, on the shares still held | `DEFAULT_USER_RULES` |
+
+**The check** (`checkPosition`), per open position, given today's price and the stock's latest logged verdict (§8; its fair value and BUY/WAIT/AVOID):
+
+1. The highest price since buying becomes max(previous highest, today's price).
+2. **Stop-loss:** price ≤ buy price × (1 − 15%).
+3. **Take-profit 1:** price ≥ fair value. **Take-profit 2:** price ≥ fair value × 1.10. Both can fire on the same day. Skipped when the latest verdict has no fair value. Share counts are whole shares (rounded down), never more than the shares held.
+4. **Trailing stop:** price ≤ highest price × (1 − 10%), only once take-profit 2 has been reached: it guards the last part, as in the exit plan (ENGINE_SPEC §10.4.2). Before that, the stop-loss is the protection.
+5. **Verdict change:** the latest verdict differs from the one at the previous check. Reported every time it changes; nothing is reported when there was no earlier verdict.
+
+The stop-loss, both take-profit steps and the trailing stop fire **at most once per position** (a database rule as well: a unique index). Verdict changes can repeat. The fair value used is the latest logged one, so the take-profit levels move with it day to day, while the stop-loss is measured from the user's own buy price, not today's price as on the card. A position with no price today is skipped and left unchanged.
+
+**Alerts** are stored with the level crossed, the price, the shares the rule covers, the verdict that was used, and the time; each can be marked read. They describe a level and the user's own rule ("your 15% stop-loss was hit", "fair value reached: your first take-profit step"), never an instruction to sell (FIEA). The wording is written with the screen (step 2).

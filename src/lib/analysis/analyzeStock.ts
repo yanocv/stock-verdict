@@ -84,11 +84,7 @@ export async function fetchIndexPrices(): Promise<IndexPrices> {
 /** Everything the stock page returns, except the AI narrative (stock page only). */
 export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
 
-/** "7203" → "7203.T"; other symbols upper-cased. */
-export function normalizeTicker(ticker: string): string {
-  const t = ticker.trim();
-  return /^\d{4}$/.test(t) ? `${t}.T` : t.toUpperCase();
-}
+export { normalizeTicker } from '@/lib/tickers';
 
 export async function fetchStockInputs(ticker: string): Promise<StockInputs> {
   const [stockData, news, financialHistory, priceHistory] = await Promise.all([
