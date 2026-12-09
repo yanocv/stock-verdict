@@ -142,6 +142,8 @@ export interface EngineParams {
     growthInputClip: { min: number; max: number };
     /** Share of (median growth − long-run growth) kept; the rest reverts to long-run growth */
     growthShrink: number;
+    /** Revenue CAGR is not a growth input when one year's revenue is more than this × the year before (or less than 1/this) */
+    revenueJump: number;
     /**
      * Analysts needed before their current-year EPS estimate is blended in:
      * current EPS = (trailing EPS + estimate) ÷ 2.
@@ -320,6 +322,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     persistentFcfYears: 3,
     growthInputClip: { min: -0.10, max: 0.25 },
     growthShrink: 0.5,
+    revenueJump: 1.5,
     forecastMinAnalysts: 3,
     oneOffForecast: { ratio: 2, confirm: 0.8 },
     minPayout: 0.5,

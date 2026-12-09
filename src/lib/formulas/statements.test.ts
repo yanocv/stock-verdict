@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { FinancialMetrics } from '@/types';
-import { completeFinancials, dividendPaidPerShare, reconcileDividend, withSustainableGrowth } from './statements';
+import { completeFinancials, dividendPaidPerShare, reconcileDividend, ttmBeatsAnnual, withSustainableGrowth } from './statements';
 
 const fin = { freeCashFlow: -34 } as FinancialMetrics;
 const period = (endDate: string, freeCashFlow: number | null) => ({ period: endDate.slice(0, 4), endDate, freeCashFlow });
@@ -180,5 +180,38 @@ describe('dividend per share cross-check', () => {
     expect(f.dividendPerShare).toBeCloseTo(124.5, 6);
     expect(f.dividendStatus).toBe('replaced');
     expect(dividendPaidPerShare(h, 10, 1)).toBe(110);
+  });
+});
+
+describe('our 12-month EPS against a contradicting annual figure (2026-12-09)', () => {
+  const qtr = (endDate: string, netIncome: number) => ({ period: endDate, endDate, netIncome });
+  const quote = { sharesOutstanding: 1000, currentPrice: 1500 };
+  // Renesas-like: a loss year in the statement, four profitable quarters since
+  const h = {
+    cashFlowAnnual: [],
+    incomeAnnual: [{ period: '2025', endDate: '2025-12-31', netIncome: -28_000 }],
+    incomeQuarterly: [qtr('2025-12-31', 17_000), qtr('2026-03-31', 68_000), qtr('2026-06-30', 149_000), qtr('2026-09-30', 98_000)],
+  };
+  const base = { eps: 331, epsGrowth: 50, peRatio: 4.5 } as unknown as FinancialMetrics;
+
+  it('keeps the 12-month figure when the analysts are closer to it', () => {
+    const f = completeFinancials({ ...base, forwardEps: 238, forwardEpsAnalysts: 9 }, h, quote);
+    expect(f.epsBasis).toBe('ttm');
+    expect(f.eps).toBeCloseTo(332, 6);
+  });
+
+  it('uses the annual figure when the analysts are closer to it, or there are too few', () => {
+    expect(completeFinancials({ ...base, forwardEps: -10, forwardEpsAnalysts: 9 }, h, quote).epsBasis).toBe('annual');
+    expect(completeFinancials({ ...base, forwardEps: 238, forwardEpsAnalysts: 2 }, h, quote).epsBasis).toBe('annual');
+  });
+
+  it('ttmBeatsAnnual: closer to the estimate wins', () => {
+    expect(ttmBeatsAnnual(332, -28, { forwardEps: 238, forwardEpsAnalysts: 9 })).toBe(true); // Renesas: from a loss year
+    expect(ttmBeatsAnnual(382.7, 143.6, { forwardEps: 231.5, forwardEpsAnalysts: 8 })).toBe(false); // Idemitsu
+    expect(ttmBeatsAnnual(150, 16.6, { forwardEps: null, forwardEpsAnalysts: 10 })).toBe(false);
+    // Sapporo: the estimate holds the same one-off gain (next year falls back)
+    expect(ttmBeatsAnnual(796, 50, { forwardEps: 783, forwardEpsAnalysts: 4, nextYearEps: 60 })).toBe(false);
+    // a recovery the analysts expect to hold still counts
+    expect(ttmBeatsAnnual(150, 16.6, { forwardEps: 186.8, forwardEpsAnalysts: 10, nextYearEps: 210 })).toBe(true);
   });
 });

@@ -77,6 +77,18 @@ export function cagr(first: number, last: number, years: number): number | null 
   return Math.pow(last / first, 1 / years) - 1;
 }
 
+/**
+ * True when revenue moved more than `dcf.revenueJump`× (either way) from one
+ * year to the next: an acquisition, a disposal or a change in what Yahoo
+ * counts as revenue, not organic growth (MS&AD, Dec 2026: ¥6.3tn → ¥13.1tn in
+ * one year, which counted as +25% growth). Its CAGR is then not used.
+ */
+export function revenueJumps(values: Array<number | null | undefined>): boolean {
+  const v = values.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0);
+  const jump = DCF_PARAMS.revenueJump;
+  return v.slice(1).some((x, i) => x / v[i]! > jump || v[i]! / x > jump);
+}
+
 function seriesCagr(values: Array<number | null | undefined>): number | null {
   const points = values
     .map((v, i) => ({ v, i }))
@@ -158,7 +170,8 @@ export function growthEstimate(
   const fcfCagr = seriesCagr(history?.cashFlowAnnual.map((p) => p.freeCashFlow) ?? []);
   if (fcfCagr !== null) {estimates.push(fcfCagr);}
 
-  const revenueCagr = seriesCagr(history?.incomeAnnual.map((p) => p.revenue) ?? []);
+  const revenues = history?.incomeAnnual.map((p) => p.revenue) ?? [];
+  const revenueCagr = revenueJumps(revenues) ? null : seriesCagr(revenues);
   if (revenueCagr !== null) {estimates.push(revenueCagr);}
 
   if (!oneOff && financials.epsGrowth !== null && financials.epsGrowth !== undefined) {

@@ -19,6 +19,7 @@ import {
   cagr,
   estimateGrowthRate,
   growthEstimate,
+  revenueJumps,
   DEFAULT_GROWTH_RATE,
   calculateWACC,
   dcfWithWACC,
@@ -697,5 +698,24 @@ describe('growthEstimate: median on capped inputs (NEC, 2026-12-09)', () => {
     const g = growthEstimate({ epsGrowth: 25.3, eps: 236, forwardEps: 240.8, nextYearEps: 273.6, forwardEpsAnalysts: 5 }, nec);
     expect(g.cappedMedian).toBe(false);
     expect(estimateGrowthRate({ epsGrowth: 25.3 }, nec)).toBe(growthEstimate({ epsGrowth: 25.3 }, nec).rate);
+  });
+});
+
+describe('revenue that jumps in one year is not a growth input (MS&AD, 2026-12-09)', () => {
+  const period = (fields: Record<string, number | null>) => ({ period: '', endDate: '', ...fields });
+  it('detects a one-year jump either way', () => {
+    expect(revenueJumps([5055, 6339, 13064, 14935])).toBe(true); // MS&AD ¥bn
+    expect(revenueJumps([3313, 3477, 3423, 3583])).toBe(false); // NEC
+    expect(revenueJumps([1000, 600])).toBe(true);
+    expect(revenueJumps([null, 1000, 1400])).toBe(false);
+  });
+  it('drops the revenue CAGR from the median', () => {
+    const history = {
+      cashFlowAnnual: [100, 105, 110, 116].map((v) => period({ freeCashFlow: v })),
+      incomeAnnual: [5055, 6339, 13064, 14935].map((v) => period({ revenue: v })),
+    };
+    // only FCF ~5% and EPS growth 4% remain
+    expect(estimateGrowthRate({ epsGrowth: 4 }, history)).toBeCloseTo(
+      0.03 + DEFAULT_ENGINE_PARAMS.dcf.growthShrink * ((cagr(100, 116, 3)! + 0.04) / 2 - 0.03), 10);
   });
 });

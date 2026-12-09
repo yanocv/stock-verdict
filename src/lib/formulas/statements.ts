@@ -1,6 +1,7 @@
 import type { FinancialHistory, FinancialMetrics } from '@/types';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import { trailingTwelveMonths } from './ownRatios';
+import { oneOffForecast } from './dcfAdvanced';
 
 /**
  * Corrects quote fields that contradict the company's own statements.
@@ -70,7 +71,17 @@ export function completeFinancials(
       trailingEps === null ||
       Math.sign(trailingEps) !== Math.sign(statementEps) ||
       (statementEps !== 0 && (trailingEps / statementEps > 2 || trailingEps / statementEps < 0.5));
-    if (contradicts) {
+    // Our own 12-month figure is newer than the annual statement, so a big gap
+    // is often a real change (Renesas back from a loss year, Yamaha Motor
+    // recovering). Since 2026-12-09 it is kept when the analysts' estimate is
+    // closer to it than to the annual figure. Otherwise (a one-off quarter:
+    // Idemitsu, Mitsubishi Materials; or no analysts to judge) the annual
+    // statement is used as before. Yahoo's agreement proves nothing: its
+    // trailing EPS usually contains the same one-off quarter.
+    const keepTtm =
+      contradicts && trailingEps !== null && result.epsBasis === 'ttm' &&
+      ttmBeatsAnnual(trailingEps, statementEps, financials);
+    if (contradicts && !keepTtm) {
       result = {
         ...result,
         eps: statementEps,
@@ -202,4 +213,25 @@ export function withSustainableGrowth(financials: FinancialMetrics, growthRate: 
     pegRatio:
       pe !== null && pe > 0 && appliesToGrowth ? pe / (growthPct + Math.max(0, financials.dividendYield ?? 0)) : null,
   };
+}
+
+/**
+ * When our 12-month EPS and the latest annual EPS contradict: true when the
+ * 12-month figure is closer to the analysts' current-year estimate (at least
+ * `dcf.forecastMinAnalysts` analysts); false without enough analysts, and
+ * when the estimate itself is a one-off measured against the annual figure
+ * (`oneOffForecast`: Sapporo, Dec 2026, ¥783 against ¥50 the year before,
+ * with the gain from selling its real-estate business in both the quarters
+ * and the estimate).
+ */
+export function ttmBeatsAnnual(
+  ttmEps: number,
+  annualEps: number,
+  estimate: Partial<Pick<FinancialMetrics, 'forwardEps' | 'forwardEpsAnalysts' | 'nextYearEps'>>
+): boolean {
+  const { forwardEps, forwardEpsAnalysts, nextYearEps } = estimate;
+  if (typeof forwardEps !== 'number' || !Number.isFinite(forwardEps)) {return false;}
+  if ((forwardEpsAnalysts ?? 0) < DEFAULT_ENGINE_PARAMS.dcf.forecastMinAnalysts) {return false;}
+  if (oneOffForecast({ eps: annualEps, forwardEps, nextYearEps })) {return false;}
+  return Math.abs(ttmEps - forwardEps) < Math.abs(annualEps - forwardEps);
 }
