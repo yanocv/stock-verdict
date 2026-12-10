@@ -270,6 +270,13 @@ export interface EngineParams {
     /** …and, for percent figures, more than this many points apart */
     checkPctFloor: number;
   };
+  /** Five-year record from the annual report (edinet/durability.ts, CALCULATIONS §2.3.2) */
+  durability: {
+    /** Fewer years with a profit figure: not judged */
+    minYears: number;
+    /** Net losses in this many years or more (of up to 5): at most WAIT */
+    maxLossYears: number;
+  };
   /** Cyclical industries (cyclical.ts): fair value on average earnings over the cycle */
   cyclical: {
     /** Annual statements needed for the average (fewer: trailing EPS, still no forecasts or growth) */
@@ -405,6 +412,10 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     betaAdjustWeight: 2 / 3,
     checkTolerance: 0.1,
     checkPctFloor: 1,
+  },
+  durability: {
+    minYears: 4,
+    maxLossYears: 2,
   },
   cyclical: {
     minYears: 3,

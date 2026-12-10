@@ -74,6 +74,12 @@ export interface VerdictEngineParams {
   bearFairValuePerShare?: number | null;
   /** Figures that look wrong (findDataWarnings): any of them turns a BUY into WAIT and lowers confidence */
   dataWarnings?: DataWarning[];
+  /**
+   * Five-year record from the annual report (Tokyo stocks with a saved filing,
+   * CALCULATIONS §2.3.2). `passes: false` (net losses in 2 or more of the
+   * years) keeps the verdict at WAIT at best. Null: not judged (neutral).
+   */
+  durability?: { passes: boolean; lossYears: number; judgedYears: number } | null;
   /** Weights and thresholds; defaults to DEFAULT_ENGINE_PARAMS (override for backtests). */
   engineParams?: EngineParams;
 }
@@ -116,6 +122,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     extraReasons,
     equityToAssets = null,
     dataWarnings = [],
+    durability = null,
     engineParams: p = DEFAULT_ENGINE_PARAMS,
   } = params;
 
@@ -386,7 +393,11 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // its Buy Below (fair value × 0.60) was well under the price
   const entryFactor = p.suggestedBuy.fairValueFactor - mosBonus;
   const aboveBuyBelow = displayFairValue !== null && price > displayFairValue * entryFactor;
-  const passesBuyGates = qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk && !aboveBuyBelow;
+  // Survival first (since 2026-12-10, ENGINE_SPEC §10.5 item 4): a company
+  // that lost money in 2 or more of the last 5 years is not a BUY, however cheap
+  const failsDurability = durability !== null && !durability.passes;
+  const passesBuyGates =
+    qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk && !aboveBuyBelow && !failsDurability;
   // A figure that looks wrong blocks a BUY until it is confirmed (step 5u)
   const blockedByData = passesBuyGates && allWarnings.length > 0;
   const recommendation: VerdictRecommendation =
@@ -434,6 +445,14 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     bearish.push(
       `Price is above the Buy Below of ${Math.round(displayFairValue * entryFactor).toLocaleString('en-US')} — WAIT instead of BUY`
     );
+  }
+  if (failsDurability) {
+    bearish.push(
+      `Lost money in ${durability.lossYears} of the last ${durability.judgedYears} years (annual reports)` +
+        (qualityOk && priceOk && quality >= g.weakQualityMax ? ' — WAIT instead of BUY' : '')
+    );
+  } else if (durability !== null && durability.lossYears === 0) {
+    bullish.push(`Profitable in each of the last ${durability.judgedYears} years (annual reports)`);
   }
   if (quality < g.weakQualityMax) {
     bearish.push(`Weak business: quality ${quality.toFixed(1)} of 10 (financials and health) — AVOID`);

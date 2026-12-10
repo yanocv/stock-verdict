@@ -1,3 +1,4 @@
+import type { Durability } from '@/lib/edinet/durability';
 import type { FilingCorrection } from '@/lib/edinet/apply';
 import type {
   StockOverview,
@@ -63,6 +64,8 @@ export interface StockVerdictResponse {
   dataChecks?: RatioCheck[];
   /** Yahoo figures replaced by the official annual report (EDINET), CALCULATIONS §2.3.1 */
   filingCorrections?: FilingCorrection[];
+  /** Five-year record from the annual report (Tokyo stocks with a saved filing), CALCULATIONS §2.3.2; null when not judged */
+  durability?: Durability | null;
   /** AI research on known company events (ENGINE_SPEC §11); status says whether it ran, was cached, or is off */
   research: {
     status: ResearchStatus;

@@ -74,3 +74,24 @@ describe('cyclicalValuationFinancials', () => {
     expect(v).toMatchObject({ eps: 121, forwardEps: null, forwardEpsAnalysts: null, nextYearEps: null, epsGrowth: null, roe: 40 });
   });
 });
+
+describe('normalizedEarnings with the annual report (CALCULATIONS §2.3.2)', () => {
+  it('the report wins for its years; Yahoo fills the rest; at most 5 years', () => {
+    const yahoo = {
+      incomeAnnual: [
+        { period: '2026', endDate: '2026-03-31T00:00:00.000Z', netIncome: 999 }, // replaced by the report's 100
+        { period: '2025', endDate: '2025-03-31T00:00:00.000Z', netIncome: 50 },
+        { period: '2020', endDate: '2020-03-31T00:00:00.000Z', netIncome: 7 }, // 6th year: dropped
+      ],
+    };
+    const official = [
+      { periodEnd: '2026-03-31', netIncome: 100 },
+      { periodEnd: '2024-03-31', netIncome: 30 },
+      { periodEnd: '2023-03-31', netIncome: null },
+      { periodEnd: '2022-03-31', netIncome: 10 },
+      { periodEnd: '2021-03-31', netIncome: 10 },
+    ];
+    // 100 (report), 50 (Yahoo), 30, 10, 10 → average 40
+    expect(normalizedEarnings(yahoo, 2, official)).toEqual({ eps: 20, years: 5 });
+  });
+});

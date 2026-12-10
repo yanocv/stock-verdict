@@ -818,6 +818,30 @@ describe('data warnings block a BUY (step 5u)', () => {
   });
 });
 
+describe('five-year record from the annual report (CALCULATIONS §2.3.2)', () => {
+  const base = { financials: strongMetrics, balanceSheet, price: 150, industryBenchmarks: DEFAULT_BENCHMARKS, dcfFairValuePerShare: 300 };
+
+  it('losses in 2 of 5 years turn a BUY into WAIT and say why', () => {
+    const r = generateVerdict({ ...base, durability: { passes: false, lossYears: 2, judgedYears: 5 } });
+    expect(generateVerdict(base).recommendation).toBe('BUY');
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.reasons.bearish).toContain('Lost money in 2 of the last 5 years (annual reports) — WAIT instead of BUY');
+  });
+
+  it('a passing record keeps the BUY; five profitable years are a reason for', () => {
+    const r = generateVerdict({ ...base, durability: { passes: true, lossYears: 0, judgedYears: 5 } });
+    expect(r.recommendation).toBe('BUY');
+    expect(r.reasons.bullish).toContain('Profitable in each of the last 5 years (annual reports)');
+    expect(generateVerdict({ ...base, durability: { passes: true, lossYears: 1, judgedYears: 5 } }).recommendation).toBe('BUY');
+  });
+
+  it('no record (US stocks, no saved filing) is neutral', () => {
+    const r = generateVerdict({ ...base, durability: null });
+    expect(r.recommendation).toBe('BUY');
+    expect(r.reasons.bearish.concat(r.reasons.bullish).some((x) => x.includes('annual reports'))).toBe(false);
+  });
+});
+
 describe('too good to be true (step 5v)', () => {
   const base = { financials: strongMetrics, balanceSheet, price: 150, industryBenchmarks: DEFAULT_BENCHMARKS };
 

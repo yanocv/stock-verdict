@@ -19,6 +19,7 @@ import { withOwnRatios } from '@/lib/formulas/ownRatios';
 import { cyclicalEarnings, cyclicalValuationFinancials, isCyclical, normalizedEarnings } from '@/lib/formulas/cyclical';
 import { getVerdictLog, getResearchStore, getEdinetStore } from '@/lib/db/instances';
 import { applyFiling, type SavedFiling } from '@/lib/edinet/apply';
+import { durabilityOf, filingYears } from '@/lib/edinet/durability';
 import { secCodeOf } from '@/lib/edinet/client';
 import { finishedBars, marketOf } from '@/lib/markets/marketClose';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
@@ -170,10 +171,10 @@ export async function analyzeStock(
   const { stockData, priceHistory, news } = inputs;
   // Official figures from the latest annual securities report replace
   // Yahoo's where the two disagree (since 2026-12-10, CALCULATIONS §2.3.1)
-  const { history: financialHistory, corrections: filingCorrections } = applyFiling(
-    inputs.financialHistory,
-    opts.filing !== undefined ? opts.filing : savedFilingFor(ticker)
-  );
+  const filing = opts.filing !== undefined ? opts.filing : savedFilingFor(ticker);
+  const { history: financialHistory, corrections: filingCorrections } = applyFiling(inputs.financialHistory, filing);
+  // Five-year record from the same report (CALCULATIONS §2.3.2)
+  const durability = durabilityOf(filing);
   const { macroData, macroScore, macroRegime } = market;
   const { incomeStatement, calendarData, analystConsensus } = stockData;
   const liveOverview = stockData.overview;
@@ -209,7 +210,7 @@ export async function analyzeStock(
   // Cyclical industries are valued on the lower of trailing EPS and average
   // earnings over the cycle, with no forecasts and zero growth (cyclical.ts)
   const cyclical = isCyclical(overview)
-    ? cyclicalEarnings(reportedFinancials.eps, normalizedEarnings(financialHistory, overview.sharesOutstanding))
+    ? cyclicalEarnings(reportedFinancials.eps, normalizedEarnings(financialHistory, overview.sharesOutstanding, filingYears(filing)))
     : null;
   const valuationFinancials = cyclical ? cyclicalValuationFinancials(reportedFinancials, cyclical) : reportedFinancials;
   const dcfAnalysis = runAdvancedDCFForStock(
@@ -281,6 +282,7 @@ export async function analyzeStock(
     impliedGrowth,
     modelGrowth,
     extraReasons: eventReasons(eventAdjustment, events),
+    durability,
   });
 
   // Investor lenses (side cards): business fit + price against each lens's own value
@@ -331,6 +333,7 @@ export async function analyzeStock(
     fairValueEstimate,
     dataChecks: own.checks,
     filingCorrections,
+    durability,
     japanFilter,
     drivers: companyDrivers({ sector: liveOverview.sector, industry: liveOverview.industry, debtToEquity: financials.debtToEquity }),
     research: {

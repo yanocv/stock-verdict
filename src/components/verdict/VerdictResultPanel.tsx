@@ -21,6 +21,7 @@ import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
 import { CompanyDriversCard } from './CompanyDriversCard';
+import { DurabilityCard } from './DurabilityCard';
 import type { DataWarning, ExitLevels } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
@@ -450,6 +451,7 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
           {/* AI Narrative */}
           {data.aiNarrative && <AINarrativeCard narrative={data.aiNarrative} />}
           {data.research && <KnownEventsCard research={data.research} />}
+          {data.durability && <DurabilityCard durability={data.durability} />}
           {data.drivers && <CompanyDriversCard drivers={data.drivers} />}
 
           {/* Reasons & Score */}

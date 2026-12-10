@@ -80,7 +80,8 @@ export async function annualFigures(
     return null;
   }
   const cached = store.figures(filing.docId);
-  if (cached) {
+  // Figures saved before the 5-year table was read (2026-12-10) are read again
+  if (cached?.history) {
     return { filing, figures: cached };
   }
   const csv = mainReportCsv(readZip(await fetchCsvZip(filing.docId, key, opts.fetchFn)));

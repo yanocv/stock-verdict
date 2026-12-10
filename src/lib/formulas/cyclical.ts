@@ -89,21 +89,34 @@ export interface CyclicalEarnings {
 
 /**
  * Earnings over the cycle: average net income of the latest
- * `cyclical.maxYears` annual statements (at least `cyclical.minYears`),
- * divided by today's shares outstanding (so buybacks and splits don't distort
- * it). Null with too few years.
+ * `cyclical.maxYears` fiscal years (at least `cyclical.minYears`), divided by
+ * today's shares outstanding (so buybacks and splits don't distort it). Null
+ * with too few years.
+ *
+ * `official`: the annual report's 5-year table (since 2026-12-10, CALCULATIONS
+ * §2.3.2). Its years win over Yahoo's for the same fiscal year (±20 days);
+ * Yahoo's rows fill the years it doesn't cover. Yahoo usually has 3–4 years,
+ * the report 5, so a cycle peak weighs less.
  */
 export function normalizedEarnings(
   history: Pick<FinancialHistory, 'incomeAnnual'> | null | undefined,
-  sharesOutstanding: number
+  sharesOutstanding: number,
+  official: readonly { periodEnd: string; netIncome: number | null }[] = []
 ): NormalizedEarnings | null {
   const { minYears, maxYears } = DEFAULT_ENGINE_PARAMS.cyclical;
   if (!(sharesOutstanding > 0)) {return null;}
-  const incomes = [...(history?.incomeAnnual ?? [])]
+  const DAY = 86_400_000;
+  const filed = official
+    .filter((y) => typeof y.netIncome === 'number' && Number.isFinite(y.netIncome))
+    .map((y) => ({ time: Date.parse(y.periodEnd), netIncome: y.netIncome as number }));
+  const yahoo = (history?.incomeAnnual ?? [])
     .filter((p) => typeof p.netIncome === 'number' && Number.isFinite(p.netIncome))
-    .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())
+    .map((p) => ({ time: new Date(p.endDate).getTime(), netIncome: p.netIncome as number }))
+    .filter((p) => !filed.some((f) => Math.abs(f.time - p.time) <= 20 * DAY));
+  const incomes = [...filed, ...yahoo]
+    .sort((a, b) => b.time - a.time)
     .slice(0, maxYears)
-    .map((p) => p.netIncome as number);
+    .map((p) => p.netIncome);
   if (incomes.length < minYears) {return null;}
   const average = incomes.reduce((s, v) => s + v, 0) / incomes.length;
   return { eps: average / sharesOutstanding, years: incomes.length };

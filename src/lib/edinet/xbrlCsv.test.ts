@@ -113,3 +113,42 @@ describe('mainReportCsv', () => {
     expect(mainReportCsv(new Map())).toBeNull();
   });
 });
+
+describe('extractFigures: the 5-year table', () => {
+  it('reads this year and the four before (Haseko, J-GAAP), newest first', () => {
+    const rows: [string, string, string, string][] = [];
+    const ni = [54839, 34450, 56038, 59326, 54490];
+    const roe = ['0.100', '0.066', '0.116', '0.136', '0.134'];
+    ni.forEach((v, back) => {
+      const label = back === 0 ? 'CurrentYear' : `Prior${back}Year`;
+      rows.push([`${C}ProfitLossAttributableToOwnersOfParent${S}`, `${label}Duration`, 'JPY', `${v}000000`]);
+      rows.push([`${C}RateOfReturnOnEquity${S}`, `${label}Duration`, 'pure', roe[back]!]);
+      rows.push([`${C}NetAssets${S}`, `${label}Instant`, 'JPY', '500000000000']);
+      rows.push([`${C}NetCashProvidedByUsedInOperatingActivities${S}`, `${label}Duration`, 'JPY', back === 3 ? '△51,909,000,000' : '10000000000']);
+    });
+    // Non-controlling interests only in the statements (this year)
+    rows.push(['jppfs_cor:NonControllingInterests', 'CurrentYearInstant', 'JPY', '1000000000']);
+    const f = extractFigures(parseXbrlCsv(makeXbrlCsv(rows)));
+    expect(f.history?.map((y) => [y.yearsBack, y.netIncome, y.roe])).toEqual([
+      [0, 54_839_000_000, 0.1], [1, 34_450_000_000, 0.066], [2, 56_038_000_000, 0.116], [3, 59_326_000_000, 0.136], [4, 54_490_000_000, 0.134],
+    ]);
+    expect(f.history?.[3]?.operatingCashFlow).toBe(-51_909_000_000);
+    expect(f.history?.[0]?.equity).toBe(499_000_000_000);
+    expect(f.history?.[4]?.equity).toBe(500_000_000_000);
+  });
+
+  it('IFRS uses the IFRS names; a parent-only filing reads the non-consolidated contexts', () => {
+    const ifrs = extractFigures(parseXbrlCsv(makeXbrlCsv([
+      [`${C}ProfitLossAttributableToOwnersOfParentIFRS${S}`, 'CurrentYearDuration', 'JPY', '100'],
+      [`${C}ProfitLossAttributableToOwnersOfParentIFRS${S}`, 'Prior4YearDuration', 'JPY', '△20'],
+      [`${C}RateOfReturnOnEquityIFRS${S}`, 'Prior4YearDuration', 'pure', '-0.02'],
+    ])));
+    expect(ifrs.history?.map((y) => [y.yearsBack, y.netIncome, y.roe])).toEqual([[0, 100, null], [4, -20, -0.02]]);
+    const parent = extractFigures(parseXbrlCsv(makeXbrlCsv([
+      [`${C}NetIncomeLoss${S}`, 'CurrentYearDuration_NonConsolidatedMember', 'JPY', '-407'],
+      [`${C}NetIncomeLoss${S}`, 'Prior1YearDuration_NonConsolidatedMember', 'JPY', '5'],
+    ])));
+    expect(parent.consolidated).toBe(false);
+    expect(parent.history?.map((y) => y.netIncome)).toEqual([-407, 5]);
+  });
+});

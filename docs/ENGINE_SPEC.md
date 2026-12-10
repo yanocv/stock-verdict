@@ -162,6 +162,8 @@ Status: `current` = in code today · `assumed` = proposed, not built · `validat
 | `sizing.riskPerTrade` | 1–2% | same | assumed | | — |
 | `sizing.lot` | 1 | 100 | assumed | TSE unit | — |
 | `portfolio.themeCap` | 30% | 30% | assumed | | — |
+| `durability.maxLossYears` | — | 2 of 5 years | assumed (Claude's pick, 2026-12-10) | annual report 5-year table | at most WAIT (CALCULATIONS §2.3.2) |
+| `durability.minYears` | — | 4 | assumed | | fewer years: not judged |
 | Japan sector gates | — | per sector | current | `TOPIX_SECTOR_THRESHOLDS` | `japanFilter.ts` |
 | Industry benchmarks | per sector | per sector | current | | `benchmarks/industries.ts` |
 
@@ -369,7 +371,7 @@ Status: all approved 2026-10-25 (§10.4). Not built yet.
 | 1 | Track record vs TOPIX: monthly screener BUY list logged and judged by the rules below; basket view in the screener (the 10–15 stocks that pass, equal weight). **Built 2026-12-10** (CALCULATIONS §12): `npm run cohort` on the first trading day, the Track record page (`/track-record`, local only) or `npm run track-record` for the results; first counted cohort due **2027-01-04**; pilot cohort 2026-12-10 (not counted). Owner chose the forward test over a rough past-data test (2026-12-10). Basket view in the screener built 2026-12-10 (equal-weight BUY list above the results). Not built: a scheduled monthly run (it is run by hand, like the snapshot) | Verdict log (built) |
 | 2 | Separate Quality / Value / Expectations scores, momentum as context (§10.3 step 7) | — |
 | 3 | Wider value measures: FCF yield, EV/EBIT, P/E vs the stock's own 5-year history and its sector; P/B < 1 as a Japan signal | — |
-| 4 | Durability check (5–10 years) | EDINET or J-Quants |
+| 4 | Durability check (5–10 years) | EDINET or J-Quants. **Built 2026-12-10** (owner: "go" on the pick; thresholds are Claude's pick, owner to review): 5 years from the annual report's 経営指標等 table (CALCULATIONS §2.3.2). Net loss in **2 or more of 5 years → at most WAIT**; one loss year passes (a single bad year, e.g. an impairment, is not a broken business); negative operating cash flow and median ROE shown, not judged (deposits and inventory swing them). The same 5 years feed the cyclical average (5r). 10 years would need older reports: open |
 | 5 | Backtest a momentum gate and a quality discount; adopt only what passes the rules below | Backtest harness (§10.3 step 6), point-in-time data |
 
 **TOPIX test rules (fixed 2026-11-30, before any data):**

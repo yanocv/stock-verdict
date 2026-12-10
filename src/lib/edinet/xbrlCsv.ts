@@ -103,7 +103,25 @@ export interface EdinetFigures {
   sharesOutstanding: number | null;
   eps: number | null;
   /** Which element gave each figure, for checking */
-  sources: Partial<Record<keyof Omit<EdinetFigures, 'standard' | 'consolidated' | 'currency' | 'sources'>, string>>;
+  sources: Partial<Record<keyof Omit<EdinetFigures, 'standard' | 'consolidated' | 'currency' | 'sources' | 'history'>, string>>;
+  /**
+   * The 5-year table of the report (経営指標等): this year (yearsBack 0) and
+   * the four before, newest first. Absent in figures saved before 2026-12-10.
+   * CALCULATIONS §2.3.2.
+   */
+  history?: EdinetYear[];
+}
+
+/** One year of the report's 5-year table. Per-share figures are not adjusted for later splits, so none are kept. */
+export interface EdinetYear {
+  /** 0 = the report's fiscal year, 1 = the year before, … 4 */
+  yearsBack: number;
+  revenue: number | null;
+  netIncome: number | null;
+  equity: number | null;
+  operatingCashFlow: number | null;
+  /** Return on equity as the company reports it (decimal, e.g. 0.10) */
+  roe: number | null;
 }
 
 type Field = keyof EdinetFigures['sources'];
@@ -142,6 +160,13 @@ const CANDIDATES: Record<AccountingStandard, Partial<Record<Field, string[]>>> =
     operatingCashFlow: [`${C}CashFlowsFromUsedInOperatingActivitiesUSGAAP${S}`],
     eps: [`${C}BasicEarningsLossPerShareUSGAAP${S}`],
   },
+};
+
+/** The company's own ROE in the 5-year table, per standard. */
+const ROE: Record<AccountingStandard, string[]> = {
+  JGAAP: [`${C}RateOfReturnOnEquity${S}`],
+  IFRS: [`${C}RateOfReturnOnEquityIFRS${S}`],
+  USGAAP: [`${C}RateOfReturnOnEquityUSGAAP${S}`],
 };
 
 /** "1,234" / "△1,234" / "-1234" → number; "－" or empty → null. */
@@ -243,6 +268,45 @@ export function extractFigures(facts: XbrlFact[]): EdinetFigures {
   );
   const sharesOutstanding = issued == null ? null : issued - (treasury ?? 0);
 
+  // The 5-year table: the same element names with Prior1…Prior4 contexts
+  // (statements only carry this year and the one before, so the summary
+  // elements give the older years). No side effects on `sources`.
+  const valueIn = (elements: string[], context: string): number | null => {
+    for (const element of elements) {
+      const fact = element.startsWith('*:') ? byLocalName.get(`${element.slice(2)}|${context}`) : byKey.get(`${element}|${context}`);
+      const n = fact ? toNumber(fact.value) : null;
+      if (n != null) {
+        return n;
+      }
+    }
+    return null;
+  };
+  const history: EdinetYear[] = [];
+  for (let back = 0; back <= 4; back++) {
+    const label = back === 0 ? 'CurrentYear' : `Prior${back}Year`;
+    const d = `${label}Duration${suffix}`;
+    const i = `${label}Instant${suffix}`;
+    let yearEquity = valueIn(list('equity'), i);
+    if (yearEquity == null && standard === 'JGAAP') {
+      // Net assets in the table; non-controlling interests are only in this year's and last year's statements
+      const netAssets = valueIn([`${C}NetAssets${S}`, 'jppfs_cor:NetAssets'], i);
+      const nci = toNumber(byKey.get(`jppfs_cor:NonControllingInterests|${i}`)?.value ?? '') ?? 0;
+      const options = toNumber(byKey.get(`jppfs_cor:SubscriptionRightsToShares|${i}`)?.value ?? '') ?? 0;
+      yearEquity = netAssets == null ? null : netAssets - nci - options;
+    }
+    const year: EdinetYear = {
+      yearsBack: back,
+      revenue: valueIn(list('revenue'), d),
+      netIncome: valueIn(list('netIncome'), d),
+      equity: yearEquity,
+      operatingCashFlow: valueIn(list('operatingCashFlow'), d),
+      roe: valueIn(ROE[standard], d),
+    };
+    if (year.revenue != null || year.netIncome != null || year.equity != null) {
+      history.push(year);
+    }
+  }
+
   return {
     standard,
     consolidated,
@@ -255,6 +319,7 @@ export function extractFigures(facts: XbrlFact[]): EdinetFigures {
     sharesOutstanding,
     eps,
     sources,
+    history,
   };
 }
 
