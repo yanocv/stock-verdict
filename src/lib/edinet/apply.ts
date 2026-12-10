@@ -32,6 +32,8 @@ export type CorrectedField = 'netIncome' | 'equity' | 'operatingCashFlow';
 
 export interface FilingCorrection {
   field: CorrectedField;
+  /** EDINET annual report or SEC 10-K */
+  source: 'EDINET' | 'SEC';
   /** Fiscal year end of the annual report */
   periodEnd: string;
   yahoo: number | null;
@@ -41,6 +43,8 @@ export interface FilingCorrection {
 }
 
 export interface SavedFiling {
+  /** EDINET (Japan, default) or SEC (US 10-K, CALCULATIONS §2.4) */
+  source?: 'EDINET' | 'SEC';
   docId: string;
   periodEnd: string;
   figures: EdinetFigures;
@@ -61,12 +65,15 @@ const needsFix = (c: FigureCheck | undefined) => c?.status === 'disagree' || c?.
 /** History with the filing's figures where Yahoo's disagree, and the list of what changed. */
 export function applyFiling(
   history: FinancialHistory,
-  filing: SavedFiling | null
+  filing: SavedFiling | null,
+  /** The statements' currency: a filing in another currency is not used */
+  currency = 'JPY'
 ): { history: FinancialHistory; corrections: FilingCorrection[] } {
-  if (!filing || !filing.figures.consolidated || filing.figures.currency !== 'JPY') {
+  if (!filing || !filing.figures.consolidated || filing.figures.currency !== currency) {
     return { history, corrections: [] };
   }
   const { figures, periodEnd } = filing;
+  const source = filing.source ?? 'EDINET';
   const checks = new Map(checkAgainstYahoo(figures, periodEnd, history).map((c) => [c.field, c]));
   const corrections: FilingCorrection[] = [];
   let out = history;
@@ -90,7 +97,7 @@ export function applyFiling(
         ? replaceRow(out.incomeQuarterly, periodEnd, (p) => ({ ...p, netIncome: (p.netIncome ?? 0) + (netIncome - yahoo) }))
         : out.incomeQuarterly,
     };
-    corrections.push({ field: 'netIncome', periodEnd, yahoo, filing: netIncome, quarterAdjusted });
+    corrections.push({ field: 'netIncome', source, periodEnd, yahoo, filing: netIncome, quarterAdjusted });
   }
 
   const balance = history.balanceAnnual.find((p) => sameDate(p, periodEnd));
@@ -101,7 +108,7 @@ export function applyFiling(
       balanceAnnual: replaceRow(out.balanceAnnual, periodEnd, (p) => ({ ...p, shareholderEquity: equity })),
       balanceQuarterly: replaceRow(out.balanceQuarterly, periodEnd, (p) => ({ ...p, shareholderEquity: equity })),
     };
-    corrections.push({ field: 'equity', periodEnd, yahoo: balance.shareholderEquity ?? null, filing: equity, quarterAdjusted: false });
+    corrections.push({ field: 'equity', source, periodEnd, yahoo: balance.shareholderEquity ?? null, filing: equity, quarterAdjusted: false });
   }
 
   const cash = history.cashFlowAnnual.find((p) => sameDate(p, periodEnd));
@@ -118,7 +125,7 @@ export function applyFiling(
           : {}),
       })),
     };
-    corrections.push({ field: 'operatingCashFlow', periodEnd, yahoo: cash.operatingCashFlow ?? null, filing: ocf, quarterAdjusted: false });
+    corrections.push({ field: 'operatingCashFlow', source, periodEnd, yahoo: cash.operatingCashFlow ?? null, filing: ocf, quarterAdjusted: false });
   }
 
   return { history: out, corrections };

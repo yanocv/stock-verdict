@@ -18,6 +18,8 @@ export interface RecordYear {
 }
 
 export interface Durability {
+  /** Where the figures come from: EDINET annual report or SEC 10-K */
+  source: 'EDINET' | 'SEC';
   /** Newest first */
   years: RecordYear[];
   /** Years with a net income figure */
@@ -40,14 +42,14 @@ export function yearsBefore(periodEnd: string, n: number): string {
 }
 
 /** The report's 5-year table with dates, newest first; empty for parent-only or non-yen filings. */
-export function filingYears(filing: SavedFiling | null | undefined): RecordYear[] {
-  if (!filing?.figures.history || !filing.figures.consolidated || filing.figures.currency !== 'JPY') {
+export function filingYears(filing: SavedFiling | null | undefined, currency = 'JPY'): RecordYear[] {
+  if (!filing?.figures.history || !filing.figures.consolidated || filing.figures.currency !== currency) {
     return [];
   }
   return [...filing.figures.history]
     .sort((a, b) => a.yearsBack - b.yearsBack)
     .map((y) => ({
-      periodEnd: yearsBefore(filing.periodEnd, y.yearsBack),
+      periodEnd: y.periodEnd ?? yearsBefore(filing.periodEnd, y.yearsBack),
       revenue: y.revenue,
       netIncome: y.netIncome,
       operatingCashFlow: y.operatingCashFlow,
@@ -65,14 +67,19 @@ function median(values: number[]): number | null {
 }
 
 /** The five-year record and whether it passes; null when the filing has fewer than `durability.minYears` years of profit figures. */
-export function durabilityOf(filing: SavedFiling | null | undefined, params: EngineParams = DEFAULT_ENGINE_PARAMS): Durability | null {
-  const years = filingYears(filing);
+export function durabilityOf(
+  filing: SavedFiling | null | undefined,
+  params: EngineParams = DEFAULT_ENGINE_PARAMS,
+  currency = 'JPY'
+): Durability | null {
+  const years = filingYears(filing, currency);
   const incomes = years.map((y) => y.netIncome).filter((v): v is number => v != null);
   if (incomes.length < params.durability.minYears) {
     return null;
   }
   const lossYears = incomes.filter((v) => v < 0).length;
   return {
+    source: filing?.source ?? 'EDINET',
     years,
     judgedYears: incomes.length,
     lossYears,

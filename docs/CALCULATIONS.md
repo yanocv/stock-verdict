@@ -164,11 +164,28 @@ Every annual securities report has a 5-year table of key figures (経営指標�
 | Gate | losses in **2 or more** of the years → **at most WAIT** (reason "Lost money in 2 of the last 5 years (annual reports)"); one loss year passes; no loss → reason for "Profitable in each of the last 5 years" | `durability.maxLossYears` |
 | Shown only | years with negative operating cash flow (banks, insurers and builders swing with deposits and inventory: Haseko −¥52bn in one profitable year); median of the company's own ROE | |
 
-The card "Five-year record (annual reports)" on the stock page shows the table (year end, net income, operating cash flow, ROE) and the result. US stocks and Tokyo stocks without a saved filing have no record: the gate does not apply.
+The card "Five-year record (annual reports)" on the stock page shows the table (year end, net income, operating cash flow, ROE) and the result. US stocks get the same record from their 10-K reports (§2.4). Stocks with no official filing (ADRs, Tokyo stocks without a saved report) have no record: the gate does not apply.
 
 **Cyclical average** (§5.1a): `normalizedEarnings` takes the table's net income years too. The report's years win over Yahoo's for the same fiscal year (±20 days); Yahoo's rows fill the years the report doesn't cover; at most 5 years. Yahoo usually has 3–4 years, so the average now covers more of the cycle.
 
 **First run (2026-12-10)**: the table was read for all 225 Nikkei companies; 214 judged. **15 fail** (loss in 2 or more of 5 years): Nidec, Kioxia, TEPCO, Sumitomo Pharma, Sharp, SoftBank Group, Nissan, Rohm, JGC, UBE, Konica Minolta, Rakuten (5 of 5), Dentsu, AGC, Shiseido. 27 have one loss year and pass, mostly the COVID year (April 2021–March 2022) at airlines and railways. Snapshot 19:07 → 19:21 JST: no verdict changed (BUY 2, WAIT 217, AVOID 6); none of the 15 was a BUY. Cyclical fair values moved, because the fifth year is now in the average: ANA ¥5,219 → ¥3,067 (price ¥3,340; the COVID loss of ¥144bn enters the average) and JAL ¥2,180 → ¥917 for the same reason; Kioxia ¥1,456 → ¥986, Lasertec ¥6,440 → ¥5,779; up where the fifth year was strong and the average now tops trailing EPS, which is then used: ENEOS ¥552 → ¥700, Tosoh ¥1,510 → ¥1,777, Sumitomo Metal Mining ¥1,683 → ¥2,265, Denka ¥557 → ¥858.
+
+### 2.4 SEC EDGAR: US companies' 10-K reports ([`sec/`](../src/lib/sec/), since 2026-12-10)
+
+The US counterpart of §2.3 (DATA_PLAN step 5). Free, no key. SEC asks automated clients to name themselves; `SEC_USER_AGENT` in `.env.local` sets the name (SEC suggests a company name and contact address), the default names the app only, and SEC allows 10 requests a second.
+
+1. **Company number** (`cikFor` in [`sec/client.ts`](../src/lib/sec/client.ts)): EDGAR's company search (`efts.sec.gov`), exact ticker match (the ticker list on www.sec.gov refuses clients without a contact address). Saved in `sec_companies`; a ticker SEC doesn't know is looked up again after 30 days. A ticker that moved to a new holding company with no 10-K yet gets nothing (ExxonMobil, December 2026: XOM now belongs to ExxonMobil Holdings Corp).
+2. **Facts** (`companyFacts`): every XBRL figure the company has filed, one request (1–5 MB) to `data.sec.gov/api/xbrl/companyfacts`. Saved in `sec_figures` and read again after **7 days**; a failed request uses the saved figures. The stock page fetches them for a US ticker when stale (`officialFilingFor` in `analyzeStock.ts`), so no script is needed.
+3. **Figures** (`secAnnualFigures` in [`sec/facts.ts`](../src/lib/sec/facts.ts)), US GAAP 10-K reports only (10-K, 10-K/A, 10-KT); foreign filers (20-F, IFRS: most ADRs) have none and get nothing. A year = a full-year duration (330–400 days) or a year-end instant (±7 days); the latest filed value wins (restatements). Tags tried in order (`SEC_TAGS`):
+   - revenue: RevenueFromContractWithCustomerExcludingAssessedTax, Revenues, SalesRevenueNet, …IncludingAssessedTax;
+   - net income: NetIncomeLoss (attributable to the parent), NetIncomeLossAvailableToCommonStockholdersBasic;
+   - equity attributable to owners: StockholdersEquity; else the total including minority interests minus MinorityInterest (AT&T: $126.5bn − $16.0bn = $110.5bn, Yahoo's figure); with no MinorityInterest figure, the total only when the year's profit has no minority share (ProfitLoss within 0.5% of NetIncomeLoss); otherwise unknown, never the total alone (Visa and J&J: unknown);
+   - operating cash flow, capex (PaymentsToAcquirePropertyPlantAndEquipment, …ProductiveAssets), basic EPS; shares from the cover page (as of the filing date).
+   - **Five years**: the latest fiscal year and the four before it, one fiscal year apart (345–385 days; a change of fiscal year ends the run), with their own end dates (52/53-week years). ROE = net income ÷ the average of the year's opening and closing equity (closing alone without an opening figure); 10-Ks report no ROE of their own.
+4. **Used like EDINET's**: the corrections of §2.3.1 (only when the filing's currency is the statements' currency: USD), the five-year record and its gate (§2.3.2), and the cyclical average. The card names the source ("SEC 10-K").
+5. **Check**: `npm run sec-check` → `data/sec/check.md` for 30 large US companies (`SEC_TICKERS=AAPL,MSFT` → `check-partial.md`), the same report as §2.3.
+
+**First run (2026-12-10)**, 30 companies (29 read; XOM see above): net income agrees for 28 of 28, operating cash flow 28 of 28, equity 26 of 26 (2 unknown), revenue 24 of 28 (gaps are definitions: Berkshire, Visa gross vs net), capex 25 of 26, shares 21 of 25 (Nike and Berkshire count share classes differently; not used). So for large US companies Yahoo's statements are right and corrections are rare. Five-year record: Intel fails (losses in 2 of 5 years); Amazon, Berkshire and AT&T have one loss year and pass; the other 25 had no loss.
 
 ## 3. Market: macro score and regime
 

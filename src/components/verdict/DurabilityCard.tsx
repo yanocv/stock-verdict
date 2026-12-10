@@ -13,8 +13,9 @@ import type { Durability } from '@/lib/edinet/durability';
 export function DurabilityCard({ durability }: { durability: Durability }) {
   const t = useTranslations('common');
   const locale = useLocale();
-  const yen = new Intl.NumberFormat(locale, { style: 'currency', currency: 'JPY', notation: 'compact', maximumFractionDigits: 1 });
-  const money = (v: number | null) => (v == null ? '—' : yen.format(v));
+  // Yen for EDINET reports, dollars for SEC 10-Ks
+  const fmt = new Intl.NumberFormat(locale, { style: 'currency', currency: durability.source === 'SEC' ? 'USD' : 'JPY', notation: 'compact', maximumFractionDigits: 1 });
+  const money = (v: number | null) => (v == null ? '—' : fmt.format(v));
   const pct = (v: number | null) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
   const red = (v: number | null) => (v != null && v < 0 ? 'text-red-600' : '');
 
@@ -53,7 +54,7 @@ export function DurabilityCard({ durability }: { durability: Durability }) {
             : t('durFails', { losses: durability.lossYears, years: durability.judgedYears })}
           {durability.medianRoe != null && ` ${t('durMedianRoe', { roe: pct(durability.medianRoe) })}`}
         </p>
-        <p className="text-xs text-muted-foreground">{t('durSource')}</p>
+        <p className="text-xs text-muted-foreground">{t(durability.source === 'SEC' ? 'durSourceSec' : 'durSource')}</p>
       </CardContent>
     </Card>
   );

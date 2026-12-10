@@ -191,6 +191,20 @@ CREATE TABLE IF NOT EXISTS edinet_figures (
   fetched_at   TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS sec_companies (
+  ticker     TEXT PRIMARY KEY,
+  cik        INTEGER,
+  fetched_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sec_figures (
+  cik          INTEGER PRIMARY KEY,
+  accession    TEXT,
+  period_end   TEXT,
+  figures_json TEXT,
+  fetched_at   TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS edinet_by_company ON edinet_documents (sec_code, doc_type, period_end);
 CREATE INDEX IF NOT EXISTS verdicts_by_ticker ON verdicts (ticker, created_at);
 CREATE INDEX IF NOT EXISTS verdicts_by_date ON verdicts (created_at, recommendation);

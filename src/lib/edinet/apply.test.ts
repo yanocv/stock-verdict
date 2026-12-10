@@ -52,7 +52,7 @@ describe('applyFiling', () => {
     expect(h.incomeAnnual[0]!.netIncome).toBe(61 * bn);
     expect(h.incomeQuarterly.find((p) => p.endDate.startsWith('2026-06'))!.netIncome).toBe(17 * bn);
     expect(corrections).toEqual([
-      { field: 'netIncome', periodEnd: '2026-03-31', yahoo: 61 * bn, filing: 79 * bn, quarterAdjusted: true },
+      { field: 'netIncome', source: 'EDINET', periodEnd: '2026-03-31', yahoo: 61 * bn, filing: 79 * bn, quarterAdjusted: true },
     ]);
   });
 
@@ -88,7 +88,7 @@ describe('applyFiling', () => {
     h0.cashFlowAnnual[0]!.operatingCashFlow = null;
     const { corrections } = applyFiling(h0, filing({ netIncome: 61 * bn }));
     expect(corrections).toEqual([
-      { field: 'operatingCashFlow', periodEnd: '2026-03-31', yahoo: null, filing: 100 * bn, quarterAdjusted: false },
+      { field: 'operatingCashFlow', source: 'EDINET', periodEnd: '2026-03-31', yahoo: null, filing: 100 * bn, quarterAdjusted: false },
     ]);
   });
 
@@ -106,5 +106,13 @@ describe('applyFiling', () => {
     expect(applyFiling(history(), filing({ consolidated: false })).corrections).toEqual([]);
     expect(applyFiling(history(), filing({ currency: 'USD' })).corrections).toEqual([]);
     expect(applyFiling(history(), { ...filing(), periodEnd: '2024-03-31' }).corrections).toEqual([]);
+  });
+});
+
+describe('applyFiling in other currencies (SEC 10-K, CALCULATIONS §2.4)', () => {
+  it('uses a USD filing for USD statements and names the source', () => {
+    const usd = { ...filing({ currency: 'USD' }), source: 'SEC' as const };
+    expect(applyFiling(history(), usd).corrections).toEqual([]); // statements in yen
+    expect(applyFiling(history(), usd, 'USD').corrections.map((c) => [c.field, c.source])).toEqual([['netIncome', 'SEC']]);
   });
 });

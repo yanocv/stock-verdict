@@ -17,7 +17,8 @@ import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
 import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
 import { withOwnRatios } from '@/lib/formulas/ownRatios';
 import { cyclicalEarnings, cyclicalValuationFinancials, isCyclical, normalizedEarnings } from '@/lib/formulas/cyclical';
-import { getVerdictLog, getResearchStore, getEdinetStore } from '@/lib/db/instances';
+import { getVerdictLog, getResearchStore, getEdinetStore, getSecStore } from '@/lib/db/instances';
+import { secFilingFor } from '@/lib/sec/load';
 import { applyFiling, type SavedFiling } from '@/lib/edinet/apply';
 import { durabilityOf, filingYears } from '@/lib/edinet/durability';
 import { secCodeOf } from '@/lib/edinet/client';
@@ -110,10 +111,24 @@ export function savedFilingFor(ticker: string): SavedFiling | null {
   if (!ticker.toUpperCase().endsWith('.T')) {return null;}
   const sec = secCodeOf(ticker);
   try {
-    return sec ? getEdinetStore()?.latestSavedAnnual(sec) ?? null : null;
+    const saved = sec ? getEdinetStore()?.latestSavedAnnual(sec) ?? null : null;
+    return saved ? { ...saved, source: 'EDINET' } : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The official annual figures for a ticker: Tokyo → the saved EDINET report;
+ * US → the latest 10-K from SEC EDGAR (cached 7 days, fetched when stale;
+ * CALCULATIONS §2.4). Null for anything else or when unavailable.
+ */
+export async function officialFilingFor(ticker: string): Promise<SavedFiling | null> {
+  if (ticker.toUpperCase().endsWith('.T')) {return savedFilingFor(ticker);}
+  const store = getSecStore();
+  if (!store) {return null;}
+  const filing = await secFilingFor(ticker, store);
+  return filing ? { ...filing, source: 'SEC' } : null;
 }
 
 export async function fetchStockInputs(ticker: string): Promise<StockInputs> {
@@ -169,12 +184,15 @@ export async function analyzeStock(
   }
 ): Promise<StockAnalysis> {
   const { stockData, priceHistory, news } = inputs;
-  // Official figures from the latest annual securities report replace
-  // Yahoo's where the two disagree (since 2026-12-10, CALCULATIONS §2.3.1)
-  const filing = opts.filing !== undefined ? opts.filing : savedFilingFor(ticker);
-  const { history: financialHistory, corrections: filingCorrections } = applyFiling(inputs.financialHistory, filing);
+  // Official figures (Tokyo: latest annual securities report on EDINET; US:
+  // latest 10-K on SEC EDGAR) replace Yahoo's where the two disagree
+  // (since 2026-12-10, CALCULATIONS §2.3.1, §2.4)
+  const filing = opts.filing !== undefined ? opts.filing : await officialFilingFor(ticker);
+  // A filing is used only in the statements' own currency (an ADR's 20-F never qualifies)
+  const statementCurrency = stockData.overview.financialCurrency || stockData.overview.currency;
+  const { history: financialHistory, corrections: filingCorrections } = applyFiling(inputs.financialHistory, filing, statementCurrency);
   // Five-year record from the same report (CALCULATIONS §2.3.2)
-  const durability = durabilityOf(filing);
+  const durability = durabilityOf(filing, DEFAULT_ENGINE_PARAMS, statementCurrency);
   const { macroData, macroScore, macroRegime } = market;
   const { incomeStatement, calendarData, analystConsensus } = stockData;
   const liveOverview = stockData.overview;
@@ -210,7 +228,7 @@ export async function analyzeStock(
   // Cyclical industries are valued on the lower of trailing EPS and average
   // earnings over the cycle, with no forecasts and zero growth (cyclical.ts)
   const cyclical = isCyclical(overview)
-    ? cyclicalEarnings(reportedFinancials.eps, normalizedEarnings(financialHistory, overview.sharesOutstanding, filingYears(filing)))
+    ? cyclicalEarnings(reportedFinancials.eps, normalizedEarnings(financialHistory, overview.sharesOutstanding, filingYears(filing, statementCurrency)))
     : null;
   const valuationFinancials = cyclical ? cyclicalValuationFinancials(reportedFinancials, cyclical) : reportedFinancials;
   const dcfAnalysis = runAdvancedDCFForStock(

@@ -3,6 +3,7 @@ import { openResearchStore, type ResearchStore } from './researchStore';
 import { openPortfolioStore, type PortfolioStore } from './portfolioStore';
 import { openTrackStore, type TrackStore } from './trackStore';
 import { openEdinetStore, type EdinetStore } from './edinetStore';
+import { openSecStore, type SecStore } from './secStore';
 
 /**
  * Shared database handles for the API routes, opened on first use. Null when
@@ -14,6 +15,7 @@ let researchStore: ResearchStore | null | undefined;
 let portfolioStore: PortfolioStore | null | undefined;
 let trackStore: TrackStore | null | undefined;
 let edinetStore: EdinetStore | null | undefined;
+let secStore: SecStore | null | undefined;
 
 const dbPath = () => process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH;
 
@@ -76,4 +78,17 @@ export function getEdinetStore(): EdinetStore | null {
     }
   }
   return edinetStore;
+}
+
+/** Cached SEC figures for US stocks (CALCULATIONS §2.4); off with EDINET_CORRECTIONS=false like the Japanese ones */
+export function getSecStore(): SecStore | null {
+  if (secStore === undefined) {
+    try {
+      secStore = process.env.EDINET_CORRECTIONS === 'false' || process.env.SEC_CORRECTIONS === 'false' ? null : openSecStore(dbPath());
+    } catch (err) {
+      console.error('[db] SEC store unavailable:', err);
+      secStore = null;
+    }
+  }
+  return secStore;
 }

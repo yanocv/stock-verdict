@@ -19,6 +19,7 @@
     "cohort": "vitest run --config vitest.track.config.mts trackCohort",
     "track-record": "vitest run --config vitest.track.config.mts trackRecord",
     "edinet-check": "vitest run --config vitest.edinet.config.mts",
+    "sec-check": "vitest run --config vitest.sec.config.mts",
     "backtest": "vitest run --config vitest.track.config.mts backtest"
   },
   "dependencies": {

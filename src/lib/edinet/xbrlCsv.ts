@@ -116,6 +116,8 @@ export interface EdinetFigures {
 export interface EdinetYear {
   /** 0 = the report's fiscal year, 1 = the year before, … 4 */
   yearsBack: number;
+  /** The year's own end date when the source gives it (SEC); otherwise the report's year end moved back by whole years */
+  periodEnd?: string;
   revenue: number | null;
   netIncome: number | null;
   equity: number | null;

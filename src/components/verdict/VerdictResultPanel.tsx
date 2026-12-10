@@ -322,7 +322,7 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
               {data.filingCorrections && data.filingCorrections.length > 0 && (
                 <div className="mt-2 rounded-md border bg-background p-2 text-xs text-muted-foreground">
                   <p className="font-medium text-foreground">
-                    {t('filingFixTitle', { date: data.filingCorrections[0]!.periodEnd.slice(0, 10) })}
+                    {t('filingFixTitle', { date: data.filingCorrections[0]!.periodEnd.slice(0, 10), source: data.filingCorrections[0]!.source === 'SEC' ? 'SEC 10-K' : 'EDINET' })}
                   </p>
                   <ul className="mt-1 list-disc pl-4">
                     {data.filingCorrections.map((c) => (
