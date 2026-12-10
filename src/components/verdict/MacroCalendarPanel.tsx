@@ -3,6 +3,7 @@
 import type { MacroData, CalendarData } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Globe, Calendar } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface MacroCalendarPanelProps {
   macroData: MacroData;
@@ -48,6 +49,7 @@ function VixLabel({ vix }: { vix: number | null }) {
 }
 
 export function MacroCalendarPanel({ macroData, calendarData, currency }: MacroCalendarPanelProps) {
+  const t = useTranslations('common');
   const isJpy = currency === 'JPY';
 
   return (
@@ -73,6 +75,9 @@ export function MacroCalendarPanel({ macroData, calendarData, currency }: MacroC
             <MacroRow label="Oil (WTI)" value={formatMacroValue(macroData.oilPrice, '$')} />
             <MacroRow label="Gold" value={formatMacroValue(macroData.goldPrice, '$')} />
           </div>
+          {macroData.asOf && (
+            <p className="mt-3 text-xs text-muted-foreground">{t('macroAsOf', { date: macroData.asOf.slice(0, 10) })}</p>
+          )}
         </CardContent>
       </Card>
 

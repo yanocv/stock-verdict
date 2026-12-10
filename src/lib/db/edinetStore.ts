@@ -25,6 +25,8 @@ export interface EdinetStore {
   latestAnnual(secCode: string): EdinetFiling | null;
   saveFigures(docId: string, figures: EdinetFigures, fetchedAt: string): void;
   figures(docId: string): EdinetFigures | null;
+  /** The latest annual report whose figures were saved (read by `npm run edinet-check`), with them; used by the verdict (CALCULATIONS §2.3.1) */
+  latestSavedAnnual(secCode: string): { docId: string; periodEnd: string; figures: EdinetFigures } | null;
   close(): void;
 }
 
@@ -57,6 +59,11 @@ export function openEdinetStore(path: string = DEFAULT_DB_PATH): EdinetStore {
     'INSERT INTO edinet_figures (doc_id, figures_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT (doc_id) DO UPDATE SET figures_json = excluded.figures_json, fetched_at = excluded.fetched_at'
   );
   const getFigures = db.prepare('SELECT figures_json FROM edinet_figures WHERE doc_id = ?');
+  const latestSaved = db.prepare(
+    `SELECT d.doc_id, d.period_end, f.figures_json FROM edinet_documents d JOIN edinet_figures f ON f.doc_id = d.doc_id
+     WHERE d.sec_code = ? AND d.doc_type = '120' AND d.withdrawal_status = '0' AND d.period_end IS NOT NULL
+     ORDER BY d.period_end DESC, d.submitted_at DESC LIMIT 1`
+  );
 
   return {
     saveDay(fileDate, docs, fetchedAt) {
@@ -96,6 +103,10 @@ export function openEdinetStore(path: string = DEFAULT_DB_PATH): EdinetStore {
     figures(docId) {
       const r = getFigures.get(docId) as { figures_json: string } | undefined;
       return r ? (JSON.parse(r.figures_json) as EdinetFigures) : null;
+    },
+    latestSavedAnnual(secCode) {
+      const r = latestSaved.get(secCode) as { doc_id: string; period_end: string; figures_json: string } | undefined;
+      return r ? { docId: r.doc_id, periodEnd: r.period_end, figures: JSON.parse(r.figures_json) as EdinetFigures } : null;
     },
     close() {
       db.close();

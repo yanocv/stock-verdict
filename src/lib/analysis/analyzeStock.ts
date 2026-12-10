@@ -17,7 +17,9 @@ import { completeBalanceSheet } from '@/lib/formulas/balanceSheet';
 import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statements';
 import { withOwnRatios } from '@/lib/formulas/ownRatios';
 import { cyclicalEarnings, cyclicalValuationFinancials, isCyclical, normalizedEarnings } from '@/lib/formulas/cyclical';
-import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
+import { getVerdictLog, getResearchStore, getEdinetStore } from '@/lib/db/instances';
+import { applyFiling, type SavedFiling } from '@/lib/edinet/apply';
+import { secCodeOf } from '@/lib/edinet/client';
 import { finishedBars, marketOf } from '@/lib/markets/marketClose';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
@@ -102,6 +104,17 @@ export function decisionPriceFor(priceHistory: ChartDataPoint[], livePrice: numb
   return { closedHistory, decisionPrice };
 }
 
+/** The latest annual report saved for a Tokyo ticker by `npm run edinet-check`, or null (never downloads). */
+export function savedFilingFor(ticker: string): SavedFiling | null {
+  if (!ticker.toUpperCase().endsWith('.T')) {return null;}
+  const sec = secCodeOf(ticker);
+  try {
+    return sec ? getEdinetStore()?.latestSavedAnnual(sec) ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchStockInputs(ticker: string): Promise<StockInputs> {
   const [stockData, news, financialHistory, priceHistory] = await Promise.all([
     fetchStockData(ticker),
@@ -150,9 +163,17 @@ export async function analyzeStock(
     sectorHint?: string;
     /** Clock for the decision price (tests) */
     now?: Date;
+    /** Official annual report to correct Yahoo's statements with; default: the one saved for the ticker (Tokyo only) */
+    filing?: SavedFiling | null;
   }
 ): Promise<StockAnalysis> {
-  const { stockData, financialHistory, priceHistory, news } = inputs;
+  const { stockData, priceHistory, news } = inputs;
+  // Official figures from the latest annual securities report replace
+  // Yahoo's where the two disagree (since 2026-12-10, CALCULATIONS §2.3.1)
+  const { history: financialHistory, corrections: filingCorrections } = applyFiling(
+    inputs.financialHistory,
+    opts.filing !== undefined ? opts.filing : savedFilingFor(ticker)
+  );
   const { macroData, macroScore, macroRegime } = market;
   const { incomeStatement, calendarData, analystConsensus } = stockData;
   const liveOverview = stockData.overview;
@@ -309,6 +330,7 @@ export async function analyzeStock(
     dcfAnalysis,
     fairValueEstimate,
     dataChecks: own.checks,
+    filingCorrections,
     japanFilter,
     drivers: companyDrivers({ sector: liveOverview.sector, industry: liveOverview.industry, debtToEquity: financials.debtToEquity }),
     research: {

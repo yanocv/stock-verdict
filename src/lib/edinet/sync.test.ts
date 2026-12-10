@@ -67,6 +67,9 @@ describe('index sync and figures', () => {
     await annualFigures(store, 'k', '7203.T', { fetchFn: fakeEdinet(calls), now });
     expect(calls.filter((u) => u.includes('type=5')).length).toBe(downloads);
     expect(await annualFigures(store, 'k', '9999.T', { fetchFn: fakeEdinet(calls) })).toBeNull();
+    // What the verdict reads: the latest report with saved figures, no download
+    expect(store.latestSavedAnnual('72030')).toMatchObject({ docId: 'S100AAAA', figures: { netIncome: 80 } });
+    expect(store.latestSavedAnnual('99990')).toBeNull();
     store.close();
   });
 

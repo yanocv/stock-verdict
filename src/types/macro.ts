@@ -21,4 +21,6 @@ export interface MacroData {
   jgbTenYearYield: number | null;
   sp500Trend: IndexTrend | null;
   nikkeiTrend: IndexTrend | null;
+  /** The New York close the values were taken at (CALCULATIONS §1.1); absent in data saved before 2026-12-10 */
+  asOf?: string | null;
 }

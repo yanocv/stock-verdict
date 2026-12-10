@@ -30,8 +30,15 @@ The verdict is judged on the **last finished close**, not the live price, so it 
 3. Everything that depends on price uses it: P/E, P/B, margin of safety, Buy Below check, reward-to-risk, stop and exit levels (§6), technicals (§4, from finished bars only) and the index trends of the market regime (§3: S&P 500 cut at the New York close, Nikkei 225 at the Tokyo close).
 4. The live price is **display only**: the price at the top of the card. Under the 52-week range the card says which close the verdict was judged on.
 5. The verdict log (§8: `price`, `data_as_of`), the snapshot (§10) and the track-record cohorts (§12, signal price) store the decision price.
+6. **Market inputs at the last close too** (since 2026-12-10, `fetchMacroData` in [`services/macroService.ts`](../src/lib/services/macroService.ts)). Before, VIX, the US 10-year yield and USD/JPY were live quotes, and their moves during the day changed verdicts (snapshot 2026-12-10: ANA, Toyota and Fujikura were BUY at 14:00 JST and WAIT at 19:00 with no rule change). Now:
+   - VIX, S&P 500 and the US 10-year yield: the close of the last finished New York session (daily bars, which Yahoo dates at the session's open, count once the session has closed);
+   - USD/JPY, oil (WTI) and gold trade around the clock: the last **hourly** bar finished by the last New York close (16:00 ET);
+   - Nikkei 225 level: the last Tokyo close;
+   - JGB 10-year yield (Ministry of Finance, one value per day): the row dated on or before the last Tokyo close, so a rate published before 15:30 waits for the close;
+   - index trends of the market regime: finished daily closes (unchanged).
+   `valueAtClose` picks the value. A symbol whose history can't be read falls back to its live quote. The macro card says which New York close the values are from (`macroData.asOf`).
 
-Effect: during Tokyo trading hours a Japanese stock is judged on yesterday's close, and a US stock on the last New York close. Other inputs still come in live: statements, analyst estimates, rates and research. They change rarely, so a verdict can still change during the day, but not because the price moved.
+Effect: during Tokyo trading hours a Japanese stock is judged on yesterday's close and the previous New York close; a US stock on the last New York close. Market inputs change once a day, at the New York close (05:00–06:00 JST, before Tokyo opens), and the decision price of a Tokyo stock at 15:30 JST. Statements, analyst estimates and research still come in when Yahoo updates them; they change rarely.
 
 ---
 
@@ -98,7 +105,7 @@ Free cash flow can't be hand-checked from the 決算短信: it prints investing 
 
 ### 2.3 EDINET: the companies' own annual reports ([`edinet/`](../src/lib/edinet/), since 2026-12-10)
 
-Official figures from the FSA's EDINET API v2 (spec "EDINET API仕様書 Version 2", 2026-06-03), compared with Yahoo's (DATA_PLAN step 3). **A check only, for now: no verdict uses these figures yet.** How EDINET figures should feed the analysis (replace Yahoo's, or warn and lower confidence as in DATA_PLAN §3) is the next step and changes verdicts.
+Official figures from the FSA's EDINET API v2 (spec "EDINET API仕様書 Version 2", 2026-06-03), compared with Yahoo's (DATA_PLAN step 3). Since 2026-12-10 the verdict uses them where Yahoo's disagree (§2.3.1).
 
 1. **Key**: `EDINET_API_KEY` in `.env.local` (free, from the EDINET site). Server only; the key is never logged.
 2. **Index of filings** (`syncIndex` in [`edinet/sync.ts`](../src/lib/edinet/sync.ts)): EDINET has no "latest report of company X" call, only a list of all documents filed on a given day. We fetch the list for each of the last **400 days** (an annual report is filed within 3 months of the year end, so this covers every company's latest one), one request a second, and keep the listed companies' annual and half-year reports and their corrections (document types 120, 130, 160, 170; ordinance 010) in `edinet_documents`. A past day's list, once fetched on a later day, is final; today's is fetched again. A later list that marks a document withdrawn updates it. First run: about 400 requests (~7 minutes); after that, only the new days.
@@ -123,7 +130,26 @@ Official figures from the FSA's EDINET API v2 (spec "EDINET API仕様書 Version
 - **Archion** (543A.T): a new holding company whose first filing is the parent alone (one share, a small loss), so nothing compares.
 - 25 companies have a figure not found in the filing (mostly capex in a company's own format).
 
-The verdict still uses Yahoo's figures; how the filing figures feed it is not decided (DATA_PLAN step 3).
+**Yahoo's last full year is stale, not wrong in general.** Sompo, Mitsubishi Heavy and JPX: Yahoo's net income for the year to March 2026 is about the figure of a year earlier or lower (JPX ¥61bn, the filing ¥79bn), while their equity agrees. Yahoo works out the year's last quarter as the full year minus nine months, so that quarter is wrong too (JPX Jan–Mar 2026: ¥6bn; with the filing's year, ¥24bn, in line with its other quarters). MS&AD moved to IFRS: the filing's figures are IFRS, Yahoo's year is the old J-GAAP one (its newer quarters are IFRS: equity ¥6.7tn in June 2026 vs ¥4.8tn in March).
+
+### 2.3.1 Official figures replace Yahoo's where they disagree ([`edinet/apply.ts`](../src/lib/edinet/apply.ts), since 2026-12-10)
+
+`applyFiling`, called by `analyzeStock` for Tokyo tickers before anything else uses the statements, so EPS, ROE, P/B, free cash flow, fair value and the verdict all use the corrected figures:
+
+1. **Filing**: the latest annual securities report whose figures are saved in the database (`latestSavedAnnual`), i.e. read by `npm run edinet-check`. Nothing is downloaded while a verdict is worked out; after the June filing season, run `npm run edinet-check` again. Only **group (consolidated) figures in yen**: a parent-only filing (Archion, a new holding company) is not used.
+2. **Year**: Yahoo's annual row with the same fiscal year end (±20 days). No row, no change.
+3. **Replaced** when the two differ by more than **1%** (the check of §2.3), or Yahoo has no value on that row:
+   - **net income** and that year's EPS (the filing's basic EPS, also used as diluted EPS);
+   - **equity attributable to owners**, on the annual row and on Yahoo's quarterly row for the same date (a copy of the annual one);
+   - **operating cash flow**; free cash flow on that row = the new operating cash flow − Yahoo's capex.
+4. **Last quarter**: when net income is replaced and the year's equity agrees (both sides on the same accounting standard), Yahoo's quarter ending at the year end is moved by the same amount (Yahoo derives it as the year minus nine months). This corrects the 12-month EPS. When the equity also differs (another standard, e.g. MS&AD's move to IFRS) the quarters are left alone.
+5. **Not replaced**: revenue (banks, brokers, insurers and some retailers define it differently), capex (Yahoo counts carmakers' vehicles leased to others) and shares (a split after the year end).
+6. **Shown**: the stock card lists each replaced figure with Yahoo's ("Corrected from the official annual report…"); the response has `filingCorrections`. The verdict log stores the corrected statements. No confidence penalty: the figure used is the official one.
+7. `EDINET_CORRECTIONS=false` turns it off (e.g. to compare).
+
+Affected in the Nikkei 225 (run of 2026-12-10): net income at Sompo, MS&AD, Mitsubishi Heavy and JPX; equity at Nidec, MS&AD, Trend Micro, CyberAgent and Tokyo Electron (the last three 1–2.4%); operating cash flow at Yamaha, MS&AD and Kyowa Kirin. Archion is skipped (parent only).
+
+**Snapshot 2026-12-10 19:00 → 19:07 JST** (both changes of the day: filing figures and market inputs at the last close): no verdict changed (BUY 2, WAIT 217, AVOID 6). Sompo: 12-month EPS ¥348 → ¥799, ROE 6.3% → 14.6%, fair value ¥7,354 → ¥12,487 against ¥7,275, score 4.1 → 6.6, still WAIT. JPX: EPS ¥83 → ¥101, fair value ¥991 → ¥1,076. Mitsubishi Heavy: EPS ¥99 → ¥125, score 3.8 → 4.2. Nidec: P/B 106.7 → 2.5 and the book-value data warning gone; still AVOID (a real ¥565bn loss). Yamaha: fair value ¥837 → ¥712 (lower operating cash flow). MS&AD: almost nothing moves, because its 12-month figures come from Yahoo's quarters and its newest equity from the June 2026 quarter, which is already IFRS.
 
 ## 3. Market: macro score and regime
 

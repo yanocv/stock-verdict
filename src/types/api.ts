@@ -1,3 +1,4 @@
+import type { FilingCorrection } from '@/lib/edinet/apply';
 import type {
   StockOverview,
   FinancialMetrics,
@@ -60,6 +61,8 @@ export interface StockVerdictResponse {
   fairValueEstimate: FairValueEstimate;
   /** Our ratios against Yahoo's (DATA_PLAN.md §3): the value used, both figures, and whether they disagree */
   dataChecks?: RatioCheck[];
+  /** Yahoo figures replaced by the official annual report (EDINET), CALCULATIONS §2.3.1 */
+  filingCorrections?: FilingCorrection[];
   /** AI research on known company events (ENGINE_SPEC §11); status says whether it ran, was cached, or is off */
   research: {
     status: ResearchStatus;

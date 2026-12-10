@@ -318,6 +318,25 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
                   </ul>
                 </div>
               )}
+              {data.filingCorrections && data.filingCorrections.length > 0 && (
+                <div className="mt-2 rounded-md border bg-background p-2 text-xs text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    {t('filingFixTitle', { date: data.filingCorrections[0]!.periodEnd.slice(0, 10) })}
+                  </p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {data.filingCorrections.map((c) => (
+                      <li key={c.field}>
+                        {t('filingFixRow', {
+                          field: t(`filingFixField_${c.field}`),
+                          filing: formatCurrency(c.filing, currency),
+                          yahoo: c.yahoo == null ? '—' : formatCurrency(c.yahoo, currency),
+                        })}
+                        {c.quarterAdjusted ? ` ${t('filingFixQuarter')}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             {verdict.fairValue === null && fairValueEstimate.noValueReason && (

@@ -2,6 +2,7 @@ import { openVerdictLog, DEFAULT_DB_PATH, type VerdictLog } from './verdictLog';
 import { openResearchStore, type ResearchStore } from './researchStore';
 import { openPortfolioStore, type PortfolioStore } from './portfolioStore';
 import { openTrackStore, type TrackStore } from './trackStore';
+import { openEdinetStore, type EdinetStore } from './edinetStore';
 
 /**
  * Shared database handles for the API routes, opened on first use. Null when
@@ -12,6 +13,7 @@ let verdictLog: VerdictLog | null | undefined;
 let researchStore: ResearchStore | null | undefined;
 let portfolioStore: PortfolioStore | null | undefined;
 let trackStore: TrackStore | null | undefined;
+let edinetStore: EdinetStore | null | undefined;
 
 const dbPath = () => process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH;
 
@@ -61,4 +63,17 @@ export function getTrackStore(): TrackStore | null {
     }
   }
   return trackStore;
+}
+
+/** Saved EDINET filings (read only by the analysis: official figures replace Yahoo's, CALCULATIONS §2.3.1) */
+export function getEdinetStore(): EdinetStore | null {
+  if (edinetStore === undefined) {
+    try {
+      edinetStore = process.env.EDINET_CORRECTIONS === 'false' ? null : openEdinetStore(dbPath());
+    } catch (err) {
+      console.error('[db] EDINET store unavailable:', err);
+      edinetStore = null;
+    }
+  }
+  return edinetStore;
 }
