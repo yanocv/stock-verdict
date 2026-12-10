@@ -156,6 +156,45 @@ function PositionSizeLine({ size, currency, t }: {
   );
 }
 
+function FallingPlan({ sma50, sma200, size, currency, t }: {
+  sma50: number | null;
+  sma200: number | null;
+  size: PositionSize | null;
+  currency: string;
+  t: (key: string, values?: Record<string, string | number>) => string;
+}) {
+  const steps = size?.status === 'ok' ? size.steps : null;
+  const part = (i: number) =>
+    steps && steps[i] !== undefined ? t('fallingPartShares', { shares: steps[i].toLocaleString() }) : t('fallingPartThird');
+  // Later steps wait for the price to climb back over its averages, lower one first
+  const levels = [
+    { key: 'fallingStep50', level: sma50 },
+    { key: 'fallingStep200', level: sma200 },
+  ].filter((x): x is { key: string; level: number } => x.level !== null).sort((a, b) => a.level - b.level);
+  const oneLot = steps !== null && steps.length === 1;
+  return (
+    <div className="mt-1 max-w-md text-xs">
+      <p className="font-medium text-amber-600">{t('fallingKnife')}</p>
+      {oneLot ? (
+        <p className="text-muted-foreground">{t('fallingOneLot', { shares: steps[0]!.toLocaleString() })}</p>
+      ) : (
+        <div className="text-muted-foreground">
+          <p>{t('fallingStepsTitle')}</p>
+          <p>{t('fallingStepNow', { part: part(0) })}</p>
+          {levels.map((l, i) =>
+            steps && steps[i + 1] === undefined ? null : (
+              <p key={l.key}>
+                {t(l.key, { n: i + 2, level: formatCurrency(l.level, currency), part: part(i + 1) })}
+              </p>
+            )
+          )}
+          <p>{t('fallingStepsNote')}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function dataWarningText(w: DataWarning, t: (key: string, values?: Record<string, string | number>) => string): string {
   const fix = (v: number | null | undefined, digits = 2) => (v == null ? '—' : v.toFixed(digits));
   const millions = (v: number | null | undefined) => (v == null ? '—' : `${(v / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })}M`);
@@ -245,7 +284,13 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
                 </span>
               </div>
               {verdict.fallingKnife && (
-                <p className="mt-1 text-xs font-medium text-amber-600">{t('fallingKnife')}</p>
+                <FallingPlan
+                  sma50={technicalIndicators?.sma50 ?? null}
+                  sma200={technicalIndicators?.sma200 ?? null}
+                  size={positionSize}
+                  currency={currency}
+                  t={t}
+                />
               )}
               {verdict.missingData.length > 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">

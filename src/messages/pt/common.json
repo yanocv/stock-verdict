@@ -41,7 +41,7 @@
   "dividendMismatch": "Os dois valores de dividendo diferem em mais de 25%. Confira o anúncio de dividendos da própria empresa antes de confiar em qualquer um deles.",
   "dividendRaisedNote": "O valor pago fica atrás da taxa atual: o dividendo de fim de ano é pago após o fechamento, e o dividendo vem subindo.",
   "dividendReplaced": "O Yahoo mostra {yahoo} por ação, mais que o dobro do pago no último ano, e o valor pago não saltou, então usamos o valor pago, que é menor. Confira o anúncio de dividendos da própria empresa.",
-  "fallingKnife": "Preço bom, mas ainda em queda — considere comprar em etapas ou esperar a tendência virar.",
+  "fallingKnife": "Preço bom, mas ainda em queda: o preço está abaixo das médias de 50 e 200 dias. Você pode comprar em etapas ou esperar a tendência virar.",
   "dataWarningsTitle": "Verificação de dados: algo parece estranho. COMPRA bloqueada até ser conferido.",
   "dataWarning_eps": "LPA: nosso {ours}, Yahoo {yahoo} — diferença maior que 1,5×",
   "dataWarning_bookValue": "P/VP: nosso {ours}, Yahoo {yahoo} — diferença maior que 1,5×",
@@ -167,5 +167,13 @@
   "sizeCapped": "Limitado pelo seu limite por ação.",
   "sizeBelowLot": "Menos de um lote ({lot} ações) cabe no seu risco de {risk} por posição.",
   "sizeHeld": "Você já tem {held} ações.",
-  "sizeNoPortfolio": "Informe suas posições ou caixa na página da carteira para ver um tamanho."
+  "sizeNoPortfolio": "Informe suas posições ou caixa na página da carteira para ver um tamanho.",
+  "fallingStepsTitle": "Um plano em etapas, se você quiser:",
+  "fallingStepNow": "Etapa 1, agora: {part}",
+  "fallingStep50": "Etapa {n}, quando o preço fechar acima da média de 50 dias ({level}): {part}",
+  "fallingStep200": "Etapa {n}, quando o preço fechar acima da média de 200 dias ({level}): {part}",
+  "fallingStepsNote": "Cada etapa só enquanto o veredito continuar BUY.",
+  "fallingPartShares": "{shares} ações",
+  "fallingPartThird": "cerca de um terço",
+  "fallingOneLot": "Seu tamanho é um lote ({shares} ações), então não dá para dividir: compre de uma vez ou espere a tendência virar."
 }

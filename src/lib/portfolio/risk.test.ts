@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { portfolioRisk, sizeForRisk, toJpy, type RiskPositionInput } from './risk';
+import { portfolioRisk, sizeForRisk, splitIntoSteps, toJpy, type RiskPositionInput } from './risk';
 
 const rules = { riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 };
 const pos = (over: Partial<RiskPositionInput>): RiskPositionInput => ({
@@ -70,5 +70,16 @@ describe('sizeForRisk', () => {
   it('null without a total or an exchange rate', () => {
     expect(sizeForRisk({ ...base, price: 3000, totalJpy: 0 })).toBeNull();
     expect(sizeForRisk({ ...base, price: 200, currency: 'USD' })).toBeNull();
+  });
+});
+
+describe('splitIntoSteps', () => {
+  it('up to three steps of whole lots, larger first', () => {
+    expect(splitIntoSteps(300, 100)).toEqual([100, 100, 100]);
+    expect(splitIntoSteps(500, 100)).toEqual([200, 200, 100]);
+    expect(splitIntoSteps(200, 100)).toEqual([100, 100]);
+    expect(splitIntoSteps(100, 100)).toEqual([100]);
+    expect(splitIntoSteps(22, 1)).toEqual([8, 7, 7]);
+    expect(splitIntoSteps(0, 100)).toEqual([]);
   });
 });

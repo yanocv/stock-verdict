@@ -41,7 +41,7 @@
   "dividendMismatch": "2つの配当額が25%以上異なります。どちらかを使う前に、会社の配当発表を確認してください。",
   "dividendRaisedNote": "実際の支払額は現在の配当額より遅れて反映されます（期末配当は期末後に支払われ、配当は増加傾向です）。",
   "dividendReplaced": "Yahooの配当は1株{yahoo}で、前年度の支払額の2倍を超え、支払額も急増していないため、低い方の支払額を使っています。会社の配当発表をご確認ください。",
-  "fallingKnife": "割安な水準ですが、株価はまだ下落傾向です。分割での購入や、トレンドの転換を待つことも検討できます。",
+  "fallingKnife": "割安な水準ですが、株価はまだ下落傾向です（50日・200日移動平均を下回っています）。分割での購入や、トレンドの転換を待つことも検討できます。",
   "dataWarningsTitle": "データ確認：気になる点があります。確認できるまで「買い」判定は出しません。",
   "dataWarning_eps": "EPS：当アプリ {ours}、Yahoo {yahoo}（1.5倍以上の差）",
   "dataWarning_bookValue": "PBR：当アプリ {ours}、Yahoo {yahoo}（1.5倍以上の差）",
@@ -167,5 +167,13 @@
   "sizeCapped": "1銘柄あたりの上限で抑えています。",
   "sizeBelowLot": "あなたの1銘柄あたりのリスク上限 {risk} では、1単元（{lot} 株）に届きません。",
   "sizeHeld": "すでに {held} 株を保有しています。",
-  "sizeNoPortfolio": "株数の目安を見るには、ポートフォリオのページで保有銘柄か現金を入力してください。"
+  "sizeNoPortfolio": "株数の目安を見るには、ポートフォリオのページで保有銘柄か現金を入力してください。",
+  "fallingStepsTitle": "分割で購入する場合の一例：",
+  "fallingStepNow": "第1段階（今）：{part}",
+  "fallingStep50": "第{n}段階（終値が50日移動平均 {level} を上回ったとき）：{part}",
+  "fallingStep200": "第{n}段階（終値が200日移動平均 {level} を上回ったとき）：{part}",
+  "fallingStepsNote": "各段階は、判定が BUY のままの場合に限ります。",
+  "fallingPartShares": "{shares} 株",
+  "fallingPartThird": "約3分の1",
+  "fallingOneLot": "あなたの株数の目安は1単元（{shares} 株）のため分割できません。一度に購入するか、トレンドの転換を待つことになります。"
 }

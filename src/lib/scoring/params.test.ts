@@ -42,7 +42,7 @@ describe('generateVerdict with engineParams override', () => {
         ...DEFAULT_ENGINE_PARAMS,
         verdict: {
           ...DEFAULT_ENGINE_PARAMS.verdict,
-          gates: { weakQualityMax: 0, qualityMin: 0, valueBuyMin: 0, fallingTechnicalMax: 0 },
+          gates: { weakQualityMax: 0, qualityMin: 0, valueBuyMin: 0 },
         },
       },
     });

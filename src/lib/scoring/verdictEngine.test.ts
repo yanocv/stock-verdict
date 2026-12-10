@@ -693,6 +693,26 @@ describe('verdict gates (owner, 2026-11-23)', () => {
     expect(r.fallingKnife).toBe(true);
     expect(r.reasons.bearish.some((x) => x.includes('still falling'))).toBe(true);
   });
+
+  it('an oversold fall still gets the warning (trend, not the technical score, decides)', () => {
+    const oversold: TechnicalIndicators = {
+      rsi: 22, rsiSignal: 'oversold', fiftyTwoWeekPosition: 5, sma50: 200, sma200: 220,
+      trendVsSma50: 'below', trendVsSma200: 'below',
+    };
+    const r = generateVerdict({ ...base, ...cheap, financials: strongMetrics, technicalIndicators: oversold });
+    expect(r.scores.technical).toBeGreaterThan(4);
+    expect(r.recommendation).toBe('BUY');
+    expect(r.fallingKnife).toBe(true);
+  });
+
+  it('no warning above the 50-day average', () => {
+    const turning: TechnicalIndicators = {
+      rsi: 45, rsiSignal: 'neutral', fiftyTwoWeekPosition: 30, sma50: 90, sma200: 220,
+      trendVsSma50: 'above', trendVsSma200: 'below',
+    };
+    const r = generateVerdict({ ...base, ...cheap, financials: strongMetrics, technicalIndicators: turning });
+    expect(r.fallingKnife).toBe(false);
+  });
 });
 
 describe('Health for banks and other financials', () => {

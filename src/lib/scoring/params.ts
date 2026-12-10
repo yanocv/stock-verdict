@@ -47,14 +47,15 @@ export interface EngineParams {
      * Verdict gates (owner, 2026-11-23). Quality = average of the financials
      * and health scores. AVOID: quality < weakQualityMax (a weak business;
      * a high price alone gives WAIT). BUY: quality ≥ qualityMin, valuation ≥ valueBuyMin, a fair
-     * value, and reward-to-risk ≥ minRewardToRisk. A BUY with technical ≤
-     * fallingTechnicalMax gets the falling-price warning. Otherwise WAIT.
+     * value, and reward-to-risk ≥ minRewardToRisk. Otherwise WAIT. A BUY
+     * whose price is under both its 50- and 200-day averages gets the
+     * falling-price plan (5c step 3; no parameter, replaced the old
+     * technical ≤ 4 test on 2026-12-10).
      */
     gates: {
       weakQualityMax: number;
       qualityMin: number;
       valueBuyMin: number;
-      fallingTechnicalMax: number;
     };
   };
   /**
@@ -293,7 +294,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     minRewardToRisk: 2,
     stopLossPct: 0.15,
     exitPlan: { firstShare: 0.25, secondStepAbove: 0.10, secondShareOfRest: 0.5 },
-    gates: { weakQualityMax: 3, qualityMin: 5.5, valueBuyMin: 8, fallingTechnicalMax: 4 },
+    gates: { weakQualityMax: 3, qualityMin: 5.5, valueBuyMin: 8 },
   },
   expectations: { gapPts: 0.06 },
   health: {

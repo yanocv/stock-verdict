@@ -158,3 +158,19 @@ export function sizeForRisk(i: SizeInput): SizeResult | null {
     lossToStopJpy: shares * lossPerShare,
   };
 }
+
+/**
+ * Splits a position into up to `parts` steps of whole lots, as even as
+ * possible, larger steps first (5c step 3). 300 shares in 100-share lots →
+ * [100, 100, 100]; 200 → [100, 100]; 100 → [100]; 22 single shares → [8, 7, 7].
+ */
+export function splitIntoSteps(shares: number, lot: number, parts = 3): number[] {
+  const lots = Math.floor(shares / lot);
+  if (lots <= 0 || parts < 1) {
+    return [];
+  }
+  const n = Math.min(parts, lots);
+  const base = Math.floor(lots / n);
+  const extra = lots % n;
+  return Array.from({ length: n }, (_, i) => (base + (i < extra ? 1 : 0)) * lot);
+}

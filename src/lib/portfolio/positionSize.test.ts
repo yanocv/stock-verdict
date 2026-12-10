@@ -41,6 +41,16 @@ describe('positionSizeFor', () => {
     s.close();
   });
 
+  it('falling price: the size comes split into steps', () => {
+    const s = openPortfolioStore(':memory:');
+    s.saveCash(30_000_000);
+    const r = positionSizeFor(s, {}, { ticker: '8253.T', price: 4811, currency: 'JPY', falling: true });
+    // 1% of ¥30M ÷ (¥4,811 × 15%) = 415 → 400 shares → steps 200 / 100 / 100
+    expect(r).toMatchObject({ status: 'ok', shares: 400, steps: [200, 100, 100] });
+    expect(positionSizeFor(s, {}, { ticker: '8253.T', price: 4811, currency: 'JPY' })).toMatchObject({ steps: null });
+    s.close();
+  });
+
   it('lots: 100 in Tokyo, 1 elsewhere', () => {
     expect(lotFor('7203.T')).toBe(100);
     expect(lotFor('AAPL')).toBe(1);

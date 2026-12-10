@@ -22,7 +22,7 @@ export default function Home() {
   const { data, isLoading, isError, error } = useStock(ticker, submitted);
   // "Your size" on a BUY, from the user's portfolio (5c step 2; local only)
   const sizeFor = data?.verdict.recommendation === 'BUY'
-    ? { ticker: data.overview.ticker, price: data.overview.currentPrice, currency: data.overview.currency }
+    ? { ticker: data.overview.ticker, price: data.overview.currentPrice, currency: data.overview.currency, falling: data.verdict.fallingKnife === true }
     : null;
   const { data: positionSize } = usePositionSize(sizeFor);
 

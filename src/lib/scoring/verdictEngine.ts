@@ -9,6 +9,7 @@ import type {
 } from '@/types';
 import type { IndustryBenchmarks } from '@/lib/benchmarks/industries';
 import type { TechnicalIndicators } from '@/types/technicals';
+import { isFalling } from './trend';
 import { classifyLynchCategory } from '@/lib/classifiers/lynchCategory';
 import { dcfFairValue } from '@/lib/formulas/valuation';
 import type { EngineParams } from './params';
@@ -394,7 +395,10 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
       : passesBuyGates && !blockedByData
         ? 'BUY'
         : 'WAIT';
-  const fallingKnife = recommendation === 'BUY' && scores.technical <= g.fallingTechnicalMax;
+  // Falling knife (5c step 3): price under both its 50- and 200-day averages.
+  // Read from the trend itself, not the technical score, where an oversold
+  // RSI (+2) could hide a steep fall. Display only: the verdict stays BUY.
+  const fallingKnife = recommendation === 'BUY' && isFalling(technicalIndicators ?? null);
   const suggestedBuyPrice =
     displayFairValue !== null
       ? displayFairValue * entryFactor

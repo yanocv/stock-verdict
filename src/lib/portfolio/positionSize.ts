@@ -3,7 +3,7 @@ import { normalizeTicker } from '@/lib/tickers';
 import type { LivePrice } from '@/lib/services/quoteService';
 import { USD_JPY } from '@/lib/services/quoteService';
 import { buildPortfolioView } from './portfolioView';
-import { sizeForRisk, toJpy, type SizeResult } from './risk';
+import { sizeForRisk, splitIntoSteps, toJpy, type SizeResult } from './risk';
 import { marketOf } from './marketClose';
 
 /** What the verdict card shows as "your size" (ENGINE_SPEC 5c step 2, CALCULATIONS §11.2). */
@@ -21,6 +21,8 @@ export type PositionSize =
       lot: number;
       /** Shares of this stock already held in open positions */
       heldShares: number;
+      /** When the price is falling: the size split into up to 3 steps of whole lots (5c step 3), else null */
+      steps: number[] | null;
     })
   | { status: 'no-portfolio' }
   | { status: 'no-rate' };
@@ -31,7 +33,7 @@ export const lotFor = (ticker: string): number => (marketOf(ticker) === 'JP' ? 1
 export function positionSizeFor(
   store: PortfolioStore,
   live: Readonly<Record<string, LivePrice>>,
-  stock: { ticker: string; price: number; currency: string }
+  stock: { ticker: string; price: number; currency: string; falling?: boolean }
 ): PositionSize {
   const ticker = normalizeTicker(stock.ticker);
   const rules = store.rules();
@@ -59,5 +61,6 @@ export function positionSizeFor(
     cost: size.shares * stock.price,
     lot,
     heldShares,
+    steps: stock.falling ? splitIntoSteps(size.shares, lot) : null,
   };
 }

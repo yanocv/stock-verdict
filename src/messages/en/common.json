@@ -41,7 +41,7 @@
   "dividendMismatch": "The two dividend figures disagree by more than 25%. Check the company's own dividend announcement before relying on either.",
   "dividendRaisedNote": "The cash paid lags the current rate: the year-end dividend is paid after the year ends, and the dividend has been rising.",
   "dividendReplaced": "Yahoo shows {yahoo} per share, more than twice what was paid last year, and the paid amount hasn't jumped, so the lower paid figure is used. Check the company's own dividend announcement.",
-  "fallingKnife": "Good price, but still falling — consider buying in steps or waiting for the trend to turn.",
+  "fallingKnife": "Good price, but still falling: the price is under its 50- and 200-day averages. You could buy in steps, or wait for the trend to turn.",
   "dataWarningsTitle": "Data check: something looks off. A BUY is blocked until it is checked.",
   "dataWarning_eps": "EPS: ours {ours}, Yahoo {yahoo} — more than 1.5× apart",
   "dataWarning_bookValue": "P/B: ours {ours}, Yahoo {yahoo} — more than 1.5× apart",
@@ -167,5 +167,13 @@
   "sizeCapped": "Capped by your limit per stock.",
   "sizeBelowLot": "Less than one lot ({lot} shares) fits your {risk} risk per position.",
   "sizeHeld": "You already hold {held} shares.",
-  "sizeNoPortfolio": "Enter your positions or cash on the portfolio page to see a size."
+  "sizeNoPortfolio": "Enter your positions or cash on the portfolio page to see a size.",
+  "fallingStepsTitle": "A plan in steps, if you choose:",
+  "fallingStepNow": "Step 1, now: {part}",
+  "fallingStep50": "Step {n}, when the price closes back above its 50-day average ({level}): {part}",
+  "fallingStep200": "Step {n}, when the price closes back above its 200-day average ({level}): {part}",
+  "fallingStepsNote": "Each step only while the verdict is still BUY.",
+  "fallingPartShares": "{shares} shares",
+  "fallingPartThird": "about a third",
+  "fallingOneLot": "Your size is one lot ({shares} shares), so it can't be split: buy it at once, or wait for the trend to turn."
 }
