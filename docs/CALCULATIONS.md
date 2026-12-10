@@ -117,6 +117,14 @@ Official figures from the FSA's EDINET API v2 (spec "EDINET API仕様書 Version
 
 **First real run (2026-12-10, owner's key)**: the CSV layout (UTF-16LE, tab-separated, quoted) and the treasury-share context were as expected. Toyota (IFRS) and Credit Saison (IFRS): revenue, net income, equity, operating cash flow and shares all agree with Yahoo within 1% after the two fixes above; Toyota's capex is not found (own format).
 
+**Full Nikkei 225 run (2026-12-10)**, after the split check and the capex scope fix (agree / disagree / split / Yahoo missing / EDINET missing): revenue 199 / 19 / 0 / 2 / 5; net income 218 / 5 / 0 / 2 / 0; equity 216 / 6 / 0 / 2 / 1; operating cash flow 196 / 3 / 0 / 25 / 1; capex 154 / 13 / 0 / 37 / 21 (was 35 agree / 111 disagree before the scope fix); shares 194 / 8 / 21 / 2 / 0. What the disagreements are:
+- **Yahoo errors** (the filing is right): Nidec equity (Yahoo ¥19bn, filing ¥794bn); net income at Sompo (Yahoo ¥243bn, filing ¥640bn), MS&AD (¥787bn vs ¥511bn), Mitsubishi Heavy (¥245bn vs ¥332bn) and JPX (¥61bn vs ¥79bn).
+- **Different definitions, not errors**: revenue at banks, brokers and insurers (filing = ordinary income or total revenue, Yahoo = net revenue), ORIX, Takashimaya (net vs gross sales), and capex at carmakers (Nissan, Honda, Subaru: Yahoo includes vehicles leased to others).
+- **Archion** (543A.T): a new holding company whose first filing is the parent alone (one share, a small loss), so nothing compares.
+- 25 companies have a figure not found in the filing (mostly capex in a company's own format).
+
+The verdict still uses Yahoo's figures; how the filing figures feed it is not decided (DATA_PLAN step 3).
+
 ## 3. Market: macro score and regime
 
 ### 3.1 Index trend ([`formulas/indexTrend.ts`](../src/lib/formulas/indexTrend.ts))
