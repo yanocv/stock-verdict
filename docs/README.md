@@ -29,10 +29,10 @@ They feed the set above and will be merged into it, then retired or kept as back
 
 | File | Becomes part of |
 |---|---|
-| `PROJECT_SUMMARY_FOR_AI_AGENTS.md`, `docs_APP_FEATURES.md` | 1 Requirements |
+| `archive/PROJECT_SUMMARY_FOR_AI_AGENTS.md`, `archive/docs_APP_FEATURES.md` | 1 Requirements (done) |
 | `ENGINE_SPEC.md` (plans, owner decisions, principles) | 1, 6 |
 | `DATA_PLAN.md` (own calculations, second data source; proposal) | 2, 7, 11 |
 | `CALCULATIONS.md` (as-built maths) | 7 |
 | `DATABASE.md` (ER draft) | 8, 9 |
-| `docs_INVESTMENT_PHILOSOPHY.md`, `docs_MASTER_PARAMETERS.md` | 6, 7 (background) |
-| `docs_PROJECT_KNOWLEDGE_BASE.md`, `docs_PITCH_DECK.md` | Background |
+| `archive/docs_INVESTMENT_PHILOSOPHY.md`, `archive/docs_MASTER_PARAMETERS.md` | 6, 7 (background) |
+| `archive/docs_PROJECT_KNOWLEDGE_BASE.md`, `archive/docs_PITCH_DECK.md`, `archive/STATE_LOG.md` | Background |

@@ -53,8 +53,7 @@ export default withMermaid(
     // Working notes and legacy files stay in the repo but are not published.
     srcExclude: [
       'README.md',
-      'docs_*.md',
-      'PROJECT_SUMMARY_FOR_AI_AGENTS.md',
+      'archive/**',
       'CALCULATIONS.md',
       'DATABASE.md',
       'DATA_PLAN.md',

@@ -5,17 +5,17 @@ Next.js app that turns one ticker (US like `AAPL`, Tokyo like `7203` / `7203.T`)
 ## Read first
 
 - **`docs/README.md` — docs-first phase (owner, 2026-11-19): coding is paused until the 11-document set listed there is written and approved. Work through it in order; don't change source code meanwhile.**
-- `docs/PROJECT_SUMMARY_FOR_AI_AGENTS.md` — product, philosophy, progress
+- `docs/01-requirements.md`, `docs/03-business-flow.md` — what the product does (the numbered doc set is the source of truth)
 - `docs/CALCULATIONS.md` — how the system calculates everything today (as built), step by step
 - `docs/DATA_PLAN.md` — proposal (2026-12-03): calculate every ratio ourselves from raw figures, compare with official sources (EDINET, J-Quants Free, SEC EDGAR)
 - `docs/DATABASE.md` — ER diagram (Mermaid) for the SQLite database: verdict log first, then watchlist, positions, rules, alerts
 - `docs/ENGINE_SPEC.md` — source of truth for the verdict engine plans: current gaps, planned layers and gate order, owner decisions (§8, §9.6, §10.4), investing principles (§10), **the plan (§10.3)**
-- `docs/docs_INVESTMENT_PHILOSOPHY.md`, `docs/docs_MASTER_PARAMETERS.md` — background only; where they disagree with ENGINE_SPEC or the code, ENGINE_SPEC and the code win
+- `docs/archive/` — retired docs (old summary, features, philosophy, parameters, pitch, knowledge base): background only; where they disagree with the numbered docs, ENGINE_SPEC or the code, those win
 
 ## Working rules (owner's preferences)
 
 - Never commit and never push. Leave changes in the working tree; the owner reviews in VS Code and decides when to commit and push.
-- `dev` is the working branch. `master` is stale; CI runs on `dev`, `master` and `main`.
+- `dev` is the working and default branch (2026-12-10). `master` is stale; CI runs on `dev`, `master` and `main`.
 - Before saying something is done, run lint, typecheck and tests.
 - Changes that alter live verdicts must be called out so the owner can check real tickers.
 - **Document every rule, as built, in the same change** (owner, 2026-11-19): calculations, thresholds, weights, verdict logic, alert triggers, risk measures, data sources and database behaviour. As-built rules → `docs/CALCULATIONS.md`; plans and owner decisions → `docs/ENGINE_SPEC.md`; tables → `docs/DATABASE.md`. A change that affects a result isn't done until the docs describe it, so the app's full logic is on paper if it is ever launched.
@@ -74,11 +74,9 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - On Windows, run vitest from the path with an uppercase drive letter (`C:/Users/...`). From `c:/...` every suite fails with "Cannot read properties of undefined (reading 'config')" because vitest gets loaded twice
 - Balance sheet: use `completeBalanceSheet(stockData.balanceSheet, history)`; the raw snapshot has 0 for equity, assets and liabilities
 
-## State (2026-10-25)
+## History
 
-Done: lint fixed for Next 16; debug routes gated; model ID in env; technicals + DCF now feed the verdict; screener per-share fair value fixed; DCF growth = median of FCF CAGR / revenue CAGR / EPS growth, faded to terminal, capped 15%; missing data neutral + confidence penalty; ADR currency mismatch suppresses fair values; `params.ts`; ENGINE_SPEC v0.3 (§9 model proposal, owner decisions in §9.6: Japan first, NISA, JPY); §9 P1–P3, P8, P9 fixed (trend-based market regime; regime margin-of-safety bonus applied; live US 10Y and MoF JGB 10Y in the DCF; fair value by company type from current earnings (trailing EPS blended with analyst estimate) × cash conversion, earnings basis, P/B–ROE for financials, beta floor, sanity cap; conservative growth (inputs clipped, shrunk halfway to long-run); Yahoo sector/industry names mapped to benchmark sets incl. Industrials and Basic Materials; verdict decided on the displayed score); `docs/CALCULATIONS.md` written; investing principles (Graham + Housel) mapped in ENGINE_SPEC §10. Plan: ENGINE_SPEC §10.3. Owner approved §10 (P11–P14, exit plan with trailing stop on the last part, 2 : 1 reward-to-risk, SQLite for the verdict log); docs updated, source code not yet except P15 (no fair value when profit isn't from operations, e.g. SoftBank). P10 done 2026-11-15 (balance sheet completed from statement history; Graham book value per share and Buffett lens fair value fixed). P11 closed with no change 2026-11-19 (TOPIX implies ~7.5% cost of equity; model already at or above it). P12 done 2026-11-19 (bear/base/bull fair values shown as a range). P13 done 2026-11-19 (BUY needs reward ÷ risk ≥ 2 against the bear value or the 15% stop). ORIX fixed (P/B–ROE uses lower of latest and 4-year average ROE). P14 done 2026-11-19 (extra 5 pt discount when the fair value is uncertain). Next per ENGINE_SPEC §10.3: step 5, verdict log in SQLite (decision journal). Owner approved DATABASE.md and moved portfolio + rules + alerts (5b) and falling-knife + risk (5c) ahead of the backtest. Verdict log built in src/lib/db (2026-11-19), not yet called by the routes. Then the owner paused coding for a docs-first phase (docs/README.md); English, Markdown + Excel for table-heavy docs. Exception 2026-11-23: verdict now decided by gates (ENGINE_SPEC §10.3 step 5d, CALCULATIONS §6.4), FCF from annual statements, Tech Hardware/Semiconductors bands. Later 2026-11-23: banks on capital, AVOID only for weak business, EPS from statements when Yahoo contradicts, insurers on earnings, pharma band, next-year analyst growth, reverse DCF + expectations check, AI company research with budget guard (ENGINE_SPEC §11, CALCULATIONS §9), verdict log connected. Waiting on the owner's API key to run live research.
-
-Not verified against live data: Yahoo's `financialData.financialCurrency` for ADRs (e.g. TSM should be TWD).
+What was built and decided before 2026-12-10, in order: `docs/archive/STATE_LOG.md`. Add new history there, not here.
 
 ## Next
 
@@ -88,4 +86,4 @@ Diagrams (owner request, 2026-10-25):
 - ER diagram: draw it when the database and backend work starts (verdict log, watchlist, positions, alerts, rules). Screen list, transitions and screen contents: `docs/04-screen-transitions.md` (draft 2026-12-10); Figma designs follow in 05 Design (there is no `docs/design/` folder).
 - Business flow diagram: draw it at the end of the project.
 
-Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); make `dev` the default branch (GitHub settings), merge old docs into one source of truth, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6; Claude Code setup (2026-12-09): `.claude/settings.json` allows lint/typecheck/tests/snapshot and read-only git, denies `git commit` and `git push`; skills `/snapshot` (run + summarise the scan, owner-triggered) and `docs-rules` (done checklist). Still open: optional hook that lints edited files, trim this file.
+Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); finish merging `docs/archive/` into the numbered docs, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6; Claude Code setup (2026-12-09): `.claude/settings.json` allows lint/typecheck/tests/snapshot and read-only git, denies `git commit` and `git push`; skills `/snapshot` (run + summarise the scan, owner-triggered) and `docs-rules` (done checklist). Still open: optional hook that lints edited files.
