@@ -7,6 +7,9 @@ hero:
   tagline: COMPRAR, AGUARDAR ou EVITAR, com nota, valor justo, preço de compra e níveis de saída. Cada número explicado em linguagem simples.
   actions:
     - theme: brand
+      text: Experimentar ao vivo
+      link: https://kabucheck-three.vercel.app
+    - theme: alt
       text: Ler a documentação
       link: /pt/01-requirements
     - theme: alt

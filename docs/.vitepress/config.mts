@@ -16,6 +16,7 @@ const sidebarEn: DefaultTheme.SidebarItem[] = [
       { text: 'Business Flow', link: '/03-business-flow' },
     ],
   },
+  { text: 'Try it', items: [{ text: 'Live demo', link: '/demo' }] },
   // Add sections as documents are approved:
   // Design: 04 Screen Transitions, 05 Design
   // Verdict engine: 06 Specification Rules, 07 Calculation Rules
@@ -31,6 +32,7 @@ const sidebarJa: DefaultTheme.SidebarItem[] = [
       { text: '業務フロー図', link: '/ja/03-business-flow' },
     ],
   },
+  { text: '試す', items: [{ text: 'ライブデモ', link: '/ja/demo' }] },
 ]
 
 const sidebarPt: DefaultTheme.SidebarItem[] = [
@@ -41,6 +43,7 @@ const sidebarPt: DefaultTheme.SidebarItem[] = [
       { text: 'Fluxo de Negócio', link: '/pt/03-business-flow' },
     ],
   },
+  { text: 'Experimente', items: [{ text: 'Demo ao vivo', link: '/pt/demo' }] },
 ]
 
 export default withMermaid(
@@ -68,7 +71,10 @@ export default withMermaid(
         lang: 'en-US',
         description: 'A clear, explained verdict on any US or Japanese stock.',
         themeConfig: {
-          nav: [{ text: 'Docs', link: '/01-requirements' }],
+          nav: [
+            { text: 'Live demo', link: '/demo' },
+            { text: 'Docs', link: '/01-requirements' },
+          ],
           sidebar: sidebarEn,
           editLink: { pattern: `${GITHUB}/edit/dev/docs/:path`, text: 'Edit this page on GitHub' },
           footer: {
@@ -83,7 +89,10 @@ export default withMermaid(
         link: '/ja/',
         description: '日米の個別株に、理由つきの明確な判定を。',
         themeConfig: {
-          nav: [{ text: 'ドキュメント', link: '/ja/01-requirements' }],
+          nav: [
+            { text: 'ライブデモ', link: '/ja/demo' },
+            { text: 'ドキュメント', link: '/ja/01-requirements' },
+          ],
           sidebar: sidebarJa,
           editLink: { pattern: `${GITHUB}/edit/dev/docs/:path`, text: 'GitHub でこのページを編集' },
           outline: { label: '目次', level: [2, 3] },
@@ -105,7 +114,10 @@ export default withMermaid(
         link: '/pt/',
         description: 'Um veredito claro e explicado para ações dos EUA e do Japão.',
         themeConfig: {
-          nav: [{ text: 'Documentação', link: '/pt/01-requirements' }],
+          nav: [
+            { text: 'Demo ao vivo', link: '/pt/demo' },
+            { text: 'Documentação', link: '/pt/01-requirements' },
+          ],
           sidebar: sidebarPt,
           editLink: { pattern: `${GITHUB}/edit/dev/docs/:path`, text: 'Editar esta página no GitHub' },
           outline: { label: 'Nesta página', level: [2, 3] },

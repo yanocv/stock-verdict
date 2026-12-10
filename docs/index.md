@@ -7,6 +7,9 @@ hero:
   tagline: BUY, WAIT or AVOID, with a score, a fair value, a buy price and exit levels. Every number explained in plain language.
   actions:
     - theme: brand
+      text: Try it live
+      link: https://kabucheck-three.vercel.app
+    - theme: alt
       text: Read the docs
       link: /01-requirements
     - theme: alt

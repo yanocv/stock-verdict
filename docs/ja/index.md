@@ -7,6 +7,9 @@ hero:
   tagline: 判定は「買い・様子見・回避」の 3 種類。スコア、適正価格、買い目安価格、出口の目安まで、すべての数字を平易な言葉で説明します。
   actions:
     - theme: brand
+      text: ライブで試す
+      link: https://kabucheck-three.vercel.app
+    - theme: alt
       text: ドキュメントを読む
       link: /ja/01-requirements
     - theme: alt
