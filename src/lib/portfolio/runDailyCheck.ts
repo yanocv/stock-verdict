@@ -2,7 +2,7 @@ import type { CheckTrigger, PortfolioStore } from '@/lib/db/portfolioStore';
 import type { VerdictLog } from '@/lib/db/verdictLog';
 import type { LivePrice } from '@/lib/services/quoteService';
 import { checkPosition, type CheckAlert } from './dailyCheck';
-import { checkDue } from '@/lib/markets/marketClose';
+import { checkDue, isWeekClose, marketOf } from '@/lib/markets/marketClose';
 
 export interface DailyCheckSummary {
   checked: number;
@@ -21,7 +21,8 @@ export function runDailyCheck(
   store: PortfolioStore,
   verdictLog: VerdictLog | null,
   prices: Readonly<Record<string, number>>,
-  trigger: CheckTrigger = 'manual'
+  trigger: CheckTrigger = 'manual',
+  now: Date = new Date()
 ): DailyCheckSummary {
   const rules = store.rules();
   const summary: DailyCheckSummary = { checked: 0, noPrice: [], alerts: [] };
@@ -40,6 +41,7 @@ export function runDailyCheck(
         fairValue: latest?.fairValue ?? null,
         verdict: latest?.recommendation ?? null,
         alreadyFired: store.firedTypes(pos.id),
+        weekClose: isWeekClose(marketOf(pos.ticker), now),
       },
       rules
     );
@@ -70,5 +72,5 @@ export function autoCheckIfDue(
   if (!checkDue(store.lastCheck()?.checkedAt ?? null, tickers, now) || !tickers.some((t) => live[t] !== undefined)) {
     return null;
   }
-  return runDailyCheck(store, verdictLog, priceMap(live), 'auto');
+  return runDailyCheck(store, verdictLog, priceMap(live), 'auto', now);
 }

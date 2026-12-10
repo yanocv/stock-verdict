@@ -5,8 +5,9 @@
  */
 
 export const TRACK_RULES = {
-  /** Stop from the entry close, checked on daily closes */
-  stopPct: 0.15,
+  /** Stop from the entry close: 20% on weekly closes since 2026-12-10 (dated change, ENGINE_SPEC §10.5); 15% on daily closes before */
+  stopPct: 0.2,
+  stopBasis: 'weekly' as 'daily' | 'weekly',
   /** Cost per trade per side (buy and sell) */
   costPerSide: 0.001,
   holdMonths: [6, 12] as const,
@@ -86,23 +87,42 @@ export function addMonths(date: string, n: number): string {
 
 const firstOnOrAfter = (bars: readonly Bar[], date: string) => bars.find((b) => b.date >= date) ?? null;
 
+/**
+ * How the stop is checked. The track record always uses the fixed rule
+ * (20% under the entry close, weekly closes); other rules exist only for the
+ * backtest's stop comparison (CALCULATIONS §13.1).
+ */
+export interface StopRule {
+  pct: number;
+  /** 'weekly': checked only on the last trading day of each week */
+  basis: 'daily' | 'weekly';
+  /** Level follows the highest close since entry instead of the entry close */
+  trailing: boolean;
+}
+
+export const TRACK_STOP: StopRule = { pct: TRACK_RULES.stopPct, basis: TRACK_RULES.stopBasis, trailing: false };
+
+/** Monday-based week number, to find the last trading day of each week. */
+const weekOf = (date: string) => Math.floor((Date.parse(`${date}T00:00:00Z`) / 86_400_000 + 3) / 7);
+
 /** Value of one stock from entry: stop applied or not; costs added at the end. */
-function stockPath(bars: readonly Bar[], entryDate: string, endTarget: string, benchLast: string, withStop: boolean) {
-  const entry = firstOnOrAfter(bars, entryDate);
+function stockPath(bars: readonly Bar[], entryDate: string, endTarget: string, benchLast: string, stop: StopRule | null) {
+  const entryIndex = bars.findIndex((b) => b.date >= entryDate);
+  const entry = entryIndex >= 0 ? bars[entryIndex]! : null;
   if (!entry) {
     return null;
   }
-  const stopLevel = entry.close * (1 - TRACK_RULES.stopPct);
+  let high = entry.close;
   const path = new Map<string, number>();
   let exit: Bar = entry;
   let reason: ExitReason = 'to-date';
-  for (const b of bars) {
-    if (b.date <= entry.date) {
-      continue;
-    }
+  for (let i = entryIndex + 1; i < bars.length; i++) {
+    const b = bars[i]!;
     path.set(b.date, b.close / entry.close);
     exit = b;
-    if (withStop && b.close <= stopLevel) {
+    high = Math.max(high, b.close);
+    const checkToday = stop !== null && (stop.basis === 'daily' || i === bars.length - 1 || weekOf(bars[i + 1]!.date) !== weekOf(b.date));
+    if (stop && checkToday && b.close <= (stop.trailing ? high : entry.close) * (1 - stop.pct)) {
       reason = 'stop';
       break;
     }
@@ -123,7 +143,8 @@ function stockPath(bars: readonly Bar[], entryDate: string, endTarget: string, b
 export function evaluateCohort(
   cohort: CohortInput,
   bars: Readonly<Record<string, readonly Bar[]>>,
-  benchmarkBars: readonly Bar[]
+  benchmarkBars: readonly Bar[],
+  stop: StopRule = TRACK_STOP
 ): CohortResult {
   const runDay = tokyoDate(cohort.runAt);
   const firstTradingDay = benchmarkBars.find((b) => b.date.slice(0, 7) === cohort.month)?.date ?? null;
@@ -145,8 +166,8 @@ export function evaluateCohort(
     const benchExit = firstOnOrAfter(benchmarkBars, endTarget) ?? benchmarkBars.at(-1)!;
     const complete = benchExit.date >= endTarget;
 
-    const withStop = cohort.tickers.map((t) => stockPath(bars[t] ?? [], entryBar.date, endTarget, benchLast, true));
-    const noStop = cohort.tickers.map((t) => stockPath(bars[t] ?? [], entryBar.date, endTarget, benchLast, false));
+    const withStop = cohort.tickers.map((t) => stockPath(bars[t] ?? [], entryBar.date, endTarget, benchLast, stop));
+    const noStop = cohort.tickers.map((t) => stockPath(bars[t] ?? [], entryBar.date, endTarget, benchLast, null));
     const priced = withStop.filter((x) => x !== null);
     const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
     const basket = mean(priced.map((x) => x.ret));

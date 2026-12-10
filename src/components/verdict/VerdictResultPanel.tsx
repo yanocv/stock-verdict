@@ -145,6 +145,7 @@ function PositionSizeLine({ size, currency, t }: {
               shares: size.shares.toLocaleString(),
               cost: formatCurrency(size.cost, currency),
               stop: Math.round(size.stopPct * 100),
+              sized: Math.round(size.sizingStopPct * 1000) / 10,
               loss: formatCurrency(size.lossToStopJpy, 'JPY'),
               lossPct: pct(size.lossPct),
               risk: pct(size.riskPerTradePct),

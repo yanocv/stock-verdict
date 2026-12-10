@@ -30,11 +30,11 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
 npm run typecheck
-npm run test:run    # vitest; 634 tests as of 2026-12-10
+npm run test:run    # vitest; 637 tests as of 2026-12-10
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
 npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
-npm run backtest      # price-only signals (falling, momentum) on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
+npm run backtest      # price-only signals (falling, momentum) and stop rules on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
 npm run edinet-check  # EDINET (official annual reports) vs Yahoo → data/edinet/check.md; needs EDINET_API_KEY; EDINET_TICKERS=7203,8253 for a few
 ```
 

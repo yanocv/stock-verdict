@@ -40,3 +40,17 @@ describe('finishedBars', () => {
     expect(finishedBars(bars, 'US', new Date('2026-12-10T18:00:00Z')).map((b) => b.date)).toEqual(['2026-12-09']); // 13:00 New York
   });
 });
+
+describe('isWeekClose', () => {
+  it('from the Friday close to Monday before the open, in each market', async () => {
+    const { isWeekClose } = await import('./marketClose');
+    // 2026-12-11 is a Friday. Tokyo closes 06:30 UTC; New York 21:00 UTC (EST)
+    expect(isWeekClose('JP', new Date('2026-12-11T06:00:00Z'))).toBe(false); // Friday session
+    expect(isWeekClose('JP', new Date('2026-12-11T07:00:00Z'))).toBe(true); // after Friday's close
+    expect(isWeekClose('JP', new Date('2026-12-13T12:00:00Z'))).toBe(true); // Sunday
+    expect(isWeekClose('JP', new Date('2026-12-14T00:30:00Z'))).toBe(false); // Monday 09:30 JST, market open
+    expect(isWeekClose('JP', new Date('2026-12-10T07:00:00Z'))).toBe(false); // Thursday close
+    expect(isWeekClose('US', new Date('2026-12-11T22:00:00Z'))).toBe(true);
+    expect(isWeekClose('US', new Date('2026-12-11T20:00:00Z'))).toBe(false);
+  });
+});

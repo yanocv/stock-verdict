@@ -34,8 +34,10 @@ describe('runDailyCheck', () => {
   it('works without a verdict log: stop-loss only', () => {
     const s = openPortfolioStore(':memory:');
     s.addPosition({ ticker: 'AAPL', account: 'taxable', buyPrice: 200, shares: 10, boughtOn: '2026-12-01' });
-    const r = runDailyCheck(s, null, { AAPL: 160 });
-    expect(r.alerts).toEqual([expect.objectContaining({ type: 'stop-loss', level: 170, shares: 10, ticker: 'AAPL' })]);
+    // Wednesday: the weekly stop isn't checked; Friday after the New York close: it is
+    expect(runDailyCheck(s, null, { AAPL: 160 }, 'manual', new Date('2026-12-09T22:00:00Z')).alerts).toEqual([]);
+    const r = runDailyCheck(s, null, { AAPL: 160 }, 'manual', new Date('2026-12-11T22:00:00Z'));
+    expect(r.alerts).toEqual([expect.objectContaining({ type: 'stop-loss', level: 160, shares: 10, ticker: 'AAPL' })]);
     s.close();
   });
 });

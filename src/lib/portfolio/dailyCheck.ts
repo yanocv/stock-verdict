@@ -5,7 +5,7 @@ import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
  * Daily check of one held position against the user's own rules (ENGINE_SPEC
  * §10.3 step 5b, CALCULATIONS §11). Pure: no database, no prices fetched.
  *
- * Alerts describe a price level and the user's own rule ("your 15% stop-loss
+ * Alerts describe a price level and the user's own rule ("your 20% stop-loss
  * was hit"), never an instruction to sell (Japan FIEA).
  */
 
@@ -27,7 +27,7 @@ export interface UserRules {
 }
 
 /**
- * Defaults: the same −15% stop and exit plan the verdict card shows (§10.4.2),
+ * Defaults: the same stop (−20%, weekly closes) and exit plan the verdict card shows (§10.4.2),
  * 10% trailing stop; risk 1% of the portfolio per position (§2.5: 1–2%),
  * 20% per stock, 30% per sector (§2.5 theme cap).
  */
@@ -77,6 +77,11 @@ export interface CheckInput {
   verdict: VerdictRecommendation | null;
   /** Once-per-position alerts already fired for this position */
   alreadyFired: ReadonlySet<CheckAlertType>;
+  /**
+   * The price is the week's last close (`isWeekClose`). With the weekly stop
+   * basis the stop-loss is checked only then; omitted = checked
+   */
+  weekClose?: boolean;
 }
 
 export interface CheckResult {
@@ -93,7 +98,8 @@ export function checkPosition(input: CheckInput, rules: UserRules = DEFAULT_USER
 
   if (pos.sharesHeld > 0 && price > 0) {
     const stop = pos.buyPrice * (1 - rules.stopLossPct);
-    if (price <= stop && fresh('stop-loss')) {
+    const stopCounts = DEFAULT_ENGINE_PARAMS.verdict.stopBasis === 'daily' || input.weekClose !== false;
+    if (stopCounts && price <= stop && fresh('stop-loss')) {
       alerts.push({ type: 'stop-loss', price, level: stop, shares: pos.sharesHeld });
     }
 

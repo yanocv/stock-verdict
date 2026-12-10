@@ -63,3 +63,32 @@ describe('price signals', () => {
     expect(md).toContain('| Falling (under both averages) |');
   });
 });
+
+describe('stop comparison', () => {
+  it('a wider stop is hit less often; weekly checks skip a one-day dip; trailing locks in a gain', async () => {
+    const { compareStops } = await import('./priceSignals');
+    const { evaluateCohort } = await import('@/lib/track/evaluate');
+    const bench = series(700, () => 100);
+    // Falls 18% for one day each month, then recovers
+    const dip = series(700, (i) => (i % 21 === 10 ? 82 : 100));
+    const rows = compareStops({ DIP: dip }, bench, '2020-11');
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    expect(byId['daily-15']!.stoppedShare).toBeGreaterThan(0.8); // all but cohorts that entered on a dip day
+    expect(byId['daily-20']!.stoppedShare).toBe(0);
+    expect(byId['none']!.stoppedShare).toBe(0);
+
+    // A Wednesday dip is not seen by the weekly check (Friday closes are back at 100)
+    const weekly = series(700, (i) => (i % 5 === 0 ? 82 : 100)); // the series starts on a Wednesday
+    const cohort = { id: 1, month: '2020-11', runAt: '2020-11-02T06:30:00.000Z', pilot: false, engineVersionId: null, tickers: ['W'] };
+    const w = evaluateCohort(cohort, { W: weekly }, bench, { pct: 0.15, basis: 'weekly', trailing: false });
+    const d = evaluateCohort(cohort, { W: weekly }, bench, { pct: 0.15, basis: 'daily', trailing: false });
+    expect(w.horizons[1]!.stocks[0]!.exitReason).toBe('held');
+    expect(d.horizons[1]!.stocks[0]!.exitReason).toBe('stop');
+
+    // Rises to 150 then falls to 115: a 20% trailing stop sells near 120, a fixed one never
+    const peak = series(700, (i) => (i < 100 ? 100 + i / 2 : Math.max(115, 150 - (i - 100)))); // peak within the 12 months
+    const t = evaluateCohort({ ...cohort, runAt: '2020-01-01T06:30:00.000Z', tickers: ['P'] }, { P: peak }, bench, { pct: 0.2, basis: 'daily', trailing: true });
+    expect(t.horizons[1]!.stocks[0]!.exitReason).toBe('stop');
+    expect(t.horizons[1]!.stocks[0]!.ret!).toBeGreaterThan(0.1);
+  });
+});

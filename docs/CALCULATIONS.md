@@ -107,12 +107,15 @@ Official figures from the FSA's EDINET API v2 (spec "EDINET API仕様書 Version
 5. **Figures** (`extractFigures` in [`edinet/xbrlCsv.ts`](../src/lib/edinet/xbrlCsv.ts)), for the fiscal year (context `CurrentYearDuration` for flows, `CurrentYearInstant` for balances). Group (連結) figures; the parent's (個別, `_NonConsolidatedMember`) only when the company reports no group figures. Accounting standard (J-GAAP, IFRS, US GAAP) from the element names. Element IDs are tried in order, the 経営指標等 summary first, the statements second (list in `CANDIDATES`):
    - revenue (J-GAAP also operating revenue, or ordinary income for banks), net income attributable to owners of the parent, operating cash flow, EPS;
    - equity attributable to owners: IFRS and US GAAP report it; J-GAAP = net assets − non-controlling interests − share options;
-   - capex = purchase of property, plant and equipment (intangibles not included, so it can be lower than Yahoo's);
+   - IFRS revenue: the income statement's total revenue **before** the summary figure, because some summaries show net revenue (Credit Saison: 純収益 ¥472.8bn in the summary, total revenue ¥546.3bn in the statement, the figure Yahoo reports);
+   - capex = purchase of fixed assets in one line where the company files it so (J-GAAP "purchase of non-current assets": railways, builders, utilities), else purchase of PPE **plus** purchase of intangible assets (software), the same scope as Yahoo's capital expenditure; for IFRS also the combined PPE-and-intangibles line (Credit Saison). Companies with their own format (Toyota includes vehicles leased to others) show as not found;
+   - a candidate written `*:Name` matches that name under **any prefix**: companies file some figures under their own prefix (Toyota's revenue is `jpcrp030000-asr_E02144-000:OperatingRevenuesIFRSKeyFinancialData`);
    - shares outstanding = issued shares (parent) − treasury shares.
-6. **Check** (`checkAgainstYahoo`): Yahoo's annual row with the same fiscal year end (±20 days). **Agree** when within **1%** (DATA_PLAN §3), otherwise **disagree**; a figure missing on one side is listed as such.
+6. **Check** (`checkAgainstYahoo`): Yahoo's annual row with the same fiscal year end (±20 days). **Agree** when within **1%** (DATA_PLAN §3), otherwise **disagree**; a figure missing on one side is listed as such. **Split**: shares that differ by a whole ratio (2, 3, 4, 5, 10…, within 1%; `isSplitRatio`) are a stock split after the year end (EDINET counts shares at the year end, Yahoo after the split), not an error.
+   Known definition differences, not errors: banks' and insurers' revenue (EDINET's 経常収益 / ordinary income vs Yahoo's net revenue).
 7. **Report**: `npm run edinet-check` → `data/edinet/check.md` (Nikkei 225) or `check-partial.md` (`EDINET_TICKERS=7203,8253`): counts per figure, every disagreement (largest first), figures not found in a filing (element names to add), companies with no report read.
 
-Not yet confirmed against a real filing (needs the key): the exact element IDs for some figures, the treasury-share context, and the CSV layout beyond the columns read (要素ID, コンテキストID, ユニットID, 値). The first run's "not found" list shows what to fix.
+**First real run (2026-12-10, owner's key)**: the CSV layout (UTF-16LE, tab-separated, quoted) and the treasury-share context were as expected. Toyota (IFRS) and Credit Saison (IFRS): revenue, net income, equity, operating cash flow and shares all agree with Yahoo within 1% after the two fixes above; Toyota's capex is not found (own format).
 
 ## 3. Market: macro score and regime
 
@@ -325,8 +328,8 @@ Overall = weighted average *(param `weights`)*: valuation **35%**, financials **
 - **Reasons** explain a missed BUY: "Good price, but business quality X is below 5.5 — WAIT instead of BUY", "Upside vs downside is X : 1, below 2 : 1 — WAIT instead of BUY", "Price is above the Buy Below of X — WAIT instead of BUY", or "Weak business: quality X of 10 — AVOID".
 - `verdict.buyMin` (7) and `verdict.avoidMax` (4) no longer decide the verdict; they are only the thresholds the confidence distance is measured from (§6.6).
 
-**Reward-to-risk** *(param `verdict.minRewardToRisk` 2, `verdict.stopLossPct` 0.15)*:
-- Reward = fair value − price. Risk = the **larger** of (price − bear value, §5.7) and the 15% stop-loss (price × 0.15): you risk at least your stop, even when the bear value is just under or above the price.
+**Reward-to-risk** *(param `verdict.minRewardToRisk` 2, `verdict.stopLossPct` 0.20 since 2026-12-10, 0.15 before)*:
+- Reward = fair value − price. Risk = the **larger** of (price − bear value, §5.7) and the 20% stop-loss (price × 0.20): you risk at least your stop, even when the bear value is just under or above the price. So a BUY needs at least **40%** upside to fair value (2 × 20%; 30% with the old 15% stop).
 - Rounded to one decimal, returned as `verdict.rewardToRisk`, shown in the reasons. No fair value → no ratio (and no BUY).
 
 ### 6.4a Data warnings ([`formulas/dataWarnings.ts`](../src/lib/formulas/dataWarnings.ts) `findDataWarnings`, since 2026-12-03)
@@ -353,7 +356,7 @@ The exit plan approved in ENGINE_SPEC §10.4.2, shown on the card under Buy Belo
 - **Take-profit 1** = fair value: take **25%** of the position.
 - **Take-profit 2** = fair value × **1.10**: take **half** of the rest.
 - **The rest**: the user's own trailing stop (no level shown; set per position once positions exist, step 5b).
-- **Stop-loss** = today's price × **0.85** (the same 15% as the reward-to-risk gate, §6.4). Measured from the user's own entry once positions exist.
+- **Stop-loss** = the decision price × **0.80** (the same 20% as the reward-to-risk gate, §6.4), **20%, checked on weekly closes** (since 2026-12-10, owner, after the stop comparison §13.1; 15% on daily closes before); the card says it is checked on weekly closes. Measured from the user's own entry once positions exist.
 - A level the price is already above is marked "reached". The levels move with the fair value every day.
 - Wording is levels and the user's own plan ("Your exit plan (price levels, not advice)"), never "sell now" (FIEA).
 
@@ -480,7 +483,7 @@ Built: the tables, the check, the `/portfolio` page with its API (step 2), and t
 
 | Rule | Default | Source |
 |---|---|---|
-| Stop-loss under the buy price | 15% | `verdict.stopLossPct` *(param)*, the same stop as the 2 : 1 gate (§6.4) |
+| Stop-loss under the buy price | 20%, weekly closes (15% daily until 2026-12-10) | `verdict.stopLossPct`, `verdict.stopBasis` *(param)*, the same stop as the 2 : 1 gate (§6.4) |
 | Take-profit 1 | at fair value: 25% of the shares bought | `verdict.exitPlan` *(param)*, as on the card (§6.5a) |
 | Take-profit 2 | at fair value × 1.10: half of the rest (37.5% of the shares bought) | same |
 | Trailing stop | 10% under the highest price since buying, on the shares still held | `DEFAULT_USER_RULES` |
@@ -488,7 +491,7 @@ Built: the tables, the check, the `/portfolio` page with its API (step 2), and t
 **The check** (`checkPosition`), per open position, given today's price and the stock's latest logged verdict (§8; its fair value and BUY/WAIT/AVOID):
 
 1. The highest price since buying becomes max(previous highest, today's price).
-2. **Stop-loss:** price ≤ buy price × (1 − 15%).
+2. **Stop-loss:** price ≤ buy price × (1 − 20%), **counted only on the week's last close** (`verdict.stopBasis` = weekly): from a Friday close until the next Monday's open (65.5 hours, `isWeekClose` in `markets/marketClose.ts`), so a check on any other day doesn't fire it. A Friday holiday skips that week's check (known limit). Take-profit and trailing-stop checks stay daily.
 3. **Take-profit 1:** price ≥ fair value. **Take-profit 2:** price ≥ fair value × 1.10. Both can fire on the same day. Skipped when the latest verdict has no fair value. Share counts are whole shares (rounded down), never more than the shares held.
 4. **Trailing stop:** price ≤ highest price × (1 − 10%), only once take-profit 2 has been reached: it guards the last part, as in the exit plan (ENGINE_SPEC §10.4.2). Before that, the stop-loss is the protection.
 5. **Verdict change:** the latest verdict differs from the one at the previous check. Reported every time it changes; nothing is reported when there was no earlier verdict.
@@ -506,7 +509,7 @@ The stop-loss, both take-profit steps and the trailing stop fire **at most once 
 - Either way the run is recorded in `daily_checks` (time, automatic or manual, positions checked, alerts, tickers with no price), and a manual check counts as the check for that close. No positions: no check. No price for any position (e.g. Yahoo down): the automatic check is skipped and not recorded, so the next page visit tries again.
 - The page shows when the last check ran and whether it was automatic. Nothing runs while the page is closed, and nothing notifies the user outside the page (options B, scheduled run, and C, notifications, are not built; ENGINE_SPEC 5b).
 
-**Alerts** are stored with the level crossed, the price, the shares the rule covers, the verdict that was used, and the time; each can be marked read. They describe a level and the user's own rule ("your 15% stop-loss was hit", "fair value reached: your first take-profit step"), never an instruction to sell (FIEA). The texts (en/ja/pt `alert*` keys) say which level was reached and how many shares the user's rule covers, e.g. 「{ticker}：株価 {price} が、あなたの損切りライン {level} に到達しました。ルールの対象は {shares} 株です。」 The page ends with a note that alerts are levels and the user's own rules, not instructions to buy or sell.
+**Alerts** are stored with the level crossed, the price, the shares the rule covers, the verdict that was used, and the time; each can be marked read. They describe a level and the user's own rule ("your 20% stop-loss was hit", "fair value reached: your first take-profit step"), never an instruction to sell (FIEA). The texts (en/ja/pt `alert*` keys) say which level was reached and how many shares the user's rule covers, e.g. 「{ticker}：週末の終値 {price} が、あなたの損切りライン {level} 以下になりました。ルールの対象は {shares} 株です。」 The page ends with a note that alerts are levels and the user's own rules, not instructions to buy or sell.
 
 ### 11.1 Portfolio value and risk ([`portfolio/risk.ts`](../src/lib/portfolio/risk.ts), since 2026-12-10, ENGINE_SPEC 5c step 1)
 
@@ -515,7 +518,7 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 - **Currency:** everything in yen (owner decision §9.6). US positions are converted at Yahoo's live USD/JPY (`JPY=X`). A position with no price, or in a currency other than yen or dollars, is left out of the totals and listed as "not counted".
 - **Total** = value of the open positions (live price × shares held) + **cash** the user enters (yen, 0 or more; owner choice 2026-12-10: positions plus cash, so the total follows prices).
 - **Weight** of a stock or sector = its value ÷ total. The **sector** is Yahoo's sector as saved in the verdict log's `stocks` table when the stock was last analysed; a stock never analysed counts as "Unknown", which is shown but never flagged.
-- **Loss to the stop** per position = (price − stop) × shares held, in yen; 0 when the price is already at or under the stop. The stop is the one that applies now: the higher of the stop-loss (15% under the buy price) and the trailing stop once armed (§11). **Loss if every stop is hit** = the sum, also as a share of the total.
+- **Loss to the stop** per position = (price − stop) × shares held, in yen; 0 when the price is already at or under the stop. The stop is the one that applies now: the higher of the stop-loss (20% under the buy price) and the trailing stop once armed (§11). **Loss if every stop is hit** = the sum, also as a share of the total.
 - **Limits** (the user's rules, editable; defaults from ENGINE_SPEC §2.5):
 
 | Limit | Default | Flagged when |
@@ -526,13 +529,13 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 
   A flag is a line in the card stating the level against the user's own limit ("7203.T is 30.0% of your portfolio, above your 20.0% limit per stock"), never an instruction to sell (FIEA).
 
-**Position size** (`sizeForRisk`; shown on the verdict card since 2026-12-10, §11.2): shares = the smaller of (total × risk per position) ÷ (price × stop %) and (total × per-stock limit) ÷ price, in yen, rounded down to the lot (100 shares for Tokyo, 1 elsewhere). Example: total ¥10M, 1%, 15% stop, price ¥3,000 → ¥100,000 ÷ ¥450 = 222 → **200 shares** (cost ¥600,000, loss at the stop ¥90,000).
+**Position size** (`sizeForRisk`; shown on the verdict card since 2026-12-10, §11.2): shares = the smaller of (total × risk per position) ÷ (price × stop %) and (total × per-stock limit) ÷ price, in yen, rounded down to the lot (100 shares for Tokyo, 1 elsewhere). Example: total ¥10M, 1%, 22.5% sizing stop (below), price ¥3,000 → ¥100,000 ÷ ¥675 = 148 → **100 shares** (cost ¥300,000, loss at the sizing stop ¥67,500).
 
 ### 11.2 "Your size" on the verdict card ([`portfolio/positionSize.ts`](../src/lib/portfolio/positionSize.ts) `positionSizeFor`, since 2026-12-10, ENGINE_SPEC 5c step 2)
 
 - **When:** only on a **BUY** card, under the exit plan, and only where the portfolio API answers (locally; production returns 404, so the line is not shown there). It does not change the verdict.
-- **Inputs:** today's price on the card, the stock's currency, the portfolio total of §11.1 (open positions at live prices + cash), the live USD/JPY for US stocks, and the user's rules: **their** stop-loss % (default 15%, the same as the card's exit plan unless they changed it), risk per position (1%) and per-stock limit (20%).
-- **Shares** = `sizeForRisk` (§11.1): the smaller of the risk limit and the per-stock limit, rounded down to the lot (**100 shares for Tokyo tickers, 1 elsewhere**). Example: ¥10M total, Credit Saison at ¥4,811: ¥100,000 ÷ (¥4,811 × 15%) = 138 → **100 shares**, about ¥481,100; loss at the stop ¥72,165 = 0.7% of the portfolio.
+- **Inputs:** today's price on the card, the stock's currency, the portfolio total of §11.1 (open positions at live prices + cash), the live USD/JPY for US stocks, and the user's rules: **their** stop-loss % (default 20%, the same as the card's exit plan unless they changed it), risk per position (1%) and per-stock limit (20%). With the weekly stop basis the size is worked out on the stop **plus 2.5 points** *(param `verdict.weeklyStopSizingBuffer`)*, because a fall during the week can go past the level before Friday's close is checked: 22.5% by default. The card says so ("sized for a fall of 22.5%").
+- **Shares** = `sizeForRisk` (§11.1): the smaller of the risk limit and the per-stock limit, rounded down to the lot (**100 shares for Tokyo tickers, 1 elsewhere**). Example: ¥20M total, Credit Saison at ¥4,811: ¥200,000 ÷ (¥4,811 × 22.5%) = 184 → **100 shares**, about ¥481,100; loss at the sizing stop ¥108,248 = 0.54% of the portfolio. With ¥10M the risk limit allows 92 shares, under one lot, so the card says the lot is too big for the rule.
 - **Shown:** shares, cost in the stock's currency, the loss at the user's stop in yen and as a share of the portfolio, and the user's limit; "capped by your limit per stock" when that limit set the number; "you already hold N shares" when open positions hold the stock (the size is **not** reduced by them: it is the size of one position under the rules); "less than one lot fits your risk per position" when 0 shares come out; "enter your positions or cash" when the total is 0. Nothing is shown when a US stock's dollar rate is missing or the currency is neither yen nor dollars.
 - Wording is the user's own limits, never "buy N shares" (FIEA).
 - **Falling price** (since 2026-12-10, 5c step 3): when the card shows the falling-price warning (§6.4), the size is also split into **up to 3 steps of whole lots**, as even as possible, larger first (`splitIntoSteps`: 300 → 100 / 100 / 100; 500 → 200 / 200 / 100; 200 → 100 / 100; 22 single shares → 8 / 7 / 7). The card lists: step 1 now; the next step when the price closes back above the lower of its 50- and 200-day averages; the last when it closes above the higher one; each only while the verdict is still BUY. Without a size (no portfolio, or production), the steps read "about a third". A size of one lot can't be split: the card says to buy it at once or wait for the trend to turn. It is "a plan in steps, if you choose", never an instruction (FIEA).
@@ -566,7 +569,7 @@ The forward test of the model against TOPIX, by the rules fixed on 2026-11-30 be
 **Judging a cohort** (`evaluateCohort`), from daily dividend- and split-adjusted closes (Yahoo chart, unofficial; [`services/adjustedPrices.ts`](../src/lib/services/adjustedPrices.ts); a session that hasn't closed yet is left out):
 - **Entry:** each stock's close on the **next trading day after the run** (Tokyo date; trading days from the benchmark).
 - **Exit:** the first close on or after entry + 6 months and entry + 12 months (same calendar day, clipped to the month's end).
-- **Stop:** the first daily close at or under entry × (1 − 15%) sells the stock at that close; its money stays in cash (0%) until the period ends. A **no-stop** version is always shown too.
+- **Stop:** the first **week's last close** at or under entry × (1 − 20%) sells the stock at that close; its money stays in cash (0%) until the period ends (dated rule change 2026-12-10, ENGINE_SPEC §10.5; before: 15% on any daily close). A **no-stop** version is always shown too.
 - **Costs:** 0.1% on the buy and 0.1% on the sell: return = exit ÷ entry × (1 − 0.001) ÷ (1 + 0.001) − 1. No tax (NISA).
 - **Delisted or taken over:** if a stock's prices end before the benchmark's, it is counted at its last traded close, never dropped (a tender-offer price is not known to the app).
 - **Basket:** equal weight, the average of the stocks' returns. **Benchmark:** 1306.T (NEXT FUNDS TOPIX ETF) adjusted close, entry to exit, no costs. **vs TOPIX** = basket − benchmark.
@@ -594,7 +597,7 @@ A test of **price-only signals** on past data, judged by **the same fixed rules 
    - every stock (the universe, equal weight): the baseline;
    - not falling / falling: falling = last close under both the 50- and 200-day simple averages (the verdict card's rule, §6.4);
    - top / bottom 20% by 12-1 month momentum: return from 252 to 21 trading days ago.
-4. **Judged** per signal: entry at the next day's close, −15% stop on daily closes (no-stop view too), 0.1% per side, equal weight, 6 and 12 months vs 1306.T. The report shows cohorts that finished 12 months, stocks per cohort, average excess return at 6 and 12 months (with and without the stop), share of cohorts that beat TOPIX, and the worst 12-month drawdown → `data/backtest/price-signals.md`.
+4. **Judged** per signal: entry at the next day's close, the track record's stop (−20% on weekly closes since 2026-12-10; the first run below used −15% daily) (no-stop view too), 0.1% per side, equal weight, 6 and 12 months vs 1306.T. The report shows cohorts that finished 12 months, stocks per cohort, average excess return at 6 and 12 months (with and without the stop), share of cohorts that beat TOPIX, and the worst 12-month drawdown → `data/backtest/price-signals.md`.
 5. **Survivorship bias**: the universe is today's index, so companies that left it are missing. Every row looks better than it was, and stocks that fell and recovered are over-represented, which makes the stop look **worse** than it would have been. Compare the rows with each other, not with zero.
 
 **First run (2026-12-10; 50 cohorts from 2021-11 finished 12 months)**, 12 months vs TOPIX, stop included (no stop in brackets):
@@ -607,7 +610,27 @@ A test of **price-only signals** on past data, judged by **the same fixed rules 
 | Top 20% momentum | 43 | −5.9% (+5.8%) | 29% | −34.3% |
 | Bottom 20% momentum | 43 | −5.8% (+1.4%) | 17% | −17.5% |
 
+**Rerun with the new track-record stop (−20% on weekly closes, 2026-12-10)**, 12 months vs TOPIX: every stock +0.8%, not falling +0.7%, falling −1.1%, top momentum +1.5% (worst drawdown −35.7%), bottom momentum −1.4%. Falling stocks still lag the rest by about 1.8 points a year.
+
 What it says, with the bias in mind:
 - **Falling stocks lagged by about 1.5–2 points a year.** That supports the falling-knife warning and buying in steps (5c), but it is too small for a hard gate (§10.5 decision 3 stands).
 - **Momentum**: top beat bottom by about 4 points a year without the stop, but with the deepest drawdown.
 - **The −15% stop on daily closes cost about 7 points over 12 months** in every row: stocks often fell 15% and recovered. This is the largest effect in the table, partly inflated by the survivorship bias, and it is a question for the exit plan (ENGINE_SPEC §10.4; the stop also sets the downside in the 2 : 1 gate). The track record's rules stay as fixed (stop included, no-stop view reported).
+
+### 13.1 Stop rules compared (`compareStops`, since 2026-12-10)
+
+The same cohorts (signal "every stock") judged with different stops (`STOP_VARIANTS`); only the stop changes. `evaluateCohort` takes an optional `StopRule` (`pct`, `basis` daily or weekly, `trailing`); the track record always uses the fixed rule (`TRACK_STOP`: 15% under the entry close, daily closes). Weekly = checked only on the last trading day of each week. Trailing = level under the highest close since entry. "Positions stopped" = share of stock positions closed by the stop within 12 months.
+
+**First run (2026-12-10, 50 cohorts)**, vs TOPIX:
+
+| Stop | 6 months | 12 months | Positions stopped | Worst drawdown (12 m) |
+|---|---|---|---|---|
+| −15%, daily closes (track-record rule, app default) | −1.4% | −4.4% | 37% | −21.7% |
+| −20%, daily closes | −0.3% | −1.7% | 24% | −22.4% |
+| −25%, daily closes | +0.5% | +0.3% | 15% | −23.0% |
+| −15%, weekly closes | +0.2% | −1.0% | 28% | −21.9% |
+| −20%, weekly closes | +0.8% | +0.8% | 18% | −22.5% |
+| −20% trailing, daily closes | −2.0% | −8.5% | 61% | −19.5% |
+| No stop | +1.4% | +3.1% | 0% | — |
+
+What it says, with survivorship bias in mind (every stop looks worse than it was): the −15% daily stop sold more than a third of positions within a year, and most of them recovered. Checking on weekly closes or widening to −20% gives back 3–6 points a year while the basket's worst drawdown barely changes (−21.7% → −22.5%), because the stop mostly sold stocks that came back, not the ones that sank further. A tight trailing stop is the worst rule here. No rule has been changed: the stop sets the app's default rule (`DEFAULT_USER_RULES.stopLossPct`), the downside in the 2 : 1 gate, the exit levels and "your size", and the track record's rules (§12) change only by a dated owner decision (ENGINE_SPEC §10.5).

@@ -1,3 +1,4 @@
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import type { PortfolioStore } from '@/lib/db/portfolioStore';
 import { normalizeTicker } from '@/lib/tickers';
 import type { LivePrice } from '@/lib/services/quoteService';
@@ -13,6 +14,8 @@ export type PositionSize =
       totalJpy: number;
       /** The user's stop-loss and risk per position used (decimals) */
       stopPct: number;
+      /** Stop the size was worked out on: the stop plus the weekly buffer */
+      sizingStopPct: number;
       riskPerTradePct: number;
       /** Loss at the stop as a share of the portfolio */
       lossPct: number;
@@ -46,7 +49,9 @@ export function positionSizeFor(
     return { status: 'no-rate' };
   }
   const lot = lotFor(ticker);
-  const size = sizeForRisk({ price: stock.price, stopPct: rules.stopLossPct, currency: stock.currency, usdJpy, totalJpy, rules, lot });
+  // A weekly stop can be passed during the week: size as if it were wider (CALCULATIONS §11.2)
+  const sizingStop = rules.stopLossPct + (DEFAULT_ENGINE_PARAMS.verdict.stopBasis === 'weekly' ? DEFAULT_ENGINE_PARAMS.verdict.weeklyStopSizingBuffer : 0);
+  const size = sizeForRisk({ price: stock.price, stopPct: sizingStop, currency: stock.currency, usdJpy, totalJpy, rules, lot });
   if (!size) {
     return { status: 'no-rate' };
   }
@@ -56,6 +61,7 @@ export function positionSizeFor(
     ...size,
     totalJpy,
     stopPct: rules.stopLossPct,
+    sizingStopPct: sizingStop,
     riskPerTradePct: rules.riskPerTradePct,
     lossPct: size.lossToStopJpy / totalJpy,
     cost: size.shares * stock.price,

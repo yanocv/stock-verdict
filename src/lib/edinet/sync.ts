@@ -92,7 +92,8 @@ export async function annualFigures(
   return { filing, figures };
 }
 
-export type CheckStatus = 'agree' | 'disagree' | 'yahoo-missing' | 'edinet-missing';
+/** 'split': shares differ by a whole ratio (2, 3, 4, 5, 10…): a stock split after the year end (EDINET counts before it, Yahoo after) */
+export type CheckStatus = 'agree' | 'disagree' | 'split' | 'yahoo-missing' | 'edinet-missing';
 
 export interface FigureCheck {
   field: 'revenue' | 'netIncome' | 'equity' | 'operatingCashFlow' | 'capex' | 'sharesOutstanding';
@@ -105,6 +106,15 @@ export interface FigureCheck {
 
 /** Agree within 1% (DATA_PLAN §3). */
 export const AGREE_WITHIN = 0.01;
+
+/** A whole split ratio (≥ 2, or its inverse for a reverse split) within 1%. */
+export function isSplitRatio(ratio: number): boolean {
+  if (!(ratio > 0)) {
+    return false;
+  }
+  const r = ratio >= 1 ? ratio : 1 / ratio;
+  return r >= 1.9 && Math.abs(r - Math.round(r)) / Math.round(r) <= AGREE_WITHIN;
+}
 
 /** Yahoo's annual period for the same fiscal year end (±20 days). */
 function samePeriod(periods: FinancialPeriod[], periodEnd: string): FinancialPeriod | null {
@@ -135,6 +145,9 @@ export function checkAgainstYahoo(figures: EdinetFigures, periodEnd: string, his
       return { field, edinet, yahoo, diff: null, status: 'yahoo-missing' };
     }
     const diff = edinet === 0 ? (yahoo === 0 ? 0 : Infinity) : (yahoo - edinet) / Math.abs(edinet);
-    return { field, edinet, yahoo, diff, status: Math.abs(diff) <= AGREE_WITHIN ? 'agree' : 'disagree' };
+    if (Math.abs(diff) <= AGREE_WITHIN) {
+      return { field, edinet, yahoo, diff, status: 'agree' };
+    }
+    return { field, edinet, yahoo, diff, status: field === 'sharesOutstanding' && isSplitRatio(yahoo / edinet) ? 'split' : 'disagree' };
   });
 }

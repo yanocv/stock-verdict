@@ -34,8 +34,20 @@ export interface EngineParams {
      * bear value is above the price.
      */
     minRewardToRisk: number;
-    /** Stop-loss below the entry price used as the downside in that case (decimal) */
+    /**
+     * Stop-loss below the entry price (decimal): the downside in that case,
+     * the card's stop level and the default user rule. 0.20 checked on weekly
+     * closes since 2026-12-10 (owner, after the stop comparison in
+     * CALCULATIONS §13.1); 0.15 on daily closes before.
+     */
     stopLossPct: number;
+    /** When the stop counts: on any daily close, or only on the week's last close */
+    stopBasis: 'daily' | 'weekly';
+    /**
+     * Added to the stop when sizing a position with a weekly stop: a fall
+     * during the week can go past the level before Friday's close is checked
+     */
+    weeklyStopSizingBuffer: number;
     /**
      * Exit plan shown as price levels (owner, 2026-12-09, ENGINE_SPEC 5z
      * option A; plan §10.4.2): take `firstShare` at fair value, then
@@ -300,7 +312,9 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     buyMin: 7,
     avoidMax: 4,
     minRewardToRisk: 2,
-    stopLossPct: 0.15,
+    stopLossPct: 0.2,
+    stopBasis: 'weekly',
+    weeklyStopSizingBuffer: 0.025,
     exitPlan: { firstShare: 0.25, secondStepAbove: 0.10, secondShareOfRest: 0.5 },
     gates: { weakQualityMax: 3, qualityMin: 5.5, valueBuyMin: 8 },
   },

@@ -13,8 +13,8 @@ const none = new Set<CheckAlertType>();
 const types = (r: ReturnType<typeof checkPosition>) => r.alerts.map((a) => a.type);
 
 describe('checkPosition', () => {
-  it('defaults match the verdict card: −15% stop, 25% at fair value, half the rest at +10%', () => {
-    expect(DEFAULT_USER_RULES.stopLossPct).toBe(0.15);
+  it('defaults match the verdict card: −20% stop, 25% at fair value, half the rest at +10%', () => {
+    expect(DEFAULT_USER_RULES.stopLossPct).toBe(0.2);
     expect(DEFAULT_USER_RULES.takeProfit).toEqual({ firstShare: 0.25, secondStepAbove: 0.1, secondShareOfRest: 0.5 });
     expect(DEFAULT_USER_RULES.trailingStopPct).toBe(0.1);
   });
@@ -25,10 +25,15 @@ describe('checkPosition', () => {
     expect(r.peakPrice).toBe(1100);
   });
 
-  it('stop-loss at 15% under the buy price, covering all shares held', () => {
-    const r = checkPosition({ position: pos(), price: 850, fairValue: 1500, verdict: 'BUY', alreadyFired: none });
-    expect(r.alerts).toEqual([{ type: 'stop-loss', price: 850, level: 850, shares: 400 }]);
-    expect(checkPosition({ position: pos(), price: 851, fairValue: 1500, verdict: 'BUY', alreadyFired: none }).alerts).toEqual([]);
+  it('stop-loss at 20% under the buy price, covering all shares held', () => {
+    const r = checkPosition({ position: pos(), price: 800, fairValue: 1500, verdict: 'BUY', alreadyFired: none });
+    expect(r.alerts).toEqual([{ type: 'stop-loss', price: 800, level: 800, shares: 400 }]);
+    expect(checkPosition({ position: pos(), price: 801, fairValue: 1500, verdict: 'BUY', alreadyFired: none }).alerts).toEqual([]);
+  });
+
+  it("weekly basis: the stop counts only on the week's close", () => {
+    expect(checkPosition({ position: pos(), price: 700, fairValue: 1500, verdict: 'BUY', alreadyFired: none, weekClose: false }).alerts).toEqual([]);
+    expect(types(checkPosition({ position: pos(), price: 700, fairValue: 1500, verdict: 'BUY', alreadyFired: none, weekClose: true }))).toEqual(['stop-loss']);
   });
 
   it('take-profit 1 at fair value: 25% of the shares bought', () => {
@@ -83,7 +88,7 @@ describe('checkPosition', () => {
 describe('positionLevels', () => {
   it('stop from the buy price, take-profits from the fair value, trailing only once armed', () => {
     const p = { buyPrice: 1000, peakPrice: 2000 };
-    expect(positionLevels(p, 1500, new Set())).toEqual({ stopLoss: 850, takeProfit1: 1500, takeProfit2: 1650.0000000000002, trailingStop: null });
-    expect(positionLevels(p, null, new Set(['take-profit-1', 'take-profit-2']))).toEqual({ stopLoss: 850, takeProfit1: null, takeProfit2: null, trailingStop: 1800 });
+    expect(positionLevels(p, 1500, new Set())).toEqual({ stopLoss: 800, takeProfit1: 1500, takeProfit2: 1650.0000000000002, trailingStop: null });
+    expect(positionLevels(p, null, new Set(['take-profit-1', 'take-profit-2']))).toEqual({ stopLoss: 800, takeProfit1: null, takeProfit2: null, trailingStop: 1800 });
   });
 });

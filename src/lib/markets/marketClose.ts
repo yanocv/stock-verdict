@@ -43,6 +43,18 @@ export function lastClose(market: Market, now: Date): Date {
   throw new Error('no close found');
 }
 
+/**
+ * True from a Friday close until the next Monday's open (65.5 hours, the same
+ * in Tokyo and New York): the last close is the week's close, so a weekly
+ * stop is checked. A Friday holiday skips that week's check (CALCULATIONS §11).
+ */
+export function isWeekClose(market: Market, now: Date = new Date()): boolean {
+  const close = lastClose(market, now);
+  const offsetMin = market === 'JP' ? 540 : newYorkOffsetMinutes(close);
+  const weekday = new Date(close.getTime() + offsetMin * 60_000).getUTCDay();
+  return weekday === 5 && now.getTime() - close.getTime() < 65.5 * HOUR;
+}
+
 /** True when a market the positions trade on has closed since the last check (or there was none). */
 export function checkDue(lastCheckAt: string | null, tickers: readonly string[], now: Date = new Date()): boolean {
   if (tickers.length === 0) {

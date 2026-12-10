@@ -21,11 +21,11 @@ const num = (n: number | null) => (n == null ? '—' : Math.round(n).toLocaleStr
 export function formatEdinetCheck(companies: CompanyCheck[], runAt: string): string {
   const out: string[] = [`# EDINET vs Yahoo, ${runAt}`, '', `${companies.length} companies. Agree = within 1% (DATA_PLAN §3). EDINET is the company's own annual securities report; where they disagree, EDINET is right unless the periods differ.`, ''];
 
-  out.push('| Figure | Agree | Disagree | Yahoo missing | EDINET missing |', '|---|---|---|---|---|');
+  out.push('| Figure | Agree | Disagree | Split since year end | Yahoo missing | EDINET missing |', '|---|---|---|---|---|---|');
   for (const f of FIELDS) {
     const all = companies.flatMap((c) => c.checks.filter((k) => k.field === f));
     const n = (s: FigureCheck['status']) => all.filter((k) => k.status === s).length;
-    out.push(`| ${f} | ${n('agree')} | ${n('disagree')} | ${n('yahoo-missing')} | ${n('edinet-missing')} |`);
+    out.push(`| ${f} | ${n('agree')} | ${n('disagree')} | ${n('split')} | ${n('yahoo-missing')} | ${n('edinet-missing')} |`);
   }
 
   const disagreements = companies.flatMap((c) => c.checks.filter((k) => k.status === 'disagree').map((k) => ({ c, k })));

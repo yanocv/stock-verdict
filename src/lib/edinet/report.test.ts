@@ -15,7 +15,7 @@ describe('formatEdinetCheck', () => {
       },
       { ticker: '9999.T', name: 'Nobody', periodEnd: null, docId: null, figures: null, checks: [], error: 'EDINET 404: Not Found' },
     ], '2026-12-10T00:00:00Z');
-    expect(md).toContain('| revenue | 0 | 1 | 0 | 0 |');
+    expect(md).toContain('| revenue | 0 | 1 | 0 | 0 | 0 |');
     expect(md.indexOf('netIncome | 80')).toBeLessThan(md.indexOf('revenue | 1,000'));
     expect(md).toContain('-50.0%');
     expect(md).toContain('- 7203.T Toyota (JGAAP): equity');

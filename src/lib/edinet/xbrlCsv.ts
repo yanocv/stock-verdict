@@ -97,7 +97,7 @@ export interface EdinetFigures {
   /** Equity attributable to owners of the parent */
   equity: number | null;
   operatingCashFlow: number | null;
-  /** Purchase of property, plant and equipment (positive); intangibles not included */
+  /** Purchase of property, plant and equipment plus intangible assets (positive), the same scope as Yahoo's capital expenditure */
   capex: number | null;
   /** Issued shares minus treasury shares at the fiscal year end */
   sharesOutstanding: number | null;
@@ -110,21 +110,29 @@ type Field = keyof EdinetFigures['sources'];
 const C = 'jpcrp_cor:';
 const S = 'SummaryOfBusinessResults';
 
-/** Element IDs tried in order, per standard (経営指標等 summary first, statements second). */
+/**
+ * Element IDs tried in order, per standard (経営指標等 summary first, statements
+ * second). "*:Name" matches the name under any prefix: companies file some
+ * figures under their own prefix (Toyota's revenue is
+ * `jpcrp030000-asr_E02144-000:OperatingRevenuesIFRSKeyFinancialData`).
+ */
 const CANDIDATES: Record<AccountingStandard, Partial<Record<Field, string[]>>> = {
   JGAAP: {
     revenue: [`${C}NetSales${S}`, `${C}Revenue${S}`, `${C}OperatingRevenue1${S}`, `${C}OperatingRevenue2${S}`, `${C}OrdinaryIncome${S}`, 'jppfs_cor:NetSales', 'jppfs_cor:OperatingRevenue1'],
     netIncome: [`${C}ProfitLossAttributableToOwnersOfParent${S}`, `${C}NetIncomeLoss${S}`, 'jppfs_cor:ProfitLossAttributableToOwnersOfParent'],
     operatingCashFlow: [`${C}NetCashProvidedByUsedInOperatingActivities${S}`, `${C}CashFlowsFromUsedInOperatingActivities${S}`, 'jppfs_cor:NetCashProvidedByUsedInOperatingActivities'],
-    capex: ['jppfs_cor:PurchaseOfPropertyPlantAndEquipmentInvCF'],
+    // Fixed assets in one line (railways, builders, utilities), or PPE alone (intangibles added below)
+    capex: ['jppfs_cor:PurchaseOfNoncurrentAssetsInvCF', 'jppfs_cor:PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssetsInvCF', 'jppfs_cor:PurchaseOfPropertyPlantAndEquipmentInvCF'],
     eps: [`${C}BasicEarningsLossPerShare${S}`],
   },
   IFRS: {
-    revenue: [`${C}RevenueIFRS${S}`, `${C}NetSalesIFRS${S}`, `${C}OperatingRevenuesIFRSKeyFinancialData`, 'jpigp_cor:RevenueIFRS', 'jpigp_cor:NetSalesIFRS'],
+    // Statement revenue first: some summaries show net revenue (Credit Saison 純収益 ¥472.8bn vs total revenue ¥546.3bn, the figure Yahoo reports)
+    revenue: ['jpigp_cor:RevenueIFRS', 'jpigp_cor:Revenue2IFRS', 'jpigp_cor:NetSalesIFRS', `${C}RevenueIFRS${S}`, `${C}NetSalesIFRS${S}`, '*:OperatingRevenuesIFRSKeyFinancialData', '*:TotalNetRevenuesIFRS', '*:SalesRevenuesIFRS'],
     netIncome: [`${C}ProfitLossAttributableToOwnersOfParentIFRS${S}`, 'jpigp_cor:ProfitLossAttributableToOwnersOfParentIFRS'],
     equity: [`${C}EquityAttributableToOwnersOfParentIFRS${S}`, 'jpigp_cor:EquityAttributableToOwnersOfParentIFRS'],
     operatingCashFlow: [`${C}CashFlowsFromUsedInOperatingActivitiesIFRS${S}`, 'jpigp_cor:NetCashProvidedByUsedInOperatingActivitiesIFRS'],
-    capex: ['jpigp_cor:PurchaseOfPropertyPlantAndEquipmentInvCFIFRS'],
+    // Fallback: one line for PPE and intangibles together (Credit Saison)
+    capex: ['jpigp_cor:PurchaseOfPropertyPlantAndEquipmentInvCFIFRS', 'jpigp_cor:PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssetsInvCFIFRS'],
     eps: [`${C}BasicEarningsLossPerShareIFRS${S}`],
   },
   USGAAP: {
@@ -165,15 +173,20 @@ export function extractFigures(facts: XbrlFact[]): EdinetFigures {
   const consolidated = facts.some((f) => f.context === 'CurrentYearDuration' && f.element.endsWith(S));
   const suffix = consolidated ? '' : '_NonConsolidatedMember';
   const byKey = new Map<string, XbrlFact>();
+  const byLocalName = new Map<string, XbrlFact>();
   for (const f of facts) {
     byKey.set(`${f.element}|${f.context}`, f);
+    const local = `${f.element.slice(f.element.indexOf(':') + 1)}|${f.context}`;
+    if (!byLocalName.has(local)) {
+      byLocalName.set(local, f);
+    }
   }
   const sources: EdinetFigures['sources'] = {};
   let currency = 'JPY';
 
   const pick = (field: Field, elements: string[], context: string): number | null => {
     for (const element of elements) {
-      const fact = byKey.get(`${element}|${context}`);
+      const fact = element.startsWith('*:') ? byLocalName.get(`${element.slice(2)}|${context}`) : byKey.get(`${element}|${context}`);
       const n = fact ? toNumber(fact.value) : null;
       if (fact && n != null) {
         sources[field] = element;
@@ -192,7 +205,20 @@ export function extractFigures(facts: XbrlFact[]): EdinetFigures {
   const revenue = pick('revenue', list('revenue'), duration);
   const netIncome = pick('netIncome', list('netIncome'), duration);
   const operatingCashFlow = pick('operatingCashFlow', list('operatingCashFlow'), duration);
-  const capexRaw = pick('capex', list('capex'), duration);
+  let capexRaw = pick('capex', list('capex'), duration);
+  // PPE alone: add the separate purchase of intangible assets (software), as Yahoo does
+  const ppeOnly = sources.capex === 'jppfs_cor:PurchaseOfPropertyPlantAndEquipmentInvCF' || sources.capex === 'jpigp_cor:PurchaseOfPropertyPlantAndEquipmentInvCFIFRS';
+  if (capexRaw != null && ppeOnly) {
+    const intangible = toNumber(
+      byKey.get(`jppfs_cor:PurchaseOfIntangibleAssetsInvCF|${duration}`)?.value ??
+        byKey.get(`jpigp_cor:PurchaseOfIntangibleAssetsInvCFIFRS|${duration}`)?.value ??
+        ''
+    );
+    if (intangible != null) {
+      capexRaw = -(Math.abs(capexRaw) + Math.abs(intangible));
+      sources.capex = `${sources.capex} + intangibles`;
+    }
+  }
   const eps = pick('eps', list('eps'), duration);
 
   let equity = pick('equity', list('equity'), instant);

@@ -2,10 +2,10 @@
  * Price-only backtest (ENGINE_SPEC §10.3 step 6, CALCULATIONS §13). Builds
  * monthly cohorts from past prices with a price-only signal and judges them by
  * the same fixed TOPIX rules as the track record (§10.5): entry at the next
- * day's close, −15% stop, 0.1% per side, 6 and 12 months vs 1306.T.
+ * day's close, −20% stop on weekly closes, 0.1% per side, 6 and 12 months vs 1306.T.
  * Pure: no fetching.
  */
-import { evaluateCohort, summarize, type Bar, type CohortInput, type CohortResult, type TrackSummary } from '@/lib/track/evaluate';
+import { evaluateCohort, summarize, type Bar, type CohortInput, type CohortResult, type StopRule, type TrackSummary } from '@/lib/track/evaluate';
 
 /** Closes up to and including the signal day, oldest first. */
 type Signal = (closes: readonly number[]) => boolean;
@@ -132,4 +132,63 @@ export function runPriceBacktest(
       avgStocks: cohorts.length ? mean(cohorts.map((c) => c.tickers.length)) : 0,
     };
   });
+}
+
+/** Stop rules compared on the same cohorts (CALCULATIONS §13.1). The first is the track record's fixed rule. */
+export const STOP_VARIANTS: { id: string; label: string; stop: StopRule }[] = [
+  { id: 'daily-15', label: '−15% under entry, daily closes (the rule until 2026-12-10)', stop: { pct: 0.15, basis: 'daily', trailing: false } },
+  { id: 'daily-20', label: '−20% under entry, daily closes', stop: { pct: 0.2, basis: 'daily', trailing: false } },
+  { id: 'daily-25', label: '−25% under entry, daily closes', stop: { pct: 0.25, basis: 'daily', trailing: false } },
+  { id: 'weekly-15', label: '−15% under entry, weekly closes', stop: { pct: 0.15, basis: 'weekly', trailing: false } },
+  { id: 'weekly-20', label: '−20% under entry, weekly closes (track-record rule since 2026-12-10)', stop: { pct: 0.2, basis: 'weekly', trailing: false } },
+  { id: 'trailing-20', label: '−20% under the highest close, daily closes (trailing)', stop: { pct: 0.2, basis: 'daily', trailing: true } },
+];
+
+export interface StopResult {
+  id: string;
+  label: string;
+  /** Average excess vs TOPIX over complete cohorts, 6 and 12 months; null = no stop */
+  excess6: number | null;
+  excess12: number | null;
+  worstDrawdown12: number | null;
+  /** Share of stock positions closed by the stop within 12 months */
+  stoppedShare: number | null;
+}
+
+/**
+ * Every stop variant (and no stop) on the same cohorts, built by one signal
+ * (default: every stock, so the stop is judged on the whole universe).
+ */
+export function compareStops(
+  bars: Readonly<Record<string, readonly Bar[]>>,
+  benchmark: readonly Bar[],
+  fromMonth: string,
+  signal: SignalDef = PRICE_SIGNALS[0]!
+): StopResult[] {
+  const cohorts = buildCohorts(signal, bars, benchmark, fromMonth);
+  const out: StopResult[] = STOP_VARIANTS.map((v) => {
+    const results = cohorts.map((c) => evaluateCohort(c, bars, benchmark, v.stop));
+    const s = summarize(results);
+    const h12 = results.flatMap((r) => r.horizons.filter((h) => h.months === 12 && h.status === 'complete').flatMap((h) => h.stocks));
+    const priced = h12.filter((x) => x.exitReason !== null);
+    return {
+      id: v.id,
+      label: v.label,
+      excess6: s.horizons.find((h) => h.months === 6)?.avgExcess ?? null,
+      excess12: s.horizons.find((h) => h.months === 12)?.avgExcess ?? null,
+      worstDrawdown12: s.horizons.find((h) => h.months === 12)?.worstDrawdown ?? null,
+      stoppedShare: priced.length ? priced.filter((x) => x.exitReason === 'stop').length / priced.length : null,
+    };
+  });
+  // No stop: the no-stop view of any run (identical across variants)
+  const base = summarize(cohorts.map((c) => evaluateCohort(c, bars, benchmark)));
+  out.push({
+    id: 'none',
+    label: 'No stop',
+    excess6: base.horizons.find((h) => h.months === 6)?.avgExcessNoStop ?? null,
+    excess12: base.horizons.find((h) => h.months === 12)?.avgExcessNoStop ?? null,
+    worstDrawdown12: null,
+    stoppedShare: 0,
+  });
+  return out;
 }

@@ -97,5 +97,9 @@ describe('checkAgainstYahoo', () => {
     const figures = { standard: 'JGAAP' as const, consolidated: true, currency: 'JPY', revenue: 1000, netIncome: 80, equity: 540, operatingCashFlow: 120, capex: 70, sharesOutstanding: null, eps: null, sources: {} };
     const byField = Object.fromEntries(checkAgainstYahoo(figures, '2025-03-31', history).map((c) => [c.field, c.status]));
     expect(byField).toEqual({ revenue: 'agree', netIncome: 'disagree', equity: 'yahoo-missing', operatingCashFlow: 'agree', capex: 'agree', sharesOutstanding: 'edinet-missing' });
+    // Shares 4× in Yahoo: a split after the year end, not an error
+    const split = checkAgainstYahoo({ ...figures, sharesOutstanding: 240 }, '2025-03-31', history).find((c) => c.field === 'sharesOutstanding');
+    expect(split?.status).toBe('split');
+    expect(checkAgainstYahoo({ ...figures, sharesOutstanding: 700 }, '2025-03-31', history).find((c) => c.field === 'sharesOutstanding')?.status).toBe('disagree');
   });
 });

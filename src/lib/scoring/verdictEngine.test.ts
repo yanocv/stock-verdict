@@ -604,8 +604,8 @@ describe('reward-to-risk gate (P13)', () => {
   const base = { financials: strongMetrics, balanceSheet, price: 150, industryBenchmarks: DEFAULT_BENCHMARKS };
 
   it('keeps BUY when upside is at least twice the downside to the bear value', () => {
-    // Reward 200 − 150 = 50; risk 150 − 125 = 25 → 2.0 : 1
-    const r = generateVerdict({ ...base, dcfFairValuePerShare: 200, bearFairValuePerShare: 125 });
+    // Reward 230 − 150 = 80; risk 150 − 110 = 40 (bear under the 20% stop at 120) → 2.0 : 1
+    const r = generateVerdict({ ...base, dcfFairValuePerShare: 230, bearFairValuePerShare: 110 });
     expect(r.rewardToRisk).toBe(2);
     expect(r.recommendation).toBe('BUY');
     expect(r.reasons.bullish).toContain('Upside vs downside is 2.0 : 1');
@@ -619,12 +619,12 @@ describe('reward-to-risk gate (P13)', () => {
     expect(r.reasons.bearish.some((x) => x.includes('below 2 : 1'))).toBe(true);
   });
 
-  it('uses the 15% stop-loss as the downside when the bear value is above or just under the price', () => {
-    // Reward 200 − 150 = 50; risk 15% × 150 = 22.5 → 2.2 : 1
+  it('uses the 20% stop-loss as the downside when the bear value is above or just under the price', () => {
+    // Reward 200 − 150 = 50; risk 20% × 150 = 30 → 1.7 : 1
     const r = generateVerdict({ ...base, dcfFairValuePerShare: 200, bearFairValuePerShare: 160 });
-    expect(r.rewardToRisk).toBe(2.2);
-    // Bear ¥146 is only ¥4 under the price: risk is still the ¥22.5 stop, not ¥4
-    expect(generateVerdict({ ...base, dcfFairValuePerShare: 200, bearFairValuePerShare: 146 }).rewardToRisk).toBe(2.2);
+    expect(r.rewardToRisk).toBe(1.7);
+    // Bear ¥146 is only ¥4 under the price: risk is still the ¥30 stop, not ¥4
+    expect(generateVerdict({ ...base, dcfFairValuePerShare: 200, bearFairValuePerShare: 146 }).rewardToRisk).toBe(1.7);
   });
 
   it('is skipped without a fair value (missing data stays neutral)', () => {
@@ -853,9 +853,9 @@ describe('BUY needs the price at or under Buy Below (step 5ac)', () => {
 describe('exit plan as levels (step 5z option A)', () => {
   const base = { financials: strongMetrics, balanceSheet, industryBenchmarks: DEFAULT_BENCHMARKS };
 
-  it('take-profit at fair value and +10%, stop-loss 15% under today\'s price', () => {
+  it('take-profit at fair value and +10%, stop-loss 20% under today\'s price', () => {
     const r = generateVerdict({ ...base, price: 150, dcfFairValuePerShare: 300 });
-    expect(r.exitLevels).toEqual({ takeProfit1: 300, takeProfit2: 330, stopLoss: 127.5, firstShare: 0.25, secondShareOfRest: 0.5 });
+    expect(r.exitLevels).toEqual({ takeProfit1: 300, takeProfit2: 330, stopLoss: 120, firstShare: 0.25, secondShareOfRest: 0.5 });
   });
 
   it('none without a fair value', () => {

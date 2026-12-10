@@ -22,9 +22,9 @@ describe('buildPortfolioView', () => {
     const [toyota, apple] = v.positions;
     expect(toyota).toMatchObject({ price: 3300, currency: 'JPY', gainAmount: 60000, peakPrice: 3300, verdict: { recommendation: 'BUY', fairValue: 4000 } });
     expect(toyota!.gainPct).toBeCloseTo(0.1);
-    expect(toyota!.levels).toMatchObject({ stopLoss: 2550, takeProfit1: 4000, trailingStop: null });
+    expect(toyota!.levels).toMatchObject({ stopLoss: 2400, takeProfit1: 4000, trailingStop: null });
     expect(apple).toMatchObject({ price: null, currency: 'USD', gainPct: null, verdict: null, levels: { takeProfit1: null } });
-    expect(v.rules.stopLossPct).toBe(0.15);
+    expect(v.rules.stopLossPct).toBe(0.2);
     s.close();
   });
 });

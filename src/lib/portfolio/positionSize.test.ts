@@ -10,14 +10,15 @@ describe('positionSizeFor', () => {
     s.close();
   });
 
-  it('¥10M in cash, 1% risk, 15% stop: Credit Saison at ¥4,811 → 100 shares (138 rounded down to the lot)', () => {
+  it('¥20M in cash, 1% risk, 20% weekly stop sized as 22.5%: Credit Saison at ¥4,811 → 100 shares (184 rounded down to the lot)', () => {
     const s = openPortfolioStore(':memory:');
-    s.saveCash(10_000_000);
+    s.saveCash(20_000_000);
     const r = positionSizeFor(s, {}, { ticker: '8253', price: 4811, currency: 'JPY' });
-    expect(r).toMatchObject({ status: 'ok', shares: 100, lot: 100, limitedBy: 'risk', cost: 481_100, totalJpy: 10_000_000, heldShares: 0 });
+    expect(r).toMatchObject({ status: 'ok', shares: 100, lot: 100, limitedBy: 'risk', cost: 481_100, totalJpy: 20_000_000, heldShares: 0, stopPct: 0.2 });
     if (r.status === 'ok') {
-      expect(r.lossToStopJpy).toBeCloseTo(72_165);
-      expect(r.lossPct).toBeCloseTo(0.0072, 4);
+      expect(r.sizingStopPct).toBeCloseTo(0.225, 9);
+      expect(r.lossToStopJpy).toBeCloseTo(108_247.5);
+      expect(r.lossPct).toBeCloseTo(0.0054, 4);
     }
     s.close();
   });
@@ -35,7 +36,7 @@ describe('positionSizeFor', () => {
     const s = openPortfolioStore(':memory:');
     s.saveCash(10_000_000);
     expect(positionSizeFor(s, { 'JPY=X': { price: 150, currency: 'JPY' } }, { ticker: 'AAPL', price: 200, currency: 'USD' })).toMatchObject({
-      status: 'ok', shares: 22, lot: 1, cost: 4400,
+      status: 'ok', shares: 14, lot: 1, cost: 2800, // ¥100,000 ÷ (¥30,000 × 22.5%) = 14.8
     });
     expect(positionSizeFor(s, {}, { ticker: 'AAPL', price: 200, currency: 'USD' })).toEqual({ status: 'no-rate' });
     s.close();
@@ -43,9 +44,9 @@ describe('positionSizeFor', () => {
 
   it('falling price: the size comes split into steps', () => {
     const s = openPortfolioStore(':memory:');
-    s.saveCash(30_000_000);
+    s.saveCash(50_000_000);
     const r = positionSizeFor(s, {}, { ticker: '8253.T', price: 4811, currency: 'JPY', falling: true });
-    // 1% of ¥30M ÷ (¥4,811 × 15%) = 415 → 400 shares → steps 200 / 100 / 100
+    // 1% of ¥50M ÷ (¥4,811 × 22.5%) = 461 → 400 shares → steps 200 / 100 / 100
     expect(r).toMatchObject({ status: 'ok', shares: 400, steps: [200, 100, 100] });
     expect(positionSizeFor(s, {}, { ticker: '8253.T', price: 4811, currency: 'JPY' })).toMatchObject({ steps: null });
     s.close();

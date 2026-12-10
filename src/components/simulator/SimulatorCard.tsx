@@ -90,7 +90,7 @@ export function SimulatorCard({ defaults }: { defaults: SimulatorDefaults }) {
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {t('simTry')}
-          {[-0.15, -0.1, 0.1, 0.25, 0.5].map((c) => (
+          {[-0.2, -0.1, 0.1, 0.25, 0.5].map((c) => (
             <button key={c} type="button" className={toggle(false)} onClick={() => preset(c)}>
               {c > 0 ? '+' : '−'}{Math.abs(c * 100)}%
             </button>
