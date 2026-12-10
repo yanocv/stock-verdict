@@ -18,7 +18,8 @@
     "snapshot": "vitest run --config vitest.snapshot.config.mts",
     "cohort": "vitest run --config vitest.track.config.mts trackCohort",
     "track-record": "vitest run --config vitest.track.config.mts trackRecord",
-    "edinet-check": "vitest run --config vitest.edinet.config.mts"
+    "edinet-check": "vitest run --config vitest.edinet.config.mts",
+    "backtest": "vitest run --config vitest.track.config.mts backtest"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

@@ -85,6 +85,7 @@ export async function fetchIndexPrices(): Promise<IndexPrices> {
 /** Everything the stock page returns, except the AI narrative (stock page only). */
 export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
 
+import { companyDrivers } from '@/lib/drivers/companyDrivers';
 export { normalizeTicker } from '@/lib/tickers';
 
 /**
@@ -309,6 +310,7 @@ export async function analyzeStock(
     fairValueEstimate,
     dataChecks: own.checks,
     japanFilter,
+    drivers: companyDrivers({ sector: liveOverview.sector, industry: liveOverview.industry, debtToEquity: financials.debtToEquity }),
     research: {
       status: researchStatus,
       researchedAt: research?.researchedAt ?? null,

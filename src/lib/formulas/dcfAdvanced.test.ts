@@ -193,7 +193,7 @@ describe('runAdvancedDCF', () => {
 
   it('clamps extreme beta values', () => {
     const highBeta = runAdvancedDCF({ ...baseParams, beta: 10 });
-    expect(highBeta.betaUsed).toBe(3);
+    expect(highBeta.betaUsed).toBe(DEFAULT_ENGINE_PARAMS.dcf.betaCap);
     const lowBeta = runAdvancedDCF({ ...baseParams, beta: 0.1 });
     expect(lowBeta.betaUsed).toBe(DEFAULT_ENGINE_PARAMS.dcf.betaFloor);
   });
@@ -445,13 +445,16 @@ describe('selectCashFlowBase', () => {
 
   it('credits no more than actual cash conversion when a company keeps reinvesting', () => {
     // JX-like: FCF −35, −46, 152, 32 vs net income 37, 103, 68, 105 → conversion 103 ÷ 313 ≈ 0.33
-    // ROE 25.8% would allow 1 − 3% ÷ 25.8% ≈ 88%; capped at the 33% that became cash
+    // ROE 25.8% would allow 1 − 3% ÷ 25.8% ≈ 88%; capped at the 33% that became cash, but never under the 40% floor
     const base = selectCashFlowBase({ ...fin, roe: 25.8 }, history([-35, -46, 152, 32], [37, 103, 68, 105]), 100, 0.03);
     expect(base!.basis).toBe('earnings');
-    expect(base!.amount).toBeCloseTo(1000 * (103 / 313), 6);
+    expect(base!.amount).toBeCloseTo(1000 * DEFAULT_ENGINE_PARAMS.dcf.minConversionCredit, 6);
+    // Conversion 0.45 (between the floor and the band): credited as it is
+    const mid = selectCashFlowBase({ ...fin, roe: 25.8 }, history([45, 45, 45, 45], [100, 100, 100, 100]), 100, 0.03);
+    expect(mid!.amount).toBeCloseTo(1000 * 0.45, 6);
   });
 
-  it('credits at least 25% of earnings when the conversion is near zero (Dai Nippon Printing, 2026-12-09)', () => {
+  it('credits at least the floor (40%) of earnings when the conversion is near zero (Dai Nippon Printing, 2026-12-09)', () => {
     // FCF −24, −2, +60, −33 vs net income 86, 111, 111, 104 (¥bn): conversion 0.002, swings that cancel out
     const base = selectCashFlowBase({ ...fin, roe: 7.6 }, history([-24, -2, 60, -33], [86, 111, 111, 104]), 100, 0.03);
     expect(base!.basis).toBe('earnings');
@@ -665,7 +668,7 @@ describe('owner earnings for growth reinvestors (5x)', () => {
     const fin = { freeCashFlow: null, eps: 0.281, roe: 12.94 };
     const capped = selectCashFlowBase(fin, { ...mcd, incomeAnnual: mcd.incomeAnnual.map((p) => ({ ...p, revenue: 400 })) }, 133, 0.02783)!;
     const owner = selectCashFlowBase(fin, mcd, 133, 0.02783)!;
-    expect(capped.amount / (0.281 * 133)).toBeCloseTo(35.2 / 111.0, 2); // conversion 0.32
+    expect(capped.amount / (0.281 * 133)).toBeCloseTo(DEFAULT_ENGINE_PARAMS.dcf.minConversionCredit, 2); // conversion 0.32, raised to the 40% floor
     expect(owner.ownerEarnings).toBe(true);
     expect(owner.amount / (0.281 * 133)).toBeCloseTo(1 - 0.02783 / 0.1294, 3); // 0.785
     expect(selectCashFlowBase(fin, mcd, 133, 0.02783, false, true)!.ownerEarnings).toBeUndefined(); // cyclical, rail, utility

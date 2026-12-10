@@ -194,14 +194,14 @@ Starts from **today's earning power**, not an average of past years (averaging u
 - **Cash conversion** (`cashConversion`) = sum of free cash flow ÷ sum of net income over the last **4** years that have both figures *(param `dcf.cashFlowYears`)*, matched by year. Without history: latest FCF ÷ current earnings. (Yahoo's single "TTM free cash flow" is not used when history exists: it was ~4× the annual figures for MHI.)
 - If conversion is between **0.5 and 1.5** *(param `dcf.fcfToEarnings`)* → cash flow = current earnings × conversion, with conversion counted at most **1.0** *(param `dcf.maxCashConversion`)*: cash flow above earnings (working-capital swings, capex below depreciation) doesn't last (`fcf` basis).
 - If conversion is **above 1.5** and FCF was **positive and at least net income in every one** of the last 4 matched years (at least **3** years, *param `dcf.persistentFcfYears`*) → cash flow = **average FCF** of those years, never above the latest year (`fcf` basis, `persistentFcf`, since 2026-11-25). Free cash flow above earnings year after year isn't a one-off swing but non-cash charges, mainly amortisation of acquired intangibles and impairments (Takeda after Shire: FCF ¥236–678B vs net income ¥108–317B and −¥152B). The earnings basis would cut it to roughly half of depressed earnings (Takeda ¥396 against a ¥7,353 price). The DCF result reports this as `persistentFcfPerShare`.
-- Otherwise free cash flow is distorted (finance arms like Toyota's, big advance payments, heavy investment years) → cash flow = current earnings × payout (`earnings` basis), where payout = 1 − long-run growth ÷ ROE, at least **0.5** *(param `dcf.minPayout`)*. **When conversion is positive but below 0.5** (the company keeps reinvesting most of its profit, e.g. heavy capex every year), payout is at most the conversion itself (since 2026-11-25): no more of earnings is credited than actually became free cash. JX Advanced Metals: conversion 0.33, ROE 25.8% would have credited 88%. Negative conversion (finance arms) keeps the ROE payout. **But never below 25% of earnings** *(param `dcf.minConversionCredit`, since 2026-12-09)*: a conversion near zero is usually swings that cancel out, not a real rate. Dai Nippon Printing: FCF −24, −2, +60, −33 ¥bn against ¥411bn of profit gave 0.002 and a fair value of ¥10.58; with the floor ¥1,210 (price ¥2,518). Also lifted NTT, Shimizu, Sumitomo Pharma and 9 others; no verdict changed.
+- Otherwise free cash flow is distorted (finance arms like Toyota's, big advance payments, heavy investment years) → cash flow = current earnings × payout (`earnings` basis), where payout = 1 − long-run growth ÷ ROE, at least **0.5** *(param `dcf.minPayout`)*. **When conversion is positive but below 0.5** (the company keeps reinvesting most of its profit, e.g. heavy capex every year), payout is at most the conversion itself (since 2026-11-25): no more of earnings is credited than actually became free cash. JX Advanced Metals: conversion 0.33, ROE 25.8% would have credited 88%. Negative conversion (finance arms) keeps the ROE payout. **But never below 40% of earnings** *(param `dcf.minConversionCredit`; 25% from 2026-12-09, 40% since 2026-12-10, ENGINE_SPEC 5ad option B: heavy investors such as NTT, the railways and the chemical makers do turn part of that investment into profit later, and 4 years can catch an investment peak)*: a conversion near zero is usually swings that cancel out, not a real rate. Dai Nippon Printing: FCF −24, −2, +60, −33 ¥bn against ¥411bn of profit gave 0.002 and a fair value of ¥10.58; with the floor ¥1,210 (price ¥2,518). Also lifted NTT, Shimizu, Sumitomo Pharma and 9 others; no verdict changed.
 - **Owner earnings for growth reinvestors** (`growthReinvestor`, since 2026-12-03, ENGINE_SPEC 5x): the cap at conversion is **not** applied when the low conversion comes from investing for growth: over the latest 4 cash-flow years with both capital expenditure and depreciation (at least **3**), total capex ≥ **1.5×** total depreciation, and revenue grew at least **3% a year** from the first to the latest of those years (span ≥ 1.5 years) *(params `dcf.ownerEarnings`)*. Then payout = 1 − long-run growth ÷ ROE (at least 0.5) as above: only the reinvestment the assumed growth needs is charged, not the actual growth spending (Buffett's owner earnings charge upkeep, which depreciation approximates). Not for cyclical companies (§5.1a): their investment beyond upkeep is often peak-cycle capacity. Not for railways and utilities (Yahoo industries "Railroads", "Utilities - …", `chargesAllInvestment`, since 2026-12-04): their investment is dominated by long, regulated projects that earn nothing for years (JR Central's Chuo maglev), and their revenue growth after 2022 was mostly the post-COVID recovery. Reported as `dcfAnalysis.ownerEarnings`. McDonald's Japan: capex ¥40.8B vs depreciation ¥18.2B, revenue +5.8% a year, conversion 0.32 → fair value ¥2,214 → ¥5,480 (price ¥10,195). Depreciation = Yahoo's `depreciationAndAmortization` (cash-flow statement).
 - **Free cash flow definition**: operating cash flow − capital expenditures, from the annual statements. Google Finance and Yahoo's quote field show *levered* free cash flow (S&P Capital IQ: also minus interest and other spending), so their figures differ (JX FY2026: +¥32.0B here vs −¥66.75B on Google). The Financials tab says so under the cash-flow table (`fcfNote`).
 - If current earnings ≤ 0: 4-year average FCF if positive, else no DCF value.
 
 ### 5.3 Discount rate
 - **Risk-free rate** (`riskFreeRateFor`): live 10-year yield of the stock's home market. Tokyo tickers → JGB 10Y (MoF); others → US 10Y (`^TNX`). Fallbacks *(param)*: Japan 2.9%, US 4.5%.
-- **Beta**: our adjusted weekly beta against TOPIX or the S&P 500 (§2.1; Yahoo's only when ours can't be calculated), kept between **0.8** *(param `dcf.betaFloor`)* and 3. The floor exists because many Japanese large caps show betas of 0.3–0.4, which would put the cost of equity near the bond yield.
+- **Beta**: our adjusted weekly beta against TOPIX or the S&P 500 (§2.1; Yahoo's only when ours can't be calculated), kept between **0.8** *(param `dcf.betaFloor`)* and **1.3** *(param `dcf.betaCap`, since 2026-12-10, ENGINE_SPEC 5ad option D; 3 before)*. The floor exists because many Japanese large caps show betas of 0.3–0.4, which would put the cost of equity near the bond yield. The cap exists because a 2-year weekly beta above 1.3 usually reflects one big move, and put the cost of equity at 9–10%, well above the ~7.5% the market implies (P11).
 - **Cost of equity** (used as the discount rate; the company is treated as all-equity): `rf + beta × 5.5%` *(param `dcf.equityRiskPremium`)*, kept between 5% and 25%.
 
 ### 5.4 DCF projection (`runAdvancedDCF`)
@@ -394,6 +394,16 @@ All three lens fair values are hidden when the verdict has none on purpose (ADR 
 
 ---
 
+### 7.1 What moves this company ([`drivers/companyDrivers.ts`](../src/lib/drivers/companyDrivers.ts), since 2026-12-10, ENGINE_SPEC 5s)
+
+A card on the verdict page lists the **outside factors that tend to raise or cut the company's profit**, each with its direction and a one-line reason, so the reader knows what news to watch. **Display only**: no score, no verdict, no fair value. Worded as risk factors, never as advice (FIEA). Hidden when no profile matches.
+
+1. **Profile** (`DRIVER_PROFILES`, checked in order, first match wins): Yahoo's **industry** against each profile's pattern, then Yahoo's **sector**. 20 profiles: banks, insurers, credit and brokers, real estate, construction and builders, railways, airlines, shipping and logistics, utilities, trading houses, oil and gas, autos, semiconductors, machinery, electronics and software, materials (chemicals, steel, paper, glass, rubber, cement, textiles), pharma and medical, telecom, retail and leisure, food and household goods. On the 2026-12-10 snapshot the industry alone matched 214 of 225 Nikkei stocks; the rest (advertising, internet, consulting, exchanges and a few others) have no card.
+2. **Factors** are events phrased one way round: the yen weakens, Japanese rates rise, US rates rise, oil and LNG rise, material costs rise, commodity prices rise, China slows, companies worldwide invest more, the chip cycle turns up, spending in Japan rises, more visitors come to Japan, wages and labour shortages rise, stock markets fall, natural disasters, drug price cuts, tighter overtime rules (the 2024 cap for construction and logistics), price regulation, US tariffs, world trade grows. Each profile row says **helps** or **hurts** and why; e.g. a weaker yen helps exporters (autos, machinery, electronics, pharma, trading houses) and hurts builders (imported materials), airlines (fuel in dollars), utilities (imported fuel), retail and food (imported goods).
+3. **Company check**: debt ÷ equity above **1.0** (`HIGH_DEBT_TO_EQUITY`) adds "Japanese rates rise → hurts: interest costs" when the profile doesn't already list rates, except for banks, insurers and credit companies (deposits and policy money aren't ordinary debt).
+
+Not built yet (5s options 2 and 3): company detail from the AI research (export share, floating-rate debt, order backlog), and measured sensitivity to USD/JPY and the JGB yield.
+
 ## 8. Verdict log (database)
 
 Every verdict is recorded so it can be judged later on what was known at the time (ENGINE_SPEC §10, principle 7). Tables: [DATABASE.md](DATABASE.md). Code: [`src/lib/db/verdictLog.ts`](../src/lib/db/verdictLog.ts), schema in [`src/lib/db/schema.ts`](../src/lib/db/schema.ts).
@@ -529,6 +539,19 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 
 ---
 
+### 11.3 Simulator ([`portfolio/simulator.ts`](../src/lib/portfolio/simulator.ts) `simulate`, since 2026-12-10, ENGINE_SPEC 5q)
+
+Arithmetic on the user's own numbers, never a forecast or a recommendation (FIEA). Page `/simulator` (linked from the home page; the verdict card links to it with the ticker, the live price as the buy price, take-profit 1 = fair value as the sell price and "your size" as the shares, all editable). No server data, so it works in production too.
+
+Inputs: shares, buy and sell price (stock currency), dividends per share received over the whole holding, fee per trade in yen (0 by default: most Japanese online brokers charge none), account (NISA by default, or taxable), Japanese or US stock; for US stocks the yen-per-dollar rate at the buy and at the sell. Quick buttons set the sell price to −15%, −10%, +10%, +25% or +50% from the buy price (−15% = the default stop).
+
+1. Cost = shares × buy price × buy rate; proceeds = shares × sell price × sell rate (rate = 1 for yen).
+2. **Gain** = proceeds − cost − 2 × fee (includes the exchange-rate effect for US stocks).
+3. **Dividends** = shares × dividends per share × sell rate. US stocks: **10%** US tax withheld *(`SIM_TAX.usWithholding`)*, also inside NISA.
+4. **Japanese tax** = **20.315%** *(`SIM_TAX.taxable`: 15.315% national incl. reconstruction tax + 5% local)* × (gain if positive + dividends after US tax) in a taxable account; **0** in NISA. A loss pays no tax; offsetting it against other gains, and the foreign tax credit, are not modelled (stated on the page).
+5. **Result after tax** = gain + dividends − US tax − Japanese tax; as a % of cost + the buy fee.
+6. **Break-even sell price** = (cost + 2 × fee) ÷ (shares × sell rate), dividends left out (tax doesn't move it: no gain, no tax).
+
 ## 12. TOPIX track record ([`track/evaluate.ts`](../src/lib/track/evaluate.ts), since 2026-12-10)
 
 The forward test of the model against TOPIX, by the rules fixed on 2026-11-30 before any data (ENGINE_SPEC §10.5; owner chose the forward test over a rough past-data test on 2026-12-10). Nothing here changes any verdict.
@@ -557,4 +580,34 @@ The forward test of the model against TOPIX, by the rules fixed on 2026-11-30 be
 
 **Basket view in the screener** (since 2026-12-10, `components/screener/BasketCard.tsx`): above the scan results, the scan's BUYs (failed rows left out), highest score first, each at an equal weight of 100% ÷ number of BUYs, with each ticker linking to its stock page. While the scan runs it says "so far". With no BUY it says this would be a month with no BUY. It is the basket the track record holds when the scan is the month's first-trading-day run; display only, not a recommendation.
 
-**Timing note:** verdicts move with intraday prices. On 2026-12-10 the full snapshot at 09:48 JST found 2 BUYs, while the pilot run at 10:07 found 4 (ANA and Toyota crossed their Buy Below in between). The rules only say "on the first trading day"; running after the 15:30 close makes the signal use that day's close.
+**Timing note:** verdicts moved with intraday prices (fixed 2026-12-10: verdicts are now judged on the last finished close, §1.1). On 2026-12-10 the full snapshot at 09:48 JST found 2 BUYs, while the pilot run at 10:07 found 4 (ANA and Toyota crossed their Buy Below in between). The rules only say "on the first trading day"; running after the 15:30 close makes the signal use that day's close.
+
+---
+
+## 13. Price-only backtest ([`backtest/priceSignals.ts`](../src/lib/backtest/priceSignals.ts), since 2026-12-10, ENGINE_SPEC §10.3 step 6)
+
+A test of **price-only signals** on past data, judged by **the same fixed rules as the track record** (§12, ENGINE_SPEC §10.5): `evaluateCohort` and `summarize` are reused unchanged. It can't test the verdict itself: Yahoo has no statements as they were at each past date (that needs point-in-time data, step 9). **Changes no verdict**; it gives evidence for owner decisions.
+
+1. **Data** (`npm run backtest`): 6 years of dividend- and split-adjusted daily closes (Yahoo) for **today's** Nikkei 225 and 1306.T. About 40 seconds.
+2. **Cohorts**: on the first trading day of each month (1306.T's calendar), after the Tokyo close, a signal picks stocks from the closes known that day (no look-ahead). A stock needs 200 closes first. The first 11 months of data only warm up the averages.
+3. **Signals** (`PRICE_SIGNALS`):
+   - every stock (the universe, equal weight): the baseline;
+   - not falling / falling: falling = last close under both the 50- and 200-day simple averages (the verdict card's rule, §6.4);
+   - top / bottom 20% by 12-1 month momentum: return from 252 to 21 trading days ago.
+4. **Judged** per signal: entry at the next day's close, −15% stop on daily closes (no-stop view too), 0.1% per side, equal weight, 6 and 12 months vs 1306.T. The report shows cohorts that finished 12 months, stocks per cohort, average excess return at 6 and 12 months (with and without the stop), share of cohorts that beat TOPIX, and the worst 12-month drawdown → `data/backtest/price-signals.md`.
+5. **Survivorship bias**: the universe is today's index, so companies that left it are missing. Every row looks better than it was, and stocks that fell and recovered are over-represented, which makes the stop look **worse** than it would have been. Compare the rows with each other, not with zero.
+
+**First run (2026-12-10; 50 cohorts from 2021-11 finished 12 months)**, 12 months vs TOPIX, stop included (no stop in brackets):
+
+| Signal | Stocks per cohort | 12 months | Beat TOPIX | Worst drawdown |
+|---|---|---|---|---|
+| Every stock | 223 | −4.4% (+3.1%) | 20% | −21.7% |
+| Not falling | 167 | −4.4% (+3.2%) | 20% | −22.4% |
+| Falling | 56 | −5.9% (+1.3%) | 28% | −21.3% |
+| Top 20% momentum | 43 | −5.9% (+5.8%) | 29% | −34.3% |
+| Bottom 20% momentum | 43 | −5.8% (+1.4%) | 17% | −17.5% |
+
+What it says, with the bias in mind:
+- **Falling stocks lagged by about 1.5–2 points a year.** That supports the falling-knife warning and buying in steps (5c), but it is too small for a hard gate (§10.5 decision 3 stands).
+- **Momentum**: top beat bottom by about 4 points a year without the stop, but with the deepest drawdown.
+- **The −15% stop on daily closes cost about 7 points over 12 months** in every row: stocks often fell 15% and recovered. This is the largest effect in the table, partly inflated by the survivorship bias, and it is a question for the exit plan (ENGINE_SPEC §10.4; the stop also sets the downside in the 2 : 1 gate). The track record's rules stay as fixed (stop included, no-stop view reported).

@@ -30,10 +30,11 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
 npm run typecheck
-npm run test:run    # vitest; 618 tests as of 2026-12-10
+npm run test:run    # vitest; 634 tests as of 2026-12-10
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
 npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
+npm run backtest      # price-only signals (falling, momentum) on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
 npm run edinet-check  # EDINET (official annual reports) vs Yahoo → data/edinet/check.md; needs EDINET_API_KEY; EDINET_TICKERS=7203,8253 for a few
 ```
 
@@ -49,6 +50,9 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Portfolio (step 5b): `src/lib/portfolio/dailyCheck.ts` (`checkPosition`: stop-loss, take-profit 1–2, trailing stop, verdict change against the user's rules), `runDailyCheck.ts` (all open positions vs the latest logged verdict; `autoCheckIfDue` runs it when the page opens after a market close), `src/lib/markets/marketClose.ts` (Tokyo 15:30 / New York 16:00 closes; `finishedBars`); `risk.ts` (5c: value in yen incl. cash, loss if every stop is hit, stock and sector weights vs the user's limits, `sizeForRisk`), `positionSize.ts` ("your size" on BUY cards via `api/portfolio/size` and `usePositionSize`; split into steps when falling); falling = price under both moving averages (`scoring/trend.ts`); `portfolioView.ts` (what the page shows), `requests.ts` (zod bodies); store `src/lib/db/portfolioStore.ts`; prices `services/quoteService.ts`; page `src/app/portfolio`, cards `components/portfolio/*`, hook `usePortfolio`; CALCULATIONS §11. API `api/portfolio/*` is local only (404 in production, no sign-in yet). No scheduled run or notifications (5b options B/C not chosen)
 - TOPIX track record: `src/lib/track/` — `evaluate.ts` (fixed rules of ENGINE_SPEC §10.5: next-day entry, −15% stop, 0.1% per side, 6/12 months vs 1306.T; `summarize` judges only after 12 finished cohorts and 30 BUYs), `report.ts`, `trackRecord.ts` (`buildTrackRecord`, shared by the page and the script); page `src/app/track-record` + `api/track-record` (local only), cards `components/track/*`, hook `useTrackRecord`; store `db/trackStore.ts`; prices `services/adjustedPrices.ts`; runners `src/scripts/trackCohort.run.ts`, `trackRecord.run.ts` via `vitest.track.config.mts`; CALCULATIONS §12
 - EDINET (official Japanese filings, check only): `src/lib/edinet/` — `client.ts` (API v2: daily lists, type=5 CSV ZIP, `secCodeOf`), `zip.ts`, `xbrlCsv.ts` (`extractFigures`: element IDs per standard), `sync.ts` (`syncIndex` 400 days, `annualFigures`, `checkAgainstYahoo` within 1%), `report.ts`; store `db/edinetStore.ts`; runner `src/scripts/edinetCheck.run.ts` via `vitest.edinet.config.mts`; CALCULATIONS §2.3
+- Backtest (price-only, step 6): `src/lib/backtest/` — `priceSignals.ts` (`PRICE_SIGNALS`, `buildCohorts`, `runPriceBacktest`; reuses `track/evaluate.ts`), `report.ts`; runner `src/scripts/backtest.run.ts` via `vitest.track.config.mts`; CALCULATIONS §13
+- Simulator (5q): `src/lib/portfolio/simulator.ts` (`simulate`: yen result, NISA / 20.315%, US withholding 10%, break-even); page `src/app/simulator` (works in production, no server data), card `components/simulator/SimulatorCard.tsx`; CALCULATIONS §11.3
+- What moves this company (5s): `src/lib/drivers/companyDrivers.ts` (20 industry profiles, factors with helps/hurts, high-debt check); `drivers` in the stock response; card `components/verdict/CompanyDriversCard.tsx`; CALCULATIONS §7.1
 - Sector bands: `src/lib/benchmarks/industries.ts` (`resolveSectorKey` maps Yahoo industry/sector names; shared with the Japan gates)
 - Data (Yahoo Finance, unofficial): `src/lib/services/yahooFinance.ts`, `financialHistoryService.ts`, `macroService.ts`, `newsService.ts`, `claudeService.ts`
 - Hand-checked figures: `src/lib/formulas/handChecked.fixtures.ts` (copied by hand from companies' 決算短信; tested in `handChecked.test.ts`, compared with Yahoo in the snapshot); CALCULATIONS §2.2

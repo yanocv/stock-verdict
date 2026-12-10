@@ -139,6 +139,14 @@ export interface EngineParams {
      */
     betaFloor: number;
     /**
+     * Highest beta used for the cost of equity (owner's "your picks",
+     * 2026-12-10, ENGINE_SPEC 5ad option D). The 2-year weekly beta of a
+     * volatile stock (often after one big move) put its cost of equity at
+     * 9–10%, well above the ~7.5% the market implies; above 1.3 the extra
+     * is mostly noise. Applied after the Blume adjustment.
+     */
+    betaCap: number;
+    /**
      * Beta for every company valued on P/B–ROE (banks, credit, brokers),
      * instead of its measured beta: the market's own (owner, 2026-12-09,
      * ENGINE_SPEC 5ad option C). Measured bank betas (often 1.2–1.5) priced
@@ -341,6 +349,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     riskFreeRate: 0.045,      // US 10Y fallback (live ^TNX preferred)
     riskFreeRateJp: 0.029,    // JGB 10Y fallback (live MoF yield preferred); JGB 10Y was 2.91% on 2026-10-22
     betaFloor: 0.8,
+    betaCap: 1.3,
     pbRoeBeta: 1.0,
     cyclicalTerminalGrowth: 0.01,
     cashFlowYears: 4,
@@ -353,7 +362,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     forecastMinAnalysts: 3,
     oneOffForecast: { ratio: 2, confirm: 0.8 },
     minPayout: 0.5,
-    minConversionCredit: 0.25,
+    minConversionCredit: 0.4,  // was 0.25 until 2026-12-10 (ENGINE_SPEC 5ad option B)
     ownerEarnings: { minCapexToDepreciation: 1.5, minRevenueCagr: 0.03, minYears: 3 },
     sanityCap: 1.5,
     equityRiskPremium: 0.055, // Damodaran global estimate

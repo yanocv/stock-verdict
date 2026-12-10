@@ -230,10 +230,11 @@ export function calculateWACC(
 
 /**
  * Beta for the cost of equity: at least `dcf.betaFloor` (low measured betas
- * understate equity risk), at most 3 (extreme betas give nonsense rates).
+ * understate equity risk), at most `dcf.betaCap` (high 2-year betas are
+ * mostly noise from one big move).
  */
 export function clampBeta(beta: number): number {
-  return Math.min(3, Math.max(DCF_PARAMS.betaFloor, beta));
+  return Math.min(DCF_PARAMS.betaCap, Math.max(DCF_PARAMS.betaFloor, beta));
 }
 
 /** Mean of the last `count` finite values (oldest first), or null when none. */

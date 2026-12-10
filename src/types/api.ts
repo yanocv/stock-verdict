@@ -19,6 +19,7 @@ import type { MacroRegimeResult } from '@/lib/scoring/macroRegime';
 import type { FairValueEstimate } from '@/lib/formulas/fairValue';
 import type { RatioCheck } from '@/lib/formulas/ownRatios';
 import type { ResearchEvent, ResearchStatus } from '@/lib/research/types';
+import type { CompanyDriver } from '@/lib/drivers/companyDrivers';
 
 /**
  * The full response shape from GET /api/stock/[ticker].
@@ -31,6 +32,8 @@ export interface StockVerdictResponse {
    * there is no price history. `overview.currentPrice` stays the live price.
    */
   decisionPrice: { price: number; date: string | null; live: boolean };
+  /** What moves this company (CALCULATIONS §7.1): outside factors from a fixed table by industry; display only */
+  drivers: { profile: string | null; drivers: CompanyDriver[] };
   financials: FinancialMetrics;
   balanceSheet: BalanceSheet;
   incomeStatement: IncomeStatement;

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { StockVerdictResponse } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +20,7 @@ import { AnalystConsensusCard } from './AnalystConsensusCard';
 import { TechnicalSignalsCard } from './TechnicalSignalsCard';
 import { DCFSensitivityCard } from './DCFSensitivityCard';
 import { KnownEventsCard } from './KnownEventsCard';
+import { CompanyDriversCard } from './CompanyDriversCard';
 import type { DataWarning, ExitLevels } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
@@ -348,6 +350,18 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
                   <ExitPlan levels={verdict.exitLevels} price={data.decisionPrice.price} currency={currency} t={t} />
                 )}
                 {positionSize && verdict.recommendation === 'BUY' && <PositionSizeLine size={positionSize} currency={currency} t={t} />}
+                <Link
+                  href={`/simulator?${new URLSearchParams({
+                    ticker: overview.ticker,
+                    currency: currency === 'USD' ? 'USD' : 'JPY',
+                    buy: String(overview.currentPrice),
+                    ...(verdict.exitLevels ? { sell: String(Math.round(verdict.exitLevels.takeProfit1 * 100) / 100) } : {}),
+                    ...(positionSize?.status === 'ok' && positionSize.shares > 0 ? { shares: String(positionSize.shares) } : {}),
+                  }).toString()}`}
+                  className="mt-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                >
+                  {t('simCardLink')}
+                </Link>
                 {dcfAnalysis.cyclical && (
                   <div className="mt-1 max-w-xs text-xs text-muted-foreground">
                     {dcfAnalysis.cyclical.average !== null && dcfAnalysis.cyclical.years !== null && dcfAnalysis.cyclical.eps !== null
@@ -416,6 +430,7 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
           {/* AI Narrative */}
           {data.aiNarrative && <AINarrativeCard narrative={data.aiNarrative} />}
           {data.research && <KnownEventsCard research={data.research} />}
+          {data.drivers && <CompanyDriversCard drivers={data.drivers} />}
 
           {/* Reasons & Score */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
