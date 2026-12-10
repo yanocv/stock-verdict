@@ -85,7 +85,7 @@ Not verified against live data: Yahoo's `financialData.financialCurrency` for AD
 The plan and its status live in `docs/ENGINE_SPEC.md` §10.3 (approved by the owner). In short: verdict log in SQLite (decision journal) → backtest harness (price-only signals first) → Quality / Value / Expectations split with gates → position and portfolio layers.
 
 Diagrams (owner request, 2026-10-25):
-- ER diagram: draw it when the database and backend work starts (verdict log, watchlist, positions, alerts, rules). Desktop UI designs are in `docs/design/`.
+- ER diagram: draw it when the database and backend work starts (verdict log, watchlist, positions, alerts, rules). Screen list, transitions and screen contents: `docs/04-screen-transitions.md` (draft 2026-12-10); Figma designs follow in 05 Design (there is no `docs/design/` folder).
 - Business flow diagram: draw it at the end of the project.
 
 Housekeeping still open: next-intl prints a harmless ENVIRONMENT_FALLBACK (no timeZone configured) during `next build` (pre-existing); make `dev` the default branch (GitHub settings), merge old docs into one source of truth, refresh pitch deck, verify KOSPI figures in MASTER_PARAMETERS Module 6; Claude Code setup (2026-12-09): `.claude/settings.json` allows lint/typecheck/tests/snapshot and read-only git, denies `git commit` and `git push`; skills `/snapshot` (run + summarise the scan, owner-triggered) and `docs-rules` (done checklist). Still open: optional hook that lints edited files, trim this file.

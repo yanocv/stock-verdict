@@ -2,6 +2,7 @@
 
 > **Docs-first phase** (owner decision, 2026-11-19): coding is paused. Every document below is written and approved first; the code is then revisited and built against them.
 > Exception (owner, 2026-11-23): targeted verdict fixes resumed because BUY verdicts were practically impossible; each is documented in `CALCULATIONS.md` and `ENGINE_SPEC.md` as usual.
+> Website: the numbered documents are published at https://yanocv.github.io/stock-verdict/ (VitePress; `npm run docs:dev` to preview; config in `.vitepress/`). Working notes (`CALCULATIONS.md`, `ENGINE_SPEC.md` and others) stay in the repo and are not published.
 > Language: **English**. Format: **Markdown** in this folder (diagrams in Mermaid), plus **Excel** (`.xlsx`) for the table-heavy documents.
 
 ## Documentation set
@@ -10,10 +11,10 @@ Written in this order; each builds on the ones above it.
 
 | # | Document | File | Status |
 |---|---|---|---|
-| 1 | Requirements Definition | `01-requirements.md` | Not started |
+| 1 | Requirements Definition | `01-requirements.md` | Draft 2026-12-10 |
 | 2 | Tech Stack | `02-tech-stack.md` | Not started |
-| 3 | Business Flow | `03-business-flow.md` | Not started |
-| 4 | Screen Transitions | `04-screen-transitions.md` | Not started |
+| 3 | Business Flow | `03-business-flow.md` | Draft 2026-12-10 |
+| 4 | Screen Transitions | `04-screen-transitions.md` | Draft 2026-12-10 |
 | 5 | Figma design (updated to the requirements) | Figma + `05-design.md` (links and notes) | Not started |
 | 6 | Specification Rules List (every rule with an ID) | `06-specification-rules.xlsx` | Not started |
 | 7 | Calculation Rules (same rule IDs) | `07-calculation-rules.md` (from `CALCULATIONS.md`) | Not started |
