@@ -43,3 +43,7 @@ next-env.d.ts
 
 # Local database (personal data)
 /data/
+
+# docs site (VitePress)
+/docs/.vitepress/dist
+/docs/.vitepress/cache

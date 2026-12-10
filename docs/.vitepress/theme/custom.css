@@ -1,0 +1,27 @@
+/* KabuCheck brand colours */
+:root {
+  --vp-c-brand-1: #1d4ed8;
+  --vp-c-brand-2: #2563eb;
+  --vp-c-brand-3: #1d4ed8;
+  --vp-c-brand-soft: rgba(29, 78, 216, 0.12);
+}
+
+/* Mermaid diagrams: same font as measured, centred */
+.mermaid svg text,
+.mermaid svg .nodeLabel {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+.mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+
+/* The docs theme's line height is taller than the one Mermaid measures with,
+   which cut off the last line of multi-line labels. Use Mermaid's own. */
+.mermaid foreignObject div,
+.mermaid foreignObject span,
+.mermaid foreignObject p {
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
