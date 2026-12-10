@@ -6,6 +6,9 @@ import type { Account } from '@/lib/db/portfolioStore';
 
 const KEY = ['portfolio'] as const;
 
+/** GET /api/portfolio: the page data plus the automatic check, when one ran on this load. */
+export type PortfolioPayload = PortfolioView & { autoCheck: DailyCheckSummary | null };
+
 async function send<T>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,
@@ -21,7 +24,7 @@ async function send<T>(url: string, method: string, body?: unknown): Promise<T> 
 export function usePortfolio() {
   return useQuery({
     queryKey: KEY,
-    queryFn: () => send<PortfolioView>('/api/portfolio', 'GET'),
+    queryFn: () => send<PortfolioPayload>('/api/portfolio', 'GET'),
     staleTime: 60 * 1000,
   });
 }
@@ -48,7 +51,7 @@ export function usePortfolioActions() {
     markRead: useMutation({ mutationFn: (b: { id: number } | { all: true }) => send('/api/portfolio/alerts', 'PATCH', b), onSuccess: refresh }),
     runCheck: useMutation({
       mutationFn: () => send<{ summary: DailyCheckSummary; view: PortfolioView }>('/api/portfolio/check', 'POST'),
-      onSuccess: (data) => qc.setQueryData(KEY, data.view),
+      onSuccess: (data) => qc.setQueryData<PortfolioPayload>(KEY, { ...data.view, autoCheck: null }),
     }),
   };
 }

@@ -4,16 +4,23 @@ import { getPortfolioStore, getVerdictLog } from '@/lib/db/instances';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { buildPortfolioView } from '@/lib/portfolio/portfolioView';
 import { newPositionRequest } from '@/lib/portfolio/requests';
+import { autoCheckIfDue } from '@/lib/portfolio/runDailyCheck';
 import { fetchPrices } from '@/lib/services/quoteService';
 
-/** GET: open positions with live prices, levels, rules and alerts. POST: add a position. */
+/**
+ * GET: open positions with live prices, levels, rules and alerts; runs the
+ * daily check first when a market has closed since the last one (step 5b.3).
+ * POST: add a position.
+ */
 export async function GET() {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
   const store = getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const prices = await fetchPrices(store.openPositions().map((p) => p.ticker));
-  return NextResponse.json(buildPortfolioView(store, getVerdictLog(), prices));
+  const log = getVerdictLog();
+  const autoCheck = autoCheckIfDue(store, log, prices);
+  return NextResponse.json({ ...buildPortfolioView(store, log, prices), autoCheck });
 }
 
 export async function POST(req: NextRequest) {

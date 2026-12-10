@@ -141,5 +141,10 @@
   "alertTakeProfit1": "{ticker}：株価 {price} が適正価格 {level} に到達しました。あなたの利益確定の第1段階（{shares} 株）です。",
   "alertTakeProfit2": "{ticker}：株価 {price} が利益確定の第2段階 {level} に到達しました（{shares} 株）。",
   "alertTrailingStop": "{ticker}：株価 {price} が、あなたのトレーリングストップ {level} まで下がりました。ルールの対象は残りの {shares} 株です。",
-  "alertVerdictChange": "{ticker}：判定が {from} から {to} に変わりました（株価 {price}）。"
+  "alertVerdictChange": "{ticker}：判定が {from} から {to} に変わりました（株価 {price}）。",
+  "pfAutoChecked": "市場の取引終了後に自動でチェックしました：{checked} 銘柄、新しいアラート {alerts} 件",
+  "pfLastChecked": "最終チェック：{time}（{how}）。取引終了後（東京 15:30、ニューヨーク 16:00）にこのページを開くと、自動でチェックします。",
+  "pfNeverChecked": "まだチェックしていません。取引終了後にこのページを開くと、自動でチェックします。",
+  "pfCheckAuto": "自動",
+  "pfCheckManual": "手動"
 }

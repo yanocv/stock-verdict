@@ -1,6 +1,6 @@
 # KabuCheck database (ER diagram)
 
-> Status: **approved by the owner 2026-11-19** (§3). Step-5 tables **built** in `src/lib/db/` and used by the routes. Portfolio tables (`positions`, `position_sales`, `user_rules`, `alerts`) **built 2026-12-09** (step 5b, as in §1a below; no screen yet). Rules as built: CALCULATIONS.md §8 and §11.
+> Status: **approved by the owner 2026-11-19** (§3). Step-5 tables **built** in `src/lib/db/` and used by the routes. Portfolio tables (`positions`, `position_sales`, `user_rules`, `alerts`) **built 2026-12-09**, `daily_checks` 2026-12-10 (step 5b, as in §1a below; no screen yet). Rules as built: CALCULATIONS.md §8 and §11.
 > Engine: SQLite (one file in the project, no server), behind a small TypeScript interface so it can move to a hosted database (e.g. Postgres) when sign-in and multiple devices arrive. ENGINE_SPEC §10.3 step 5.
 
 ## 1. Diagram
@@ -149,6 +149,8 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 | `position_sales` | id, position_id, sold_on, shares, price | as drawn |
 | `user_rules` | id (always 1), stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at | mode, theme_limit_pct, max_stock_pct and language come with 5c and the settings screen |
 | `alerts` | id, position_id, verdict_id, **type**, **details_json**, triggered_at, read_at | No `alert_rules` table yet: every position gets the same checks, and `type` names the rule (stop-loss, take-profit-1, take-profit-2, trailing-stop, verdict-change). `alert_rules` arrives with the watchlist alerts (buy level, results). `details_json` (price, level, shares, verdict before and after) replaces the stored `message`; the text is written in the user's language when shown |
+
+| `daily_checks` (2026-12-10) | id, checked_at, trigger (`auto` / `manual`), positions_checked, alerts, no_price_json | Not in the diagram: one row per run of the daily check, so the page knows when the next automatic check is due (CALCULATIONS §11) |
 
 A unique index on `alerts (position_id, type)` for every type except verdict-change makes the stop and take-profit alerts fire once per position.
 

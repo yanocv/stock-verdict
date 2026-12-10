@@ -430,9 +430,9 @@ Since 2026-12-04 the report ends with **official figures vs Yahoo** for the hand
 
 ## 11. Portfolio and the daily check ([`portfolio/dailyCheck.ts`](../src/lib/portfolio/dailyCheck.ts), since 2026-12-09, ENGINE_SPEC 5b)
 
-Built: the tables, the check, and the `/portfolio` page with its API (step 2). The check runs when the user presses **Check now**. **Not built yet:** running it automatically every day (step 3). Nothing here changes any verdict.
+Built: the tables, the check, the `/portfolio` page with its API (step 2), and the automatic check (step 3). Nothing here changes any verdict.
 
-**Where it runs:** the portfolio API (`/api/portfolio`, `/sales`, `/rules`, `/alerts`, `/check`) answers only outside production, like the debug routes, because there is no sign-in yet. Positions live in the local database file (§8).
+**Where it runs:** the portfolio API (`/api/portfolio`, `/sales`, `/rules`, `/alerts`, `/check`; opening the page calls `GET /api/portfolio`, which runs the automatic check first when it is due) answers only outside production, like the debug routes, because there is no sign-in yet. Positions live in the local database file (§8).
 
 **Positions** ([`db/portfolioStore.ts`](../src/lib/db/portfolioStore.ts)). A position records ticker (normalised: `7203` → `7203.T`), account (`nisa` or `taxable`), buy price, shares bought, date, the highest price since buying (starts at the buy price) and the verdict at the last check (or when bought). Sales are recorded separately. Shares held = shares bought − shares sold. A sale of more than the shares held is refused, and the position closes when none are left.
 
@@ -458,5 +458,12 @@ The stop-loss, both take-profit steps and the trailing stop fire **at most once 
 **Prices** ([`services/quoteService.ts`](../src/lib/services/quoteService.ts) `fetchPrices`): Yahoo's quote endpoint, latest price per ticker (unofficial; delayed during market hours). A ticker with no price is left out: the page shows "—" and the check skips it. Currency comes with the quote (Tokyo tickers fall back to yen).
 
 **The page** ([`portfolio/portfolioView.ts`](../src/lib/portfolio/portfolioView.ts) `buildPortfolioView`) shows, per open position: shares held (and bought, after a sale), buy price, live price, gain or loss = (price − buy price) ÷ buy price and in money on the shares held, the stop-loss, both take-profit levels ("no fair value" when the latest verdict has none), the trailing stop ("after take-profit 2" until it is armed), and the latest verdict. Also the last 50 alerts (newest first), a form to add a position (account NISA or taxable; the verdict at that moment is stored as the starting point for verdict-change alerts), a sale form per position, and the rules in percent. Saved rules must be between 0 and 100% (the step above fair value may be 0).
+
+**When the check runs** ([`portfolio/marketClose.ts`](../src/lib/portfolio/marketClose.ts) `checkDue`, [`runDailyCheck.ts`](../src/lib/portfolio/runDailyCheck.ts) `autoCheckIfDue`; since 2026-12-10, owner option A):
+
+- **Automatically when the portfolio page is opened**, if a market the open positions trade on has closed since the last check, or there has never been one. Closes: Tokyo 15:30 JST (06:30 UTC), New York 16:00 local time (daylight saving followed), Monday–Friday. Tickers ending in `.T` are Tokyo, all others New York. Exchange holidays are not known: a holiday only causes one extra check on unchanged prices.
+- **When the user presses Check now**, at any time.
+- Either way the run is recorded in `daily_checks` (time, automatic or manual, positions checked, alerts, tickers with no price), and a manual check counts as the check for that close. No positions: no check. No price for any position (e.g. Yahoo down): the automatic check is skipped and not recorded, so the next page visit tries again.
+- The page shows when the last check ran and whether it was automatic. Nothing runs while the page is closed, and nothing notifies the user outside the page (options B, scheduled run, and C, notifications, are not built; ENGINE_SPEC 5b).
 
 **Alerts** are stored with the level crossed, the price, the shares the rule covers, the verdict that was used, and the time; each can be marked read. They describe a level and the user's own rule ("your 15% stop-loss was hit", "fair value reached: your first take-profit step"), never an instruction to sell (FIEA). The texts (en/ja/pt `alert*` keys) say which level was reached and how many shares the user's rule covers, e.g. 「{ticker}：株価 {price} が、あなたの損切りライン {level} に到達しました。ルールの対象は {shares} 株です。」 The page ends with a note that alerts are levels and the user's own rules, not instructions to buy or sell.

@@ -44,6 +44,17 @@ export interface StoredAlert extends CheckAlert {
   readAt: string | null;
 }
 
+export type CheckTrigger = 'auto' | 'manual';
+
+/** One run of the daily check. */
+export interface CheckRecord {
+  checkedAt: string;
+  trigger: CheckTrigger;
+  positionsChecked: number;
+  alerts: number;
+  noPrice: string[];
+}
+
 /** Positions, sales, the user's rules and the alerts of the daily check (step 5b). */
 export interface PortfolioStore {
   addPosition(p: NewPosition): number;
@@ -61,6 +72,10 @@ export interface PortfolioStore {
   alerts(filter?: { unreadOnly?: boolean; limit?: number }): StoredAlert[];
   markRead(alertId: number): void;
   markAllRead(): void;
+  /** Records one run of the daily check (time = now) */
+  recordCheck(run: Omit<CheckRecord, 'checkedAt'>): void;
+  /** Most recent run of the daily check, or null */
+  lastCheck(): CheckRecord | null;
   close(): void;
 }
 
@@ -118,6 +133,10 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
     INSERT OR IGNORE INTO alerts (position_id, verdict_id, type, details_json, triggered_at) VALUES (?, ?, ?, ?, ?)`);
   const setRead = db.prepare('UPDATE alerts SET read_at = ? WHERE id = ? AND read_at IS NULL');
   const setAllRead = db.prepare('UPDATE alerts SET read_at = ? WHERE read_at IS NULL');
+  const insertCheck = db.prepare(
+    'INSERT INTO daily_checks (checked_at, trigger, positions_checked, alerts, no_price_json) VALUES (?, ?, ?, ?, ?)'
+  );
+  const latestCheck = db.prepare('SELECT * FROM daily_checks ORDER BY checked_at DESC, id DESC LIMIT 1');
 
   const position = (id: number): Position | null => {
     const row = getPosition.get(id) as PositionRow | undefined;
@@ -219,6 +238,17 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
     },
     markAllRead() {
       setAllRead.run(now().toISOString());
+    },
+    recordCheck(run) {
+      insertCheck.run(now().toISOString(), run.trigger, run.positionsChecked, run.alerts, JSON.stringify(run.noPrice));
+    },
+    lastCheck() {
+      const r = latestCheck.get() as
+        | { checked_at: string; trigger: CheckTrigger; positions_checked: number; alerts: number; no_price_json: string }
+        | undefined;
+      return r
+        ? { checkedAt: r.checked_at, trigger: r.trigger, positionsChecked: r.positions_checked, alerts: r.alerts, noPrice: JSON.parse(r.no_price_json) as string[] }
+        : null;
     },
     close() {
       db.close();

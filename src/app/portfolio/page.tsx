@@ -44,7 +44,22 @@ export default function PortfolioPage() {
             </span>
           )}
           {check.error && <span className="text-sm text-red-500">{check.error.message}</span>}
+          {!check.data && data?.autoCheck && (
+            <span className="text-sm text-muted-foreground">
+              {t('pfAutoChecked', { checked: data.autoCheck.checked, alerts: data.autoCheck.alerts.length })}
+            </span>
+          )}
         </div>
+        {data && (
+          <p className="text-xs text-muted-foreground -mt-4">
+            {data.lastCheck
+              ? t('pfLastChecked', {
+                  time: new Date(data.lastCheck.checkedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+                  how: t(data.lastCheck.trigger === 'auto' ? 'pfCheckAuto' : 'pfCheckManual'),
+                })
+              : t('pfNeverChecked')}
+          </p>
+        )}
 
         {isLoading && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />}
         {error && <p className="text-sm text-red-500">{t('pfError', { message: error.message })}</p>}

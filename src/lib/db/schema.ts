@@ -133,6 +133,15 @@ CREATE TABLE IF NOT EXISTS alerts (
   read_at      TEXT
 );
 
+CREATE TABLE IF NOT EXISTS daily_checks (
+  id                INTEGER PRIMARY KEY,
+  checked_at        TEXT NOT NULL,
+  trigger           TEXT NOT NULL CHECK (trigger IN ('auto', 'manual')),
+  positions_checked INTEGER NOT NULL,
+  alerts            INTEGER NOT NULL,
+  no_price_json     TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS verdicts_by_ticker ON verdicts (ticker, created_at);
 CREATE INDEX IF NOT EXISTS verdicts_by_date ON verdicts (created_at, recommendation);
 CREATE INDEX IF NOT EXISTS research_by_ticker ON company_research (ticker, researched_at);
@@ -140,6 +149,7 @@ CREATE INDEX IF NOT EXISTS api_usage_by_time ON api_usage (at);
 CREATE INDEX IF NOT EXISTS positions_by_status ON positions (status, ticker);
 CREATE INDEX IF NOT EXISTS sales_by_position ON position_sales (position_id);
 CREATE INDEX IF NOT EXISTS alerts_by_time ON alerts (triggered_at);
+CREATE INDEX IF NOT EXISTS checks_by_time ON daily_checks (checked_at);
 CREATE UNIQUE INDEX IF NOT EXISTS alerts_once_per_position ON alerts (position_id, type) WHERE type <> 'verdict-change';
 
 CREATE TRIGGER IF NOT EXISTS verdicts_append_only_update BEFORE UPDATE ON verdicts

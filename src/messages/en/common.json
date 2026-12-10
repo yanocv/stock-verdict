@@ -141,5 +141,10 @@
   "alertTakeProfit1": "{ticker}: price {price} reached the fair value of {level}: your first take-profit step ({shares} shares).",
   "alertTakeProfit2": "{ticker}: price {price} reached your second take-profit step at {level} ({shares} shares).",
   "alertTrailingStop": "{ticker}: price {price} fell to your trailing stop at {level}. Your rule covers the remaining {shares} shares.",
-  "alertVerdictChange": "{ticker}: the verdict changed from {from} to {to} (price {price})."
+  "alertVerdictChange": "{ticker}: the verdict changed from {from} to {to} (price {price}).",
+  "pfAutoChecked": "Checked automatically after the market close: {checked} positions, {alerts} new alerts",
+  "pfLastChecked": "Last checked {time} ({how}). The check runs by itself when you open this page after a market close (Tokyo 15:30, New York 16:00).",
+  "pfNeverChecked": "Not checked yet. The check runs by itself when you open this page after a market close.",
+  "pfCheckAuto": "automatic",
+  "pfCheckManual": "by you"
 }

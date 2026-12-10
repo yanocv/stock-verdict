@@ -1,5 +1,5 @@
 import type { VerdictRecommendation } from '@/types';
-import type { Account, PortfolioStore, StoredAlert } from '@/lib/db/portfolioStore';
+import type { Account, CheckRecord, PortfolioStore, StoredAlert } from '@/lib/db/portfolioStore';
 import type { VerdictLog } from '@/lib/db/verdictLog';
 import type { LivePrice } from '@/lib/services/quoteService';
 import { positionLevels, type PositionLevels, type UserRules } from './dailyCheck';
@@ -30,6 +30,8 @@ export interface PortfolioView {
   rules: UserRules;
   alerts: StoredAlert[];
   pricedAt: string;
+  /** Most recent run of the daily check */
+  lastCheck: CheckRecord | null;
 }
 
 /** Fallback when Yahoo sent no currency: Tokyo tickers are yen. */
@@ -65,5 +67,5 @@ export function buildPortfolioView(
       verdict: latest ? { recommendation: latest.recommendation, fairValue: latest.fairValue, at: latest.createdAt } : null,
     };
   });
-  return { positions, rules, alerts: store.alerts({ limit: 50 }), pricedAt: now.toISOString() };
+  return { positions, rules, alerts: store.alerts({ limit: 50 }), pricedAt: now.toISOString(), lastCheck: store.lastCheck() };
 }

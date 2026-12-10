@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { openPortfolioStore } from '@/lib/db/portfolioStore';
 import type { StoredVerdict, VerdictLog } from '@/lib/db/verdictLog';
-import { runDailyCheck } from './runDailyCheck';
+import { autoCheckIfDue, runDailyCheck } from './runDailyCheck';
 
 const stubLog = (verdicts: Record<string, Partial<StoredVerdict>>): VerdictLog => ({
   save: () => 0,
@@ -36,6 +36,39 @@ describe('runDailyCheck', () => {
     s.addPosition({ ticker: 'AAPL', account: 'taxable', buyPrice: 200, shares: 10, boughtOn: '2026-12-01' });
     const r = runDailyCheck(s, null, { AAPL: 160 });
     expect(r.alerts).toEqual([expect.objectContaining({ type: 'stop-loss', level: 170, shares: 10, ticker: 'AAPL' })]);
+    s.close();
+  });
+});
+
+describe('autoCheckIfDue', () => {
+  const live = { '7203.T': { price: 3000, currency: 'JPY' } };
+  const thu16jst = new Date('2026-12-10T07:00:00Z');
+
+  it('runs once after a close, records it as automatic, then waits for the next close', () => {
+    const s = openPortfolioStore(':memory:', () => thu16jst);
+    s.addPosition({ ticker: '7203.T', account: 'nisa', buyPrice: 3000, shares: 100, boughtOn: '2026-12-01' });
+    expect(autoCheckIfDue(s, null, live, thu16jst)?.checked).toBe(1);
+    expect(s.lastCheck()).toMatchObject({ trigger: 'auto', positionsChecked: 1, alerts: 0, noPrice: [] });
+    expect(autoCheckIfDue(s, null, live, new Date('2026-12-10T08:00:00Z'))).toBeNull();
+    expect(autoCheckIfDue(s, null, live, new Date('2026-12-11T07:00:00Z'))?.checked).toBe(1);
+    s.close();
+  });
+
+  it('skipped and not recorded without positions or without any price', () => {
+    const s = openPortfolioStore(':memory:');
+    expect(autoCheckIfDue(s, null, live, thu16jst)).toBeNull();
+    s.addPosition({ ticker: '7203.T', account: 'nisa', buyPrice: 3000, shares: 100, boughtOn: '2026-12-01' });
+    expect(autoCheckIfDue(s, null, {}, thu16jst)).toBeNull();
+    expect(s.lastCheck()).toBeNull();
+    s.close();
+  });
+
+  it('a manual check counts as the check for that close', () => {
+    const s = openPortfolioStore(':memory:', () => thu16jst);
+    s.addPosition({ ticker: '7203.T', account: 'nisa', buyPrice: 3000, shares: 100, boughtOn: '2026-12-01' });
+    runDailyCheck(s, null, { '7203.T': 3000 });
+    expect(s.lastCheck()?.trigger).toBe('manual');
+    expect(autoCheckIfDue(s, null, live, thu16jst)).toBeNull();
     s.close();
   });
 });
