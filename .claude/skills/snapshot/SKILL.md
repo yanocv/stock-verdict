@@ -9,7 +9,7 @@ allowed-tools: Bash(npm run snapshot), PowerShell(npm run snapshot), Read
 
 1. Run `npm run snapshot` from the uppercase drive path `C:/Users/hayat/Documents/git/stock-verdict`. From `c:/...` vitest loads twice and every suite fails with "Cannot read properties of undefined (reading 'config')". Give it a timeout of at least 300000 ms.
    - Optional: `SNAPSHOT_TICKERS=7203.T,6758.T` limits the run; `SNAPSHOT_BASE=<file>` compares with a chosen earlier run (see `src/scripts/verdictSnapshot.run.ts`).
-2. Read `data/snapshots/comparison.md`.
+2. Read `data/snapshots/comparison.md` (a run with `SNAPSHOT_TICKERS` writes `comparison-partial.md` instead; it is compared with the latest full scan).
 3. Report to the owner, short:
    - **Coverage alerts first** (top of comparison.md): a key Yahoo field missing across the scan means a data outage, not a rule effect. Say so before anything else.
    - Verdict counts now vs before (BUY / WAIT / AVOID).

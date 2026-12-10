@@ -6,13 +6,14 @@
  *
  * Runs the full analysis (the same as the stock page and the screener, AI
  * research read from what was saved, so no API cost) over the Nikkei 225,
- * writes `data/snapshots/<time>.json` and compares it with the previous
+ * writes `data/snapshots/<time>.json` and compares it with the latest full
  * snapshot in `data/snapshots/comparison.md`. Nothing is written to the
  * verdict log. Options (environment variables):
  *
  * - `SNAPSHOT_TICKERS=1808.T,1928.T` — only these stocks (quick check; the
- *   comparison then covers only them)
- * - `SNAPSHOT_BASE=<file name>` — compare with this snapshot instead of the latest
+ *   comparison covers only them and goes to `comparison-partial.md`; partial
+ *   snapshots are never the base of a later run)
+ * - `SNAPSHOT_BASE=<file name>` — compare with this snapshot instead of the latest full one
  *
  * Run from the path with an uppercase drive letter on Windows (CLAUDE.md).
  * Uses vitest only to get the `@/` imports; it is not part of `npm run test:run`.
@@ -25,7 +26,7 @@ import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { analyzeStock, fetchIndexPrices, fetchStockInputs, marketInputs, type MarketInputs } from '@/lib/analysis/analyzeStock';
 import {
   checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
-  formatCoverageAlerts, formatOfficialChecks, toSnapshotRow,
+  comparisonFile, formatCoverageAlerts, formatOfficialChecks, pickBaseSnapshot, toSnapshotRow,
   type OfficialCheck, type Snapshot, type SnapshotRow,
 } from '@/lib/snapshot/verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
@@ -54,8 +55,7 @@ async function analyzeOne(ticker: string, name: string, sector: string, market: 
 function previousSnapshot(exclude: string): { file: string; snapshot: Snapshot } | null {
   if (!existsSync(DIR)) {return null;}
   const wanted = process.env.SNAPSHOT_BASE;
-  const files = readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== exclude).sort();
-  const file = wanted ? files.find((f) => f === wanted || f === `${wanted}.json`) : files.at(-1);
+  const file = pickBaseSnapshot(readdirSync(DIR), exclude, wanted);
   if (!file) {return null;}
   return { file, snapshot: JSON.parse(readFileSync(path.join(DIR, file), 'utf-8')) as Snapshot };
 }
@@ -111,5 +111,5 @@ it('verdict snapshot', async () => {
   }
   const errors = rows.filter((r) => r.error);
   if (errors.length) {report += `\n## Failed (${errors.length})\n\n${errors.map((r) => `- ${r.ticker}: ${r.error}`).join('\n')}\n`;}
-  writeFileSync(path.join(DIR, 'comparison.md'), report);
+  writeFileSync(path.join(DIR, comparisonFile(Boolean(only?.length))), report);
 }, 30 * 60_000);

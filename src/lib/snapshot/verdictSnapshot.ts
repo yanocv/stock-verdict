@@ -393,3 +393,23 @@ export function formatCoverage(before: Snapshot | null, after: Snapshot): string
   });
   return `## Field coverage\n\n| Field | Before | Now |\n|---|---|---|\n${rows.join('\n')}\n`;
 }
+
+/** Suffix of snapshots that covered only some stocks (`SNAPSHOT_TICKERS`). */
+export const PARTIAL_SUFFIX = '-partial.json';
+
+/**
+ * Which earlier snapshot a run is compared with (fixed 2026-12-10). Always the
+ * latest **full** scan: a partial run never becomes the base, so a full scan
+ * after a quick one-stock check still compares all 225 stocks. `wanted`
+ * (`SNAPSHOT_BASE`) picks any file by name, partial or not.
+ */
+export function pickBaseSnapshot(files: readonly string[], current: string, wanted?: string): string | null {
+  const candidates = files.filter((f) => f.endsWith('.json') && f !== current).sort();
+  if (wanted) {
+    return candidates.find((f) => f === wanted || f === `${wanted}.json`) ?? null;
+  }
+  return candidates.filter((f) => !f.endsWith(PARTIAL_SUFFIX)).at(-1) ?? null;
+}
+
+/** Report file: partial runs write their own, so the full scan's report survives a quick check. */
+export const comparisonFile = (partial: boolean): string => (partial ? 'comparison-partial.md' : 'comparison.md');

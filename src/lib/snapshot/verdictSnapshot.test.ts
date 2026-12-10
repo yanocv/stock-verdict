@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
-  formatCoverageAlerts, formatOfficialChecks, KEY_FIELDS, type Snapshot, type SnapshotRow,
+  formatCoverageAlerts, formatOfficialChecks, KEY_FIELDS, comparisonFile, pickBaseSnapshot, type Snapshot, type SnapshotRow,
 } from './verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
 
@@ -113,5 +113,29 @@ describe('missing-field check (step 5aa)', () => {
       revenue: true, netIncome: true, operatingCashFlow: true, capex: false, equity: true, shares: false,
       eps: true, analystEstimate: false, priceHistory: false,
     });
+  });
+});
+
+describe('pickBaseSnapshot', () => {
+  const files = [
+    '2026-12-09T02-18-26-697Z.json',
+    '2026-12-09T03-44-41-936Z.json',
+    '2026-12-10T00-30-32-219Z-partial.json',
+    'comparison.md',
+  ];
+  it('the latest full snapshot, skipping partial runs and the current file', () => {
+    expect(pickBaseSnapshot(files, '2026-12-10T05-00-00-000Z.json')).toBe('2026-12-09T03-44-41-936Z.json');
+    expect(pickBaseSnapshot(files, '2026-12-09T03-44-41-936Z.json')).toBe('2026-12-09T02-18-26-697Z.json');
+  });
+  it('SNAPSHOT_BASE picks any file by name, with or without .json', () => {
+    expect(pickBaseSnapshot(files, 'x.json', '2026-12-10T00-30-32-219Z-partial')).toBe('2026-12-10T00-30-32-219Z-partial.json');
+    expect(pickBaseSnapshot(files, 'x.json', 'missing')).toBeNull();
+  });
+  it('nothing to compare with', () => {
+    expect(pickBaseSnapshot(['2026-12-10T00-30-32-219Z-partial.json'], 'x.json')).toBeNull();
+  });
+  it('partial runs write their own report', () => {
+    expect(comparisonFile(false)).toBe('comparison.md');
+    expect(comparisonFile(true)).toBe('comparison-partial.md');
   });
 });
