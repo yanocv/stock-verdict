@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { Suspense, useState, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,11 +14,23 @@ import { MarketDashboard } from '@/components/market/MarketDashboard';
 import { Loader2, AlertCircle, ScanLine, Briefcase, LineChart, Calculator } from 'lucide-react';
 import Link from 'next/link';
 
-export default function Home() {
+// useSearchParams needs a Suspense boundary when the page is prerendered
+export default function HomePage() {
+  return (
+    <Suspense>
+      <Home />
+    </Suspense>
+  );
+}
+
+function Home() {
   const t = useTranslations('common');
   const { locale, setLocale } = useLangStore();
-  const [ticker, setTicker] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  // Opened from the screener as /?ticker=XXXX: that stock, until the user searches another
+  const urlTicker = useSearchParams().get('ticker')?.toUpperCase() ?? '';
+  const [searched, setSearched] = useState('');
+  const ticker = searched || urlTicker;
+  const submitted = ticker !== '';
 
   const { data, isLoading, isError, error } = useStock(ticker, submitted);
   // "Your size" on a BUY, from the user's portfolio (5c step 2; local only)
@@ -27,20 +40,8 @@ export default function Home() {
   const { data: positionSize } = usePositionSize(sizeFor);
 
   const handleSearch = useCallback((newTicker: string) => {
-    setTicker(newTicker);
-    setSubmitted(true);
+    setSearched(newTicker);
   }, []);
-
-  // Auto-trigger verdict when navigated from screener (?ticker=XXXX)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const t = params.get('ticker');
-    if (t) {
-      handleSearch(t.toUpperCase());
-      // Clean the URL without reload
-      window.history.replaceState({}, '', '/');
-    }
-  }, [handleSearch]);
 
   return (
     <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-8 font-[family-name:var(--font-geist-sans)]">

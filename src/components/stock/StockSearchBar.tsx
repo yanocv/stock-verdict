@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2 } from 'lucide-react';
-import type { SearchSuggestion } from '@/app/api/search/route';
+import { useSearchSuggestions } from '@/hooks/useSearchSuggestions';
 
 interface StockSearchBarProps {
   onSearch: (ticker: string) => void;
@@ -24,45 +24,19 @@ function useDebounce<T>(value: T, delay: number): T {
 export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarProps) {
   const t = useTranslations('common');
   const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [isFetching, setIsFetching] = useState(false);
+  // Open/closed is UI state; the suggestions themselves are server data (TanStack Query)
+  const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebounce(query, 280);
-
-  // Fetch suggestions
-  useEffect(() => {
-    if (debouncedQuery.trim().length < 1) {
-      setSuggestions([]);
-      setShowDropdown(false);
-      return;
-    }
-    let cancelled = false;
-    setIsFetching(true);
-    fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`)
-      .then((r) => r.json())
-      .then((data: SearchSuggestion[]) => {
-        if (!cancelled) {
-          setSuggestions(data);
-          setShowDropdown(data.length > 0);
-          setActiveIdx(-1);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {setSuggestions([]);}
-      })
-      .finally(() => {
-        if (!cancelled) {setIsFetching(false);}
-      });
-    return () => { cancelled = true; };
-  }, [debouncedQuery]);
+  const { suggestions, isFetching } = useSearchSuggestions(debouncedQuery);
+  const showDropdown = open && suggestions.length > 0;
 
   // Close dropdown on outside click
   useEffect(() => {
     function handle(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setShowDropdown(false);
+        setOpen(false);
       }
     }
     document.addEventListener('mousedown', handle);
@@ -73,7 +47,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
     const upper = ticker.trim().toUpperCase();
     if (!upper) {return;}
     setQuery(upper);
-    setShowDropdown(false);
+    setOpen(false);
     onSearch(upper);
   }, [onSearch]);
 
@@ -96,7 +70,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
         submit(query);
       }
     } else if (e.key === 'Escape') {
-      setShowDropdown(false);
+      setOpen(false);
     }
   }
 
@@ -106,11 +80,13 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
         <div className="relative flex-1">
           <Input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onFocus={() => {
-              if (suggestions.length > 0) {setShowDropdown(true);}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+              setActiveIdx(-1);
             }}
+            onKeyDown={handleKeyDown}
+            onFocus={() => setOpen(true)}
             placeholder={t('searchPlaceholder')}
             className="pr-8"
             autoComplete="off"
@@ -136,7 +112,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
       </div>
 
       {/* Dropdown */}
-      {showDropdown && suggestions.length > 0 && (
+      {showDropdown && (
         <ul
           className="absolute z-50 top-full left-0 w-full mt-1 bg-background border rounded-md shadow-lg overflow-hidden"
           role="listbox"

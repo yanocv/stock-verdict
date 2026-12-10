@@ -28,7 +28,7 @@ Node 24 (see `engines`).
 ```sh
 npm ci
 npm run dev
-npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
+npm run lint        # eslint . (flat config; 0 errors, 0 warnings)
 npm run typecheck
 npm run test:run    # vitest; 682 tests as of 2026-12-10
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md
