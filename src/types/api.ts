@@ -25,6 +25,12 @@ import type { ResearchEvent, ResearchStatus } from '@/lib/research/types';
  */
 export interface StockVerdictResponse {
   overview: StockOverview;
+  /**
+   * Price the verdict was judged on (CALCULATIONS §1.1): the last finished
+   * close and its date; the live price (`live: true`, date null) only when
+   * there is no price history. `overview.currentPrice` stays the live price.
+   */
+  decisionPrice: { price: number; date: string | null; live: boolean };
   financials: FinancialMetrics;
   balanceSheet: BalanceSheet;
   incomeStatement: IncomeStatement;

@@ -2,7 +2,7 @@ import type { CheckTrigger, PortfolioStore } from '@/lib/db/portfolioStore';
 import type { VerdictLog } from '@/lib/db/verdictLog';
 import type { LivePrice } from '@/lib/services/quoteService';
 import { checkPosition, type CheckAlert } from './dailyCheck';
-import { checkDue } from './marketClose';
+import { checkDue } from '@/lib/markets/marketClose';
 
 export interface DailyCheckSummary {
   checked: number;

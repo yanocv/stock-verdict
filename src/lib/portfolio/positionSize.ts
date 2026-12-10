@@ -4,7 +4,7 @@ import type { LivePrice } from '@/lib/services/quoteService';
 import { USD_JPY } from '@/lib/services/quoteService';
 import { buildPortfolioView } from './portfolioView';
 import { sizeForRisk, splitIntoSteps, toJpy, type SizeResult } from './risk';
-import { marketOf } from './marketClose';
+import { marketOf } from '@/lib/markets/marketClose';
 
 /** What the verdict card shows as "your size" (ENGINE_SPEC 5c step 2, CALCULATIONS §11.2). */
 export type PositionSize =

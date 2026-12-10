@@ -1,5 +1,5 @@
 import type { Bar } from '@/lib/track/evaluate';
-import { lastClose, marketOf } from '@/lib/portfolio/marketClose';
+import { lastClose, marketOf } from '@/lib/markets/marketClose';
 import { yf } from './yahooFinance';
 
 /**

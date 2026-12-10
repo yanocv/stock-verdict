@@ -71,7 +71,7 @@
   "exitTakeProfit1": "Realização 1 no valor justo ({share}%): {price}",
   "exitTakeProfit2": "Realização 2 em +{step}% ({share}% do restante): {price}",
   "exitTrailing": "O restante: seu próprio trailing stop",
-  "exitStopLoss": "Stop-loss {pct}% abaixo do preço atual: {price}",
+  "exitStopLoss": "Stop-loss {pct}% abaixo do último fechamento: {price}",
   "exitReached": "atingido",
   "analysis": "Análise",
   "bullish": "Otimista",
@@ -222,5 +222,6 @@
   "basketTitle": "Cesta: {n} BUYs, peso igual",
   "basketTitleSoFar": "Cesta até agora: {n} BUYs, peso igual",
   "basketEmpty": "Nenhuma BUY nesta varredura. Um mês assim conta como mês sem BUY no histórico.",
-  "basketNote": "Esta é a cesta que o histórico mantém quando a varredura roda no primeiro dia útil do mês (npm run cohort): comprada em valores iguais e comparada ao TOPIX após 6 e 12 meses. Não é recomendação."
+  "basketNote": "Esta é a cesta que o histórico mantém quando a varredura roda no primeiro dia útil do mês (npm run cohort): comprada em valores iguais e comparada ao TOPIX após 6 e 12 meses. Não é recomendação.",
+  "decisionPriceNote": "Veredito calculado com o fechamento de {date}: {price}, então fica igual o dia todo."
 }

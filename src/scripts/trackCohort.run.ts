@@ -65,7 +65,7 @@ it('track-record cohort', async () => {
     engineVersionId,
     pilot,
     universe: NIKKEI_UNIVERSE.map((u) => u.ticker),
-    members: buys.map((b) => ({ ticker: b.ticker, verdictId: b.verdictId, signalPrice: b.analysis!.overview.currentPrice })),
+    members: buys.map((b) => ({ ticker: b.ticker, verdictId: b.verdictId, signalPrice: b.analysis!.decisionPrice.price })),
   });
   const failed = results.filter((r) => !r.analysis).map((r) => r.ticker);
   console.warn(`Cohort ${id} for ${month}${pilot ? ' (pilot)' : ''}: ${buys.length} BUYs: ${buys.map((b) => b.ticker).join(', ') || 'none'}${failed.length ? `; failed: ${failed.join(', ')}` : ''}`);

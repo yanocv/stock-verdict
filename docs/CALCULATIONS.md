@@ -21,6 +21,18 @@ The **screener** ([`src/app/api/screener/route.ts`](../src/app/api/screener/rout
 
 Tickers: four digits (`7203`) become Tokyo tickers (`7203.T`).
 
+### 1.1 Decision price: the last finished close (since 2026-12-10)
+
+The verdict is judged on the **last finished close**, not the live price, so it is the same all day and the same if you run it again (owner choice 2026-12-10, instead of a hysteresis band; ENGINE_SPEC §5). `decisionPriceFor` in [`analyzeStock.ts`](../src/lib/analysis/analyzeStock.ts):
+
+1. Daily bars are cut to **finished sessions** (`finishedBars` in [`markets/marketClose.ts`](../src/lib/markets/marketClose.ts)): today's bar counts only after the close (Tokyo 15:30 JST, New York 16:00 New York time, weekdays).
+2. **Decision price** = the close of the last finished bar. If there is no price history, the live price is used instead (`decisionPrice.live = true`).
+3. Everything that depends on price uses it: P/E, P/B, margin of safety, Buy Below check, reward-to-risk, stop and exit levels (§6), technicals (§4, from finished bars only) and the index trends of the market regime (§3: S&P 500 cut at the New York close, Nikkei 225 at the Tokyo close).
+4. The live price is **display only**: the price at the top of the card. Under the 52-week range the card says which close the verdict was judged on.
+5. The verdict log (§8: `price`, `data_as_of`), the snapshot (§10) and the track-record cohorts (§12, signal price) store the decision price.
+
+Effect: during Tokyo trading hours a Japanese stock is judged on yesterday's close, and a US stock on the last New York close. Other inputs still come in live: statements, analyst estimates, rates and research. They change rarely, so a verdict can still change during the day, but not because the price moved.
+
 ---
 
 ## 2. Data sources
@@ -83,6 +95,24 @@ Proof that the maths and the data are right, not only consistent (ENGINE_SPEC §
 | Haseko (J-GAAP) | Results FY2026-03 (English translation of the 決算短信), 2026-05-15 | 10.0% / 10.02% | ¥2,126.38 / ¥2,126.4 | all 0% (2026-12-04) |
 
 Free cash flow can't be hand-checked from the 決算短信: it prints investing cash flow, not capital expenditure. Add companies by copying their 決算短信 summary page and share-count note into the fixtures.
+
+### 2.3 EDINET: the companies' own annual reports ([`edinet/`](../src/lib/edinet/), since 2026-12-10)
+
+Official figures from the FSA's EDINET API v2 (spec "EDINET API仕様書 Version 2", 2026-06-03), compared with Yahoo's (DATA_PLAN step 3). **A check only, for now: no verdict uses these figures yet.** How EDINET figures should feed the analysis (replace Yahoo's, or warn and lower confidence as in DATA_PLAN §3) is the next step and changes verdicts.
+
+1. **Key**: `EDINET_API_KEY` in `.env.local` (free, from the EDINET site). Server only; the key is never logged.
+2. **Index of filings** (`syncIndex` in [`edinet/sync.ts`](../src/lib/edinet/sync.ts)): EDINET has no "latest report of company X" call, only a list of all documents filed on a given day. We fetch the list for each of the last **400 days** (an annual report is filed within 3 months of the year end, so this covers every company's latest one), one request a second, and keep the listed companies' annual and half-year reports and their corrections (document types 120, 130, 160, 170; ordinance 010) in `edinet_documents`. A past day's list, once fetched on a later day, is final; today's is fetched again. A later list that marks a document withdrawn updates it. First run: about 400 requests (~7 minutes); after that, only the new days.
+3. **Latest annual report** of a Tokyo ticker: securities code = the 4-character code + "0" (`7203.T` → `72030`); the 有価証券報告書 (type 120) with the latest fiscal year end that is not withdrawn and has a CSV.
+4. **Download**: the XBRL → CSV ZIP (type=5). EDINET answers errors with HTTP 200 and a JSON body; the Content-Type tells them apart. The main report's CSV is the `XBRL_TO_CSV/jpcrp…csv` file (not the auditors' `jpaud…`). Figures read are cached in `edinet_figures`, so each report is downloaded once.
+5. **Figures** (`extractFigures` in [`edinet/xbrlCsv.ts`](../src/lib/edinet/xbrlCsv.ts)), for the fiscal year (context `CurrentYearDuration` for flows, `CurrentYearInstant` for balances). Group (連結) figures; the parent's (個別, `_NonConsolidatedMember`) only when the company reports no group figures. Accounting standard (J-GAAP, IFRS, US GAAP) from the element names. Element IDs are tried in order, the 経営指標等 summary first, the statements second (list in `CANDIDATES`):
+   - revenue (J-GAAP also operating revenue, or ordinary income for banks), net income attributable to owners of the parent, operating cash flow, EPS;
+   - equity attributable to owners: IFRS and US GAAP report it; J-GAAP = net assets − non-controlling interests − share options;
+   - capex = purchase of property, plant and equipment (intangibles not included, so it can be lower than Yahoo's);
+   - shares outstanding = issued shares (parent) − treasury shares.
+6. **Check** (`checkAgainstYahoo`): Yahoo's annual row with the same fiscal year end (±20 days). **Agree** when within **1%** (DATA_PLAN §3), otherwise **disagree**; a figure missing on one side is listed as such.
+7. **Report**: `npm run edinet-check` → `data/edinet/check.md` (Nikkei 225) or `check-partial.md` (`EDINET_TICKERS=7203,8253`): counts per figure, every disagreement (largest first), figures not found in a filing (element names to add), companies with no report read.
+
+Not yet confirmed against a real filing (needs the key): the exact element IDs for some figures, the treasury-share context, and the CSV layout beyond the columns read (要素ID, コンテキストID, ユニットID, 値). The first run's "not found" list shows what to fix.
 
 ## 3. Market: macro score and regime
 

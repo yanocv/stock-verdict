@@ -1,7 +1,9 @@
 /**
- * When the automatic portfolio check is due (CALCULATIONS §11, step 5b.3):
- * after each market close. Weekends are skipped; exchange holidays are not
- * known, so a holiday just causes one extra check on unchanged prices.
+ * Market closes (Tokyo 15:30 JST, New York 16:00), used by the automatic
+ * portfolio check (CALCULATIONS §11, step 5b.3: due after each close) and
+ * the decision price (§1.1: last finished close). Weekends are skipped;
+ * exchange holidays are not known, so a holiday just causes one extra check
+ * on unchanged prices.
  */
 
 export type Market = 'JP' | 'US';
@@ -52,4 +54,15 @@ export function checkDue(lastCheckAt: string | null, tickers: readonly string[],
   const last = Date.parse(lastCheckAt);
   const markets = new Set(tickers.map(marketOf));
   return [...markets].some((m) => lastClose(m, now).getTime() > last);
+}
+
+/**
+ * Daily bars whose session has closed (since 2026-12-10): a bar for today
+ * while the market is still open is dropped, so the verdict uses the last
+ * finished close and gives the same answer at any time of the day
+ * (CALCULATIONS §1.1). Bar dates are the market's own trading date (YYYY-MM-DD).
+ */
+export function finishedBars<T extends { date: string }>(bars: readonly T[], market: Market, now: Date = new Date()): T[] {
+  const closed = lastClose(market, now).getTime();
+  return bars.filter((b) => Date.parse(`${b.date.slice(0, 10)}T00:00:00Z`) <= closed);
 }

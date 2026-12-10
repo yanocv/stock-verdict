@@ -71,7 +71,7 @@
   "exitTakeProfit1": "Take-profit 1 at fair value ({share}%): {price}",
   "exitTakeProfit2": "Take-profit 2 at +{step}% ({share}% of the rest): {price}",
   "exitTrailing": "The rest: your own trailing stop",
-  "exitStopLoss": "Stop-loss {pct}% under today's price: {price}",
+  "exitStopLoss": "Stop-loss {pct}% under the last close: {price}",
   "exitReached": "reached",
   "analysis": "Analysis",
   "bullish": "Bullish",
@@ -222,5 +222,6 @@
   "basketTitle": "Basket: {n} BUYs, equal weight",
   "basketTitleSoFar": "Basket so far: {n} BUYs, equal weight",
   "basketEmpty": "No BUY in this scan. A month like this counts as a month with no BUY in the track record.",
-  "basketNote": "This is the basket the track record holds when the scan runs on the first trading day of a month (npm run cohort): bought in equal amounts and compared with TOPIX after 6 and 12 months. Not a recommendation."
+  "basketNote": "This is the basket the track record holds when the scan runs on the first trading day of a month (npm run cohort): bought in equal amounts and compared with TOPIX after 6 and 12 months. Not a recommendation.",
+  "decisionPriceNote": "Verdict judged on the close of {date}: {price}, so it stays the same all day."
 }

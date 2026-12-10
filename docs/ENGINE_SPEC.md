@@ -93,7 +93,7 @@ Each step can only **lower** the verdict proposed by the step before. Every appl
 | 4 | Market caps | marginRisk < 3 → at most WAIT; < 2 → AVOID. Risk-off → mode 1 BUY needs Quality ≥ `quality.strong` | Cap |
 | 5 | Expectations caps | Expectations ≥ `expectations.cap` (priced-in / overheating) | At most **WAIT** ("good business, price already assumes it") |
 | 6 | Reward-to-risk | (base value − price) ÷ (price − downside) < 2, where downside = the bear-case value (§10.2 P12), or the stop if the bear value is above the price (owner decision §10.4.3) | At most **WAIT** |
-| 7 | Stability | Hysteresis (§5) against the last published verdict for this ticker | Keep previous verdict inside the band |
+| 7 | Stability | ~~Hysteresis (§5)~~ replaced 2026-12-10: verdict judged on the last finished close (§5, CALCULATIONS §1.1) | Same verdict all day |
 
 The mode decides how Quality and Value combine at step 3:
 - **Value Hunter (default):** passes step 2 at a moderate quality floor, then decides on Value.
@@ -112,6 +112,8 @@ Japan differs mainly in: lower ROE floor (sector-aware via existing `TOPIX_SECTO
 ---
 
 ## 5. Verdict stability (hysteresis)
+
+> **Owner decision 2026-12-10: last close instead of the band.** The verdict is judged on the last finished close (CALCULATIONS §1.1), so it is the same all day and reproducible, with no state to keep. Why not the band: it makes today's verdict depend on what was published before (path-dependent, harder to backtest and explain), and the ±0.3 width was a guess. The trigger: two screener runs minutes apart gave 2 vs 4 BUYs because prices moved during the session. A stock near a threshold can still flip from one close to the next; revisit the band if the track record shows that happening often. The text below is kept as the earlier proposal.
 
 - Band of ±0.3 around each threshold on the deciding score (step 3).
 - To go WAIT → BUY: score must reach `buyMin + 0.3`. To go BUY → WAIT: drop below `buyMin − 0.3`.
@@ -134,7 +136,7 @@ Status: `current` = in code today · `assumed` = proposed, not built · `validat
 | `weights.news` | 0.06 | 0.06 | current → Expectations | | `params.ts` |
 | `verdict.buyMin` | 7.0 | 7.0 | current | | `params.ts` |
 | `verdict.avoidMax` | 4.0 | 4.0 | current | | `params.ts` |
-| `verdict.hysteresis` | 0.3 | 0.3 | assumed | handoff §4 | — |
+| `verdict.hysteresis` | 0.3 | 0.3 | assumed | handoff §4 | not built: last close chosen instead (§5, 2026-12-10) |
 | `mos.steps` | +4 / +2.5 / +1 at 40/25/10% below; −1 / −3 at 10/30% above | same | current | | `params.ts` |
 | `mos.base` (BUY minimum) | 20% | 20% | assumed | INVESTMENT_PHILOSOPHY mode 1 | — |
 | `mos.regimeBonus` | 0 / +5 / +10% | same | current (not applied) | risk-on / neutral / risk-off | `macroRegime.ts` |

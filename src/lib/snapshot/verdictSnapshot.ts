@@ -63,7 +63,8 @@ export interface Snapshot {
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 export function toSnapshotRow(ticker: string, a: StockAnalysis): SnapshotRow {
-  const price = num(a.overview.currentPrice);
+  // The price the verdict was judged on (last close, CALCULATIONS §1.1)
+  const price = num(a.decisionPrice.price);
   const fairValue = num(a.verdict.fairValue);
   return {
     ticker,

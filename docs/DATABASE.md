@@ -155,6 +155,10 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 | `track_cohorts` (2026-12-10) | id, month (YYYY-MM, Tokyo), run_at, engine_version_id, pilot, universe_json | Not in the diagram: one row per monthly screener run for the TOPIX track record (CALCULATIONS §12). A unique index allows one non-pilot cohort per month |
 | `track_members` (2026-12-10) | id, cohort_id, ticker, verdict_id, signal_price | The BUYs of a cohort, linked to their logged verdicts |
 
+| `edinet_days` (2026-12-10) | file_date (key), fetched_at, documents | Not in the diagram: which EDINET daily lists were fetched (CALCULATIONS §2.3). A day fetched on a later day is final |
+| `edinet_documents` (2026-12-10) | doc_id (key), sec_code, edinet_code, filer_name, doc_type (120 annual, 130 its correction, 160 half-year, 170 its correction), period_start, period_end, submitted_at, withdrawal_status, csv_flag, file_date | Listed companies' reports only; index `(sec_code, doc_type, period_end)` |
+| `edinet_figures` (2026-12-10) | doc_id (key), figures_json, fetched_at | Figures read from a report's CSV, so each report is downloaded once |
+
 **Adding columns later:** `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so columns added after a table was first created are listed in `ADDED_COLUMNS` (`schema.ts`) and added with `ALTER TABLE … ADD COLUMN` when the database opens, with their defaults filling existing rows.
 
 A unique index on `alerts (position_id, type)` for every type except verdict-change makes the stop and take-profit alerts fire once per position.

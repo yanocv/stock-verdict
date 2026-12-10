@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkDue, lastClose } from './marketClose';
+import { checkDue, finishedBars, lastClose } from './marketClose';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -29,5 +29,14 @@ describe('checkDue', () => {
     // US close (Wed 21:00 UTC) came before that check: not due
     expect(checkDue('2026-12-10T06:45:00Z', ['7203.T', 'AAPL'], now)).toBe(false);
     expect(checkDue('2026-12-09T20:00:00Z', ['AAPL'], now)).toBe(true);
+  });
+});
+
+describe('finishedBars', () => {
+  const bars = [{ date: '2026-12-09' }, { date: '2026-12-10' }];
+  it("drops today's bar until the close", () => {
+    expect(finishedBars(bars, 'JP', new Date('2026-12-10T02:00:00Z')).map((b) => b.date)).toEqual(['2026-12-09']); // 11:00 JST
+    expect(finishedBars(bars, 'JP', new Date('2026-12-10T06:31:00Z'))).toHaveLength(2); // 15:31 JST
+    expect(finishedBars(bars, 'US', new Date('2026-12-10T18:00:00Z')).map((b) => b.date)).toEqual(['2026-12-09']); // 13:00 New York
   });
 });

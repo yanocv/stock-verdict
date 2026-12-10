@@ -254,6 +254,14 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
                 {t('weekRange')}: {formatCurrency(overview.fiftyTwoWeekLow, currency)} –{' '}
                 {formatCurrency(overview.fiftyTwoWeekHigh, currency)}
               </div>
+              {data.decisionPrice.date && (
+                <div className="text-xs text-muted-foreground max-w-[16rem]">
+                  {t('decisionPriceNote', {
+                    date: data.decisionPrice.date,
+                    price: formatCurrency(data.decisionPrice.price, currency),
+                  })}
+                </div>
+              )}
               <WatchlistButton ticker={overview.ticker} name={overview.name} />
             </div>
           </div>
@@ -337,7 +345,7 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
                   </div>
                 )}
                 {verdict.exitLevels && (
-                  <ExitPlan levels={verdict.exitLevels} price={overview.currentPrice} currency={currency} t={t} />
+                  <ExitPlan levels={verdict.exitLevels} price={data.decisionPrice.price} currency={currency} t={t} />
                 )}
                 {positionSize && verdict.recommendation === 'BUY' && <PositionSizeLine size={positionSize} currency={currency} t={t} />}
                 {dcfAnalysis.cyclical && (

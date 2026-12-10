@@ -3,6 +3,7 @@ import YahooFinance from 'yahoo-finance2';
 import type { MacroData } from '@/types';
 import type { IndexTrend } from '@/types/macro';
 import { computeIndexTrend } from '@/lib/formulas/indexTrend';
+import { lastClose, type Market } from '@/lib/markets/marketClose';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -57,12 +58,15 @@ async function fetchJgbTenYear(): Promise<number | null> {
 }
 
 /** ~13 months of daily closes, enough for a 200-day average and a 52-week high. */
-async function fetchIndexTrend(symbol: string): Promise<IndexTrend | null> {
+/** Index trend from finished daily closes only (today's bar is dropped until the close, CALCULATIONS §1.1). */
+async function fetchIndexTrend(symbol: string, market: Market): Promise<IndexTrend | null> {
   try {
     const period1 = new Date();
     period1.setDate(period1.getDate() - 400);
     const chart: any = await yf.chart(symbol, { period1, interval: '1d' as const });
+    const closed = lastClose(market, new Date()).getTime();
     const closes = (chart?.quotes ?? [])
+      .filter((q: any) => new Date(q.date).getTime() <= closed)
       .map((q: any) => q.close)
       .filter((c: unknown): c is number => typeof c === 'number' && isFinite(c));
     return computeIndexTrend(closes);
@@ -92,8 +96,8 @@ export async function fetchMacroData(): Promise<MacroData> {
   const [bySymbol, jgbTenYearYield, sp500Trend, nikkeiTrend] = await Promise.all([
     fetchQuotes(),
     fetchJgbTenYear(),
-    fetchIndexTrend(MACRO_SYMBOLS.sp500),
-    fetchIndexTrend(MACRO_SYMBOLS.nikkei225),
+    fetchIndexTrend(MACRO_SYMBOLS.sp500, 'US'),
+    fetchIndexTrend(MACRO_SYMBOLS.nikkei225, 'JP'),
   ]);
 
   const price = (sym: string): number | null => {

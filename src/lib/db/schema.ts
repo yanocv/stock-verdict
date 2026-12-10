@@ -164,6 +164,34 @@ CREATE TABLE IF NOT EXISTS track_members (
   signal_price REAL NOT NULL
 );
 
+-- EDINET (official Japanese filings, CALCULATIONS §2.3): daily document lists and figures read from annual reports
+CREATE TABLE IF NOT EXISTS edinet_days (
+  file_date  TEXT PRIMARY KEY,
+  fetched_at TEXT NOT NULL,
+  documents  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS edinet_documents (
+  doc_id            TEXT PRIMARY KEY,
+  sec_code          TEXT NOT NULL,
+  edinet_code       TEXT,
+  filer_name        TEXT,
+  doc_type          TEXT NOT NULL,
+  period_start      TEXT,
+  period_end        TEXT,
+  submitted_at      TEXT,
+  withdrawal_status TEXT NOT NULL,
+  csv_flag          INTEGER NOT NULL,
+  file_date         TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS edinet_figures (
+  doc_id       TEXT PRIMARY KEY REFERENCES edinet_documents (doc_id),
+  figures_json TEXT NOT NULL,
+  fetched_at   TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS edinet_by_company ON edinet_documents (sec_code, doc_type, period_end);
 CREATE INDEX IF NOT EXISTS verdicts_by_ticker ON verdicts (ticker, created_at);
 CREATE INDEX IF NOT EXISTS verdicts_by_date ON verdicts (created_at, recommendation);
 CREATE INDEX IF NOT EXISTS research_by_ticker ON company_research (ticker, researched_at);

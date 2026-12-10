@@ -71,7 +71,7 @@
   "exitTakeProfit1": "利益確定 1：適正価格（{share}%）{price}",
   "exitTakeProfit2": "利益確定 2：+{step}%（残りの{share}%）{price}",
   "exitTrailing": "残り：ご自身のトレーリングストップ",
-  "exitStopLoss": "損切りライン：現在値の{pct}%下 {price}",
+  "exitStopLoss": "損切りライン：直近の終値の{pct}%下 {price}",
   "exitReached": "到達済み",
   "analysis": "分析",
   "bullish": "強気材料",
@@ -222,5 +222,6 @@
   "basketTitle": "バスケット：BUY {n} 銘柄（均等配分）",
   "basketTitleSoFar": "バスケット（途中経過）：BUY {n} 銘柄（均等配分）",
   "basketEmpty": "このスキャンでは BUY はありません。このような月は、実績では「BUY なしの月」として数えます。",
-  "basketNote": "月の最初の営業日にスキャンを実行した場合（npm run cohort）に、実績の検証で保有するバスケットです。同額ずつ購入し、6か月後・12か月後に TOPIX と比較します。推奨ではありません。"
+  "basketNote": "月の最初の営業日にスキャンを実行した場合（npm run cohort）に、実績の検証で保有するバスケットです。同額ずつ購入し、6か月後・12か月後に TOPIX と比較します。推奨ではありません。",
+  "decisionPriceNote": "判定は {date} の終値 {price} に基づきます（一日中同じ判定になります）。"
 }

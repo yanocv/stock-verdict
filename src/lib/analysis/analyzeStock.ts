@@ -18,6 +18,7 @@ import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statem
 import { withOwnRatios } from '@/lib/formulas/ownRatios';
 import { cyclicalEarnings, cyclicalValuationFinancials, isCyclical, normalizedEarnings } from '@/lib/formulas/cyclical';
 import { getVerdictLog, getResearchStore } from '@/lib/db/instances';
+import { finishedBars, marketOf } from '@/lib/markets/marketClose';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
 import type { CompanyResearch, ResearchStatus } from '@/lib/research/types';
@@ -86,6 +87,20 @@ export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
 
 export { normalizeTicker } from '@/lib/tickers';
 
+/**
+ * The price a verdict is judged on (CALCULATIONS §1.1): the last finished
+ * close (today's bar is ignored until the market closes), or the live price
+ * when there is no price history. Also returns the finished bars.
+ */
+export function decisionPriceFor(priceHistory: ChartDataPoint[], livePrice: number, ticker: string, now: Date = new Date()) {
+  const closedHistory = finishedBars(priceHistory, marketOf(ticker), now);
+  const lastBar = closedHistory.at(-1);
+  const decisionPrice = lastBar && lastBar.close > 0
+    ? { price: lastBar.close, date: lastBar.date.slice(0, 10), live: false }
+    : { price: livePrice, date: null, live: true };
+  return { closedHistory, decisionPrice };
+}
+
 export async function fetchStockInputs(ticker: string): Promise<StockInputs> {
   const [stockData, news, financialHistory, priceHistory] = await Promise.all([
     fetchStockData(ticker),
@@ -132,12 +147,21 @@ export async function analyzeStock(
     research: 'live' | 'saved';
     /** Sector to use when Yahoo gives none (the screener's list has one per ticker) */
     sectorHint?: string;
+    /** Clock for the decision price (tests) */
+    now?: Date;
   }
 ): Promise<StockAnalysis> {
   const { stockData, financialHistory, priceHistory, news } = inputs;
   const { macroData, macroScore, macroRegime } = market;
-  const { overview, incomeStatement, calendarData, analystConsensus } = stockData;
-  const sector = overview.sector || opts.sectorHint || '';
+  const { incomeStatement, calendarData, analystConsensus } = stockData;
+  const liveOverview = stockData.overview;
+  const sector = liveOverview.sector || opts.sectorHint || '';
+
+  // Decision price (owner, 2026-12-10; CALCULATIONS §1.1): the verdict is
+  // judged on the last finished close, not the live price, so it gives the
+  // same answer at any time of the day. The live price is only displayed.
+  const { closedHistory, decisionPrice } = decisionPriceFor(priceHistory, liveOverview.currentPrice, liveOverview.ticker || ticker, opts.now);
+  const overview: StockOverview = { ...liveOverview, currentPrice: decisionPrice.price };
 
   // Yahoo's snapshot has no balance sheet any more; take it from the statements
   const balanceSheet = completeBalanceSheet(stockData.balanceSheet, financialHistory);
@@ -158,7 +182,7 @@ export async function analyzeStock(
   const reportedFinancials = own.financials;
   const newsScore = scoreNews(news);
   const benchmarks = getBenchmarksForSector(sector, overview.industry);
-  const technicalIndicators = technicalIndicatorsFor(priceHistory, overview);
+  const technicalIndicators = technicalIndicatorsFor(closedHistory, overview);
 
   // Cyclical industries are valued on the lower of trailing EPS and average
   // earnings over the cycle, with no forecasts and zero growth (cyclical.ts)
@@ -266,7 +290,8 @@ export async function analyzeStock(
   );
 
   return {
-    overview,
+    overview: liveOverview,
+    decisionPrice,
     financials,
     balanceSheet,
     incomeStatement,
@@ -296,8 +321,10 @@ export async function analyzeStock(
   };
 }
 
-/** Decision journal: records the verdict and what it was based on. Never throws. */
-/** Saves the verdict to the log; returns its id, or null when the log is off or saving failed. */
+/**
+ * Decision journal: records the verdict and what it was based on. Never
+ * throws; returns the verdict's id, or null when the log is off or saving failed.
+ */
 export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): number | null {
   const { overview, verdict, fairValueEstimate: fv, macroRegime } = analysis;
   try {
@@ -307,8 +334,8 @@ export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener')
         currency: overview.currency, financialCurrency: overview.financialCurrency,
       },
       source,
-      price: overview.currentPrice,
-      dataAsOf: analysis.priceHistory.at(-1)?.date ?? null,
+      price: analysis.decisionPrice.price,
+      dataAsOf: analysis.decisionPrice.date,
       verdict,
       fairValue: { bear: fv.bear, bull: fv.bull, method: fv.method, note: fv.unavailableReason ?? fv.adjustment },
       regime: macroRegime.regime,

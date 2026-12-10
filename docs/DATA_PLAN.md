@@ -84,7 +84,7 @@ For each raw figure that two sources report for the same period:
 |---|---|---|
 | 1 | Capital-expenditure fix: no FCF when capex is missing (JAL, JR West and 16 more) | **Done** 2026-12-03 |
 | 2 | Calculate all ratios in §1 ourselves from the statements we already fetch; keep Yahoo's ratios only for comparison | **Done** 2026-12-03 (not yet: ROA, enterprise value, market cap check) |
-| 3 | EDINET for Japanese statements (official), compared with Yahoo's | Owner registers for a free EDINET API key and puts it in `.env.local` |
+| 3 | EDINET for Japanese statements (official), compared with Yahoo's | **Check built** 2026-12-10 (`npm run edinet-check`, CALCULATIONS §2.3); waits for the owner's free EDINET API key in `.env.local`. Not yet used by the verdict |
 | 4 | J-Quants Free: company forecasts, TSE 33 sector, 決算短信 EPS/BPS check | Owner registers (free) |
 | 5 | SEC EDGAR for US statements | Nothing (no key) |
 | 6 | Data warnings in the UI and the screener, nightly disagreement list | Warnings **done** 2026-12-03 (block a BUY; CALCULATIONS §6.4a, ENGINE_SPEC 5u). Disagreement list: `npm run snapshot` records every disagreement (CALCULATIONS §10); scheduling it nightly still open |
