@@ -486,4 +486,12 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 
   A flag is a line in the card stating the level against the user's own limit ("7203.T is 30.0% of your portfolio, above your 20.0% limit per stock"), never an instruction to sell (FIEA).
 
-**Position size** (`sizeForRisk`; built and tested, **not shown yet**, step 2 puts it on the verdict card): shares = the smaller of (total × risk per position) ÷ (price × stop %) and (total × per-stock limit) ÷ price, in yen, rounded down to the lot (100 shares for Tokyo, 1 elsewhere). Example: total ¥10M, 1%, 15% stop, price ¥3,000 → ¥100,000 ÷ ¥450 = 222 → **200 shares** (cost ¥600,000, loss at the stop ¥90,000).
+**Position size** (`sizeForRisk`; shown on the verdict card since 2026-12-10, §11.2): shares = the smaller of (total × risk per position) ÷ (price × stop %) and (total × per-stock limit) ÷ price, in yen, rounded down to the lot (100 shares for Tokyo, 1 elsewhere). Example: total ¥10M, 1%, 15% stop, price ¥3,000 → ¥100,000 ÷ ¥450 = 222 → **200 shares** (cost ¥600,000, loss at the stop ¥90,000).
+
+### 11.2 "Your size" on the verdict card ([`portfolio/positionSize.ts`](../src/lib/portfolio/positionSize.ts) `positionSizeFor`, since 2026-12-10, ENGINE_SPEC 5c step 2)
+
+- **When:** only on a **BUY** card, under the exit plan, and only where the portfolio API answers (locally; production returns 404, so the line is not shown there). It does not change the verdict.
+- **Inputs:** today's price on the card, the stock's currency, the portfolio total of §11.1 (open positions at live prices + cash), the live USD/JPY for US stocks, and the user's rules: **their** stop-loss % (default 15%, the same as the card's exit plan unless they changed it), risk per position (1%) and per-stock limit (20%).
+- **Shares** = `sizeForRisk` (§11.1): the smaller of the risk limit and the per-stock limit, rounded down to the lot (**100 shares for Tokyo tickers, 1 elsewhere**). Example: ¥10M total, Credit Saison at ¥4,811: ¥100,000 ÷ (¥4,811 × 15%) = 138 → **100 shares**, about ¥481,100; loss at the stop ¥72,165 = 0.7% of the portfolio.
+- **Shown:** shares, cost in the stock's currency, the loss at the user's stop in yen and as a share of the portfolio, and the user's limit; "capped by your limit per stock" when that limit set the number; "you already hold N shares" when open positions hold the stock (the size is **not** reduced by them: it is the size of one position under the rules); "less than one lot fits your risk per position" when 0 shares come out; "enter your positions or cash" when the total is 0. Nothing is shown when a US stock's dollar rate is missing or the currency is neither yen nor dollars.
+- Wording is the user's own limits, never "buy N shares" (FIEA).

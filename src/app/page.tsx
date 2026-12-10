@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLangStore } from '@/state/langStore';
 import { useStock } from '@/hooks/useStock';
+import { usePositionSize } from '@/hooks/usePositionSize';
 import { StockSearchBar } from '@/components/stock/StockSearchBar';
 import { VerdictResultPanel } from '@/components/verdict/VerdictResultPanel';
 import { MarketDashboard } from '@/components/market/MarketDashboard';
@@ -19,6 +20,11 @@ export default function Home() {
   const [submitted, setSubmitted] = useState(false);
 
   const { data, isLoading, isError, error } = useStock(ticker, submitted);
+  // "Your size" on a BUY, from the user's portfolio (5c step 2; local only)
+  const sizeFor = data?.verdict.recommendation === 'BUY'
+    ? { ticker: data.overview.ticker, price: data.overview.currentPrice, currency: data.overview.currency }
+    : null;
+  const { data: positionSize } = usePositionSize(sizeFor);
 
   const handleSearch = useCallback((newTicker: string) => {
     setTicker(newTicker);
@@ -113,7 +119,7 @@ export default function Home() {
 
       {/* ── Results ── */}
       {data && !isLoading && (
-        <VerdictResultPanel data={data} />
+        <VerdictResultPanel data={data} positionSize={positionSize ?? null} />
       )}
 
       {/* ── Empty State (before any search) ── */}

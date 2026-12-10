@@ -161,5 +161,11 @@
   "riskCashInput": "Cash outside these positions (yen)",
   "pfRuleRiskPerTrade": "Most a fall to one stop may cost (% of portfolio)",
   "pfRuleMaxStock": "Most one stock may weigh (%)",
-  "pfRuleMaxSector": "Most one sector may weigh (%)"
+  "pfRuleMaxSector": "Most one sector may weigh (%)",
+  "sizeTitle": "Your size (from your portfolio and rules)",
+  "sizeShares": "{shares} shares ≈ {cost}. A fall to your {stop}% stop would cost {loss}, {lossPct} of your portfolio (your limit: {risk}).",
+  "sizeCapped": "Capped by your limit per stock.",
+  "sizeBelowLot": "Less than one lot ({lot} shares) fits your {risk} risk per position.",
+  "sizeHeld": "You already hold {held} shares.",
+  "sizeNoPortfolio": "Enter your positions or cash on the portfolio page to see a size."
 }

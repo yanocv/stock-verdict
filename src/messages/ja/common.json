@@ -161,5 +161,11 @@
   "riskCashInput": "保有銘柄以外の現金（円）",
   "pfRuleRiskPerTrade": "1銘柄が損切りラインに達した時の許容損失（ポートフォリオの%）",
   "pfRuleMaxStock": "1銘柄あたりの上限（%）",
-  "pfRuleMaxSector": "1セクターあたりの上限（%）"
+  "pfRuleMaxSector": "1セクターあたりの上限（%）",
+  "sizeTitle": "あなたの株数の目安（ポートフォリオとルールから）",
+  "sizeShares": "{shares} 株 ≈ {cost}。あなたの損切りライン（{stop}%）まで下がった場合の損失は {loss}、ポートフォリオの {lossPct} です（あなたの上限：{risk}）。",
+  "sizeCapped": "1銘柄あたりの上限で抑えています。",
+  "sizeBelowLot": "あなたの1銘柄あたりのリスク上限 {risk} では、1単元（{lot} 株）に届きません。",
+  "sizeHeld": "すでに {held} 株を保有しています。",
+  "sizeNoPortfolio": "株数の目安を見るには、ポートフォリオのページで保有銘柄か現金を入力してください。"
 }

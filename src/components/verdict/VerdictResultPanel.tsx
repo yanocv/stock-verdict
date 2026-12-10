@@ -22,6 +22,7 @@ import { KnownEventsCard } from './KnownEventsCard';
 import type { DataWarning, ExitLevels } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
+import type { PositionSize } from '@/lib/portfolio/positionSize';
 import {
   TrendingUp,
   TrendingDown,
@@ -33,6 +34,8 @@ import {
 
 interface VerdictResultPanelProps {
   data: StockVerdictResponse;
+  /** "Your size" from the user's portfolio, on a BUY (5c step 2); null when not available */
+  positionSize?: PositionSize | null;
 }
 
 function verdictBadgeVariant(rec: string) {
@@ -117,6 +120,42 @@ function ExitPlan({ levels, price, currency, t }: {
   );
 }
 
+function PositionSizeLine({ size, currency, t }: {
+  size: PositionSize;
+  currency: string;
+  t: (key: string, values?: Record<string, string | number>) => string;
+}) {
+  const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+  if (size.status === 'no-rate') {
+    return null;
+  }
+  return (
+    <div className="mt-2 max-w-xs text-xs text-muted-foreground">
+      <p className="font-medium">{t('sizeTitle')}</p>
+      {size.status === 'no-portfolio' ? (
+        <p>{t('sizeNoPortfolio')}</p>
+      ) : size.shares === 0 ? (
+        <p>{t('sizeBelowLot', { lot: size.lot, risk: pct(size.riskPerTradePct) })}</p>
+      ) : (
+        <>
+          <p>
+            {t('sizeShares', {
+              shares: size.shares.toLocaleString(),
+              cost: formatCurrency(size.cost, currency),
+              stop: Math.round(size.stopPct * 100),
+              loss: formatCurrency(size.lossToStopJpy, 'JPY'),
+              lossPct: pct(size.lossPct),
+              risk: pct(size.riskPerTradePct),
+            })}
+          </p>
+          {size.limitedBy === 'stock-cap' && <p>{t('sizeCapped')}</p>}
+        </>
+      )}
+      {size.status === 'ok' && size.heldShares > 0 && <p>{t('sizeHeld', { held: size.heldShares.toLocaleString() })}</p>}
+    </div>
+  );
+}
+
 function dataWarningText(w: DataWarning, t: (key: string, values?: Record<string, string | number>) => string): string {
   const fix = (v: number | null | undefined, digits = 2) => (v == null ? '—' : v.toFixed(digits));
   const millions = (v: number | null | undefined) => (v == null ? '—' : `${(v / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })}M`);
@@ -135,7 +174,7 @@ function dataWarningText(w: DataWarning, t: (key: string, values?: Record<string
       return t('dataWarning_tooGood', { ratio: w.ours != null && w.yahoo ? (w.ours / w.yahoo).toFixed(1) : '—' });
   }
 }
-export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
+export function VerdictResultPanel({ data, positionSize = null }: VerdictResultPanelProps) {
   const t = useTranslations('common');
   const { overview, financials, verdict, investorVerdicts, news, macroData, calendarData, financialHistory, priceHistory, analystConsensus, technicalIndicators, dcfAnalysis, fairValueEstimate } = data;
   const currency = overview.currency;
@@ -255,6 +294,7 @@ export function VerdictResultPanel({ data }: VerdictResultPanelProps) {
                 {verdict.exitLevels && (
                   <ExitPlan levels={verdict.exitLevels} price={overview.currentPrice} currency={currency} t={t} />
                 )}
+                {positionSize && verdict.recommendation === 'BUY' && <PositionSizeLine size={positionSize} currency={currency} t={t} />}
                 {dcfAnalysis.cyclical && (
                   <div className="mt-1 max-w-xs text-xs text-muted-foreground">
                     {dcfAnalysis.cyclical.average !== null && dcfAnalysis.cyclical.years !== null && dcfAnalysis.cyclical.eps !== null

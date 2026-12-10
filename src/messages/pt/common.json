@@ -161,5 +161,11 @@
   "riskCashInput": "Caixa fora destas posições (ienes)",
   "pfRuleRiskPerTrade": "Perda máxima até um stop (% da carteira)",
   "pfRuleMaxStock": "Peso máximo por ação (%)",
-  "pfRuleMaxSector": "Peso máximo por setor (%)"
+  "pfRuleMaxSector": "Peso máximo por setor (%)",
+  "sizeTitle": "Seu tamanho (pela sua carteira e regras)",
+  "sizeShares": "{shares} ações ≈ {cost}. Uma queda até seu stop de {stop}% custaria {loss}, {lossPct} da sua carteira (seu limite: {risk}).",
+  "sizeCapped": "Limitado pelo seu limite por ação.",
+  "sizeBelowLot": "Menos de um lote ({lot} ações) cabe no seu risco de {risk} por posição.",
+  "sizeHeld": "Você já tem {held} ações.",
+  "sizeNoPortfolio": "Informe suas posições ou caixa na página da carteira para ver um tamanho."
 }

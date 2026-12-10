@@ -1,0 +1,63 @@
+import type { PortfolioStore } from '@/lib/db/portfolioStore';
+import { normalizeTicker } from '@/lib/tickers';
+import type { LivePrice } from '@/lib/services/quoteService';
+import { USD_JPY } from '@/lib/services/quoteService';
+import { buildPortfolioView } from './portfolioView';
+import { sizeForRisk, toJpy, type SizeResult } from './risk';
+import { marketOf } from './marketClose';
+
+/** What the verdict card shows as "your size" (ENGINE_SPEC 5c step 2, CALCULATIONS §11.2). */
+export type PositionSize =
+  | (SizeResult & {
+      status: 'ok';
+      totalJpy: number;
+      /** The user's stop-loss and risk per position used (decimals) */
+      stopPct: number;
+      riskPerTradePct: number;
+      /** Loss at the stop as a share of the portfolio */
+      lossPct: number;
+      /** Cost in the stock's own currency */
+      cost: number;
+      lot: number;
+      /** Shares of this stock already held in open positions */
+      heldShares: number;
+    })
+  | { status: 'no-portfolio' }
+  | { status: 'no-rate' };
+
+/** Tokyo trades in 100-share lots; elsewhere single shares. */
+export const lotFor = (ticker: string): number => (marketOf(ticker) === 'JP' ? 100 : 1);
+
+export function positionSizeFor(
+  store: PortfolioStore,
+  live: Readonly<Record<string, LivePrice>>,
+  stock: { ticker: string; price: number; currency: string }
+): PositionSize {
+  const ticker = normalizeTicker(stock.ticker);
+  const rules = store.rules();
+  const totalJpy = buildPortfolioView(store, null, live).risk.totalJpy;
+  if (totalJpy <= 0) {
+    return { status: 'no-portfolio' };
+  }
+  const usdJpy = live[USD_JPY]?.price ?? null;
+  if (toJpy(stock.price, stock.currency, usdJpy) === null) {
+    return { status: 'no-rate' };
+  }
+  const lot = lotFor(ticker);
+  const size = sizeForRisk({ price: stock.price, stopPct: rules.stopLossPct, currency: stock.currency, usdJpy, totalJpy, rules, lot });
+  if (!size) {
+    return { status: 'no-rate' };
+  }
+  const heldShares = store.openPositions().filter((p) => p.ticker === ticker).reduce((n, p) => n + p.sharesHeld, 0);
+  return {
+    status: 'ok',
+    ...size,
+    totalJpy,
+    stopPct: rules.stopLossPct,
+    riskPerTradePct: rules.riskPerTradePct,
+    lossPct: size.lossToStopJpy / totalJpy,
+    cost: size.shares * stock.price,
+    lot,
+    heldShares,
+  };
+}
