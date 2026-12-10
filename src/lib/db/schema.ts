@@ -146,6 +146,24 @@ CREATE TABLE IF NOT EXISTS daily_checks (
   no_price_json     TEXT NOT NULL
 );
 
+-- TOPIX track record (ENGINE_SPEC §10.5, CALCULATIONS §12)
+CREATE TABLE IF NOT EXISTS track_cohorts (
+  id                INTEGER PRIMARY KEY,
+  month             TEXT NOT NULL,
+  run_at            TEXT NOT NULL,
+  engine_version_id INTEGER REFERENCES engine_versions (id),
+  pilot             INTEGER NOT NULL DEFAULT 0,
+  universe_json     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS track_members (
+  id           INTEGER PRIMARY KEY,
+  cohort_id    INTEGER NOT NULL REFERENCES track_cohorts (id),
+  ticker       TEXT NOT NULL,
+  verdict_id   INTEGER REFERENCES verdicts (id),
+  signal_price REAL NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS verdicts_by_ticker ON verdicts (ticker, created_at);
 CREATE INDEX IF NOT EXISTS verdicts_by_date ON verdicts (created_at, recommendation);
 CREATE INDEX IF NOT EXISTS research_by_ticker ON company_research (ticker, researched_at);
@@ -154,6 +172,8 @@ CREATE INDEX IF NOT EXISTS positions_by_status ON positions (status, ticker);
 CREATE INDEX IF NOT EXISTS sales_by_position ON position_sales (position_id);
 CREATE INDEX IF NOT EXISTS alerts_by_time ON alerts (triggered_at);
 CREATE INDEX IF NOT EXISTS checks_by_time ON daily_checks (checked_at);
+CREATE UNIQUE INDEX IF NOT EXISTS one_cohort_per_month ON track_cohorts (month) WHERE pilot = 0;
+CREATE INDEX IF NOT EXISTS members_by_cohort ON track_members (cohort_id);
 CREATE UNIQUE INDEX IF NOT EXISTS alerts_once_per_position ON alerts (position_id, type) WHERE type <> 'verdict-change';
 
 CREATE TRIGGER IF NOT EXISTS verdicts_append_only_update BEFORE UPDATE ON verdicts

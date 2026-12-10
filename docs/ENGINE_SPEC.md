@@ -364,7 +364,7 @@ Status: all approved 2026-10-25 (§10.4). Not built yet.
 
 | # | Item | Depends on |
 |---|---|---|
-| 1 | Track record vs TOPIX: monthly screener BUY list logged and judged by the rules below; basket view in the screener (the 10–15 stocks that pass, equal weight) | Verdict log (built) |
+| 1 | Track record vs TOPIX: monthly screener BUY list logged and judged by the rules below; basket view in the screener (the 10–15 stocks that pass, equal weight). **Built 2026-12-10** (CALCULATIONS §12): `npm run cohort` on the first trading day, `npm run track-record` for the report; first counted cohort due **2027-01-04**; pilot cohort 2026-12-10 (not counted). Owner chose the forward test over a rough past-data test (2026-12-10). Not built: the basket view in the screener; a scheduled monthly run (it is run by hand, like the snapshot) | Verdict log (built) |
 | 2 | Separate Quality / Value / Expectations scores, momentum as context (§10.3 step 7) | — |
 | 3 | Wider value measures: FCF yield, EV/EBIT, P/E vs the stock's own 5-year history and its sector; P/B < 1 as a Japan signal | — |
 | 4 | Durability check (5–10 years) | EDINET or J-Quants |

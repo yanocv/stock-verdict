@@ -297,10 +297,11 @@ export async function analyzeStock(
 }
 
 /** Decision journal: records the verdict and what it was based on. Never throws. */
-export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): void {
+/** Saves the verdict to the log; returns its id, or null when the log is off or saving failed. */
+export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): number | null {
   const { overview, verdict, fairValueEstimate: fv, macroRegime } = analysis;
   try {
-    getVerdictLog()?.save({
+    return getVerdictLog()?.save({
       stock: {
         ticker: overview.ticker, name: overview.name, sector: overview.sector, industry: overview.industry,
         currency: overview.currency, financialCurrency: overview.financialCurrency,
@@ -321,8 +322,9 @@ export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener')
         macro: analysis.macroData,
         research: analysis.research,
       },
-    });
+    }) ?? null;
   } catch (err) {
     console.error('[verdict log] save failed:', err);
+    return null;
   }
 }

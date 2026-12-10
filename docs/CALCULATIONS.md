@@ -496,3 +496,33 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 - **Shown:** shares, cost in the stock's currency, the loss at the user's stop in yen and as a share of the portfolio, and the user's limit; "capped by your limit per stock" when that limit set the number; "you already hold N shares" when open positions hold the stock (the size is **not** reduced by them: it is the size of one position under the rules); "less than one lot fits your risk per position" when 0 shares come out; "enter your positions or cash" when the total is 0. Nothing is shown when a US stock's dollar rate is missing or the currency is neither yen nor dollars.
 - Wording is the user's own limits, never "buy N shares" (FIEA).
 - **Falling price** (since 2026-12-10, 5c step 3): when the card shows the falling-price warning (§6.4), the size is also split into **up to 3 steps of whole lots**, as even as possible, larger first (`splitIntoSteps`: 300 → 100 / 100 / 100; 500 → 200 / 200 / 100; 200 → 100 / 100; 22 single shares → 8 / 7 / 7). The card lists: step 1 now; the next step when the price closes back above the lower of its 50- and 200-day averages; the last when it closes above the higher one; each only while the verdict is still BUY. Without a size (no portfolio, or production), the steps read "about a third". A size of one lot can't be split: the card says to buy it at once or wait for the trend to turn. It is "a plan in steps, if you choose", never an instruction (FIEA).
+
+---
+
+## 12. TOPIX track record ([`track/evaluate.ts`](../src/lib/track/evaluate.ts), since 2026-12-10)
+
+The forward test of the model against TOPIX, by the rules fixed on 2026-11-30 before any data (ENGINE_SPEC §10.5; owner chose the forward test over a rough past-data test on 2026-12-10). Nothing here changes any verdict.
+
+**Cohorts** (`npm run cohort`, [`scripts/trackCohort.run.ts`](../src/scripts/trackCohort.run.ts); tables `track_cohorts`, `track_members`, DATABASE §1a):
+- On the **first trading day of each month**, the run analyses the Nikkei 225 exactly like the screener (saved AI research only, no API cost), logs every verdict to the verdict log (`source = screener`), and saves that month's BUYs as one cohort with the engine version, the universe (the tickers covered), and each BUY's verdict id and price.
+- **One counted cohort per month: the first run counts.** A second run in the same month is refused (database rule as well).
+- **On schedule** = the run's Tokyo date is on or before the month's first trading day (taken from the benchmark's price history; Jan 1–3 and other holidays are therefore handled). A later run is reported but not counted.
+- **Pilot cohorts** (`COHORT_PILOT=1`) can be run any day; they are reported but never counted. The first one was run on 2026-12-10 (4 BUYs: ANA, Toyota, Astellas, CyberAgent; engine version 13), so the machinery can be seen working before January.
+- A run with no BUY is saved as an empty cohort and counted as a month with no BUY.
+
+**Judging a cohort** (`evaluateCohort`), from daily dividend- and split-adjusted closes (Yahoo chart, unofficial; [`services/adjustedPrices.ts`](../src/lib/services/adjustedPrices.ts); a session that hasn't closed yet is left out):
+- **Entry:** each stock's close on the **next trading day after the run** (Tokyo date; trading days from the benchmark).
+- **Exit:** the first close on or after entry + 6 months and entry + 12 months (same calendar day, clipped to the month's end).
+- **Stop:** the first daily close at or under entry × (1 − 15%) sells the stock at that close; its money stays in cash (0%) until the period ends. A **no-stop** version is always shown too.
+- **Costs:** 0.1% on the buy and 0.1% on the sell: return = exit ÷ entry × (1 − 0.001) ÷ (1 + 0.001) − 1. No tax (NISA).
+- **Delisted or taken over:** if a stock's prices end before the benchmark's, it is counted at its last traded close, never dropped (a tender-offer price is not known to the app).
+- **Basket:** equal weight, the average of the stocks' returns. **Benchmark:** 1306.T (NEXT FUNDS TOPIX ETF) adjusted close, entry to exit, no costs. **vs TOPIX** = basket − benchmark.
+- **Drawdown:** the equal-weight basket's worst fall from its high, day by day, stops included, before costs.
+- Before the period ends the figures are shown as **in progress** (to the latest close); before the entry close exists, **not started**.
+
+**Summary** (`summarize`, over counted cohorts only; also per engine version when there is more than one): finished cohorts per hold, average vs TOPIX with and without stops, share of cohorts beating TOPIX, worst basket drawdown, number of BUYs and months with no BUY.
+- **Judgement:** "preliminary" until **12 cohorts** have finished their 12-month hold **and** there are at least **30 BUYs**; then "works" only if the average vs TOPIX is above 0 at **both** 6 and 12 months, stops included, else "does not work". Per-stock results are context only.
+
+**Report:** `npm run track-record` writes `data/track/track-record.md` (git-ignored): the summary, then each cohort with its 6- and 12-month rows and each stock's return and exit reason.
+
+**Timing note:** verdicts move with intraday prices. On 2026-12-10 the full snapshot at 09:48 JST found 2 BUYs, while the pilot run at 10:07 found 4 (ANA and Toyota crossed their Buy Below in between). The rules only say "on the first trading day"; running after the 15:30 close makes the signal use that day's close.

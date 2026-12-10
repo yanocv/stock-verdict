@@ -15,7 +15,9 @@
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "snapshot": "vitest run --config vitest.snapshot.config.mts"
+    "snapshot": "vitest run --config vitest.snapshot.config.mts",
+    "cohort": "vitest run --config vitest.track.config.mts trackCohort",
+    "track-record": "vitest run --config vitest.track.config.mts trackRecord"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

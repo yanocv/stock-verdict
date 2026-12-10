@@ -152,6 +152,9 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 
 | `daily_checks` (2026-12-10) | id, checked_at, trigger (`auto` / `manual`), positions_checked, alerts, no_price_json | Not in the diagram: one row per run of the daily check, so the page knows when the next automatic check is due (CALCULATIONS §11) |
 
+| `track_cohorts` (2026-12-10) | id, month (YYYY-MM, Tokyo), run_at, engine_version_id, pilot, universe_json | Not in the diagram: one row per monthly screener run for the TOPIX track record (CALCULATIONS §12). A unique index allows one non-pilot cohort per month |
+| `track_members` (2026-12-10) | id, cohort_id, ticker, verdict_id, signal_price | The BUYs of a cohort, linked to their logged verdicts |
+
 **Adding columns later:** `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so columns added after a table was first created are listed in `ADDED_COLUMNS` (`schema.ts`) and added with `ALTER TABLE … ADD COLUMN` when the database opens, with their defaults filling existing rows.
 
 A unique index on `alerts (position_id, type)` for every type except verdict-change makes the stop and take-profit alerts fire once per position.

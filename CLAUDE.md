@@ -30,8 +30,10 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
 npm run typecheck
-npm run test:run    # vitest; 582 tests as of 2026-12-10
+npm run test:run    # vitest; 596 tests as of 2026-12-10
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change
+npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
+npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
 ```
 
 Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI summary and AI research are skipped without it; research has its own budget settings, see `.env.example`); `ANTHROPIC_MODEL` defaults to `claude-haiku-5-5`.
@@ -44,6 +46,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - AI research: `src/lib/research/` — `researchService.ts` (Claude Opus 5.5 + web search + strict `report_research` tool; drops events whose source wasn't retrieved), `getResearch.ts` (cache, budget guard, wait/pending), `eventAdjustment.ts` (events → fair value by fixed rules), `pricing.ts`; UI `components/verdict/KnownEventsCard.tsx`; SDK `@anthropic-ai/sdk` 1.x
 - Database: `src/lib/db/` — `instances.ts` (shared handles; null if the DB can't open), `researchStore.ts`, `schema.ts` (`ADDED_COLUMNS` for columns added to existing tables), `portfolioStore.ts`, `verdictLog.ts` (`openVerdictLog`, append-only verdict log on Node's built-in `node:sqlite`; file `data/kabucheck.db`, git-ignored)
 - Portfolio (step 5b): `src/lib/portfolio/dailyCheck.ts` (`checkPosition`: stop-loss, take-profit 1–2, trailing stop, verdict change against the user's rules), `runDailyCheck.ts` (all open positions vs the latest logged verdict; `autoCheckIfDue` runs it when the page opens after a market close), `marketClose.ts` (Tokyo 15:30 / New York 16:00 closes); `risk.ts` (5c: value in yen incl. cash, loss if every stop is hit, stock and sector weights vs the user's limits, `sizeForRisk`), `positionSize.ts` ("your size" on BUY cards via `api/portfolio/size` and `usePositionSize`; split into steps when falling); falling = price under both moving averages (`scoring/trend.ts`); `portfolioView.ts` (what the page shows), `requests.ts` (zod bodies); store `src/lib/db/portfolioStore.ts`; prices `services/quoteService.ts`; page `src/app/portfolio`, cards `components/portfolio/*`, hook `usePortfolio`; CALCULATIONS §11. API `api/portfolio/*` is local only (404 in production, no sign-in yet). No scheduled run or notifications (5b options B/C not chosen)
+- TOPIX track record: `src/lib/track/` — `evaluate.ts` (fixed rules of ENGINE_SPEC §10.5: next-day entry, −15% stop, 0.1% per side, 6/12 months vs 1306.T; `summarize` judges only after 12 finished cohorts and 30 BUYs), `report.ts`; store `db/trackStore.ts`; prices `services/adjustedPrices.ts`; runners `src/scripts/trackCohort.run.ts`, `trackRecord.run.ts` via `vitest.track.config.mts`; CALCULATIONS §12
 - Sector bands: `src/lib/benchmarks/industries.ts` (`resolveSectorKey` maps Yahoo industry/sector names; shared with the Japan gates)
 - Data (Yahoo Finance, unofficial): `src/lib/services/yahooFinance.ts`, `financialHistoryService.ts`, `macroService.ts`, `newsService.ts`, `claudeService.ts`
 - Hand-checked figures: `src/lib/formulas/handChecked.fixtures.ts` (copied by hand from companies' 決算短信; tested in `handChecked.test.ts`, compared with Yahoo in the snapshot); CALCULATIONS §2.2
