@@ -10,7 +10,7 @@ import { usePositionSize } from '@/hooks/usePositionSize';
 import { StockSearchBar } from '@/components/stock/StockSearchBar';
 import { VerdictResultPanel } from '@/components/verdict/VerdictResultPanel';
 import { MarketDashboard } from '@/components/market/MarketDashboard';
-import { Loader2, AlertCircle, ScanLine, Briefcase } from 'lucide-react';
+import { Loader2, AlertCircle, ScanLine, Briefcase, LineChart } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -67,6 +67,13 @@ export default function Home() {
           >
             <Briefcase className="w-3.5 h-3.5" />
             {t('portfolioLink')}
+          </Link>
+          <Link
+            href="/track-record"
+            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+          >
+            <LineChart className="w-3.5 h-3.5" />
+            {t('trackRecordLink')}
           </Link>
         </div>
       </header>

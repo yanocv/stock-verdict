@@ -1,6 +1,7 @@
 import { openVerdictLog, DEFAULT_DB_PATH, type VerdictLog } from './verdictLog';
 import { openResearchStore, type ResearchStore } from './researchStore';
 import { openPortfolioStore, type PortfolioStore } from './portfolioStore';
+import { openTrackStore, type TrackStore } from './trackStore';
 
 /**
  * Shared database handles for the API routes, opened on first use. Null when
@@ -10,6 +11,7 @@ import { openPortfolioStore, type PortfolioStore } from './portfolioStore';
 let verdictLog: VerdictLog | null | undefined;
 let researchStore: ResearchStore | null | undefined;
 let portfolioStore: PortfolioStore | null | undefined;
+let trackStore: TrackStore | null | undefined;
 
 const dbPath = () => process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH;
 
@@ -47,4 +49,16 @@ export function getPortfolioStore(): PortfolioStore | null {
     }
   }
   return portfolioStore;
+}
+
+export function getTrackStore(): TrackStore | null {
+  if (trackStore === undefined) {
+    try {
+      trackStore = openTrackStore(dbPath());
+    } catch (err) {
+      console.error('[db] track store unavailable:', err);
+      trackStore = null;
+    }
+  }
+  return trackStore;
 }

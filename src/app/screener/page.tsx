@@ -4,6 +4,7 @@ import { useState, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScreenerResultsTable } from '@/components/screener/ScreenerResultsTable';
+import { BasketCard } from '@/components/screener/BasketCard';
 import { ScanLine, Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -150,7 +151,8 @@ export default function ScreenerPage() {
 
       {/* Results */}
       {results.length > 0 && (
-        <div className="w-full max-w-4xl">
+        <div className="w-full max-w-4xl flex flex-col gap-6">
+          <BasketCard results={results} done={done} />
           <ScreenerResultsTable results={results} />
           {done && (
             <p className="text-xs text-muted-foreground text-center mt-4">
