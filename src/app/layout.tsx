@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Stock Verdict",
-  description: "AI-powered stock analysis tool with buy/wait/avoid verdicts",
+  title: "KabuCheck",
+  description: "A clear stock verdict, explained.",
 };
 
 export default function RootLayout({

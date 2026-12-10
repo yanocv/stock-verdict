@@ -1,6 +1,6 @@
 {
-  "appTitle": "ストック・ヴァーディクト",
-  "appSubtitle": "AIによる株式分析 — 銘柄コードを入力して、即座に投資判断を取得。",
+  "appTitle": "KabuCheck",
+  "appSubtitle": "日米の個別株に、理由つきの明確な判定を。",
   "switchLanguage": "言語切替",
   "searchPlaceholder": "銘柄コードまたは企業名を検索…",
   "searchButton": "検索",

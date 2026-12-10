@@ -1,4 +1,4 @@
-# Stock Verdict
+# KabuCheck
 
 > AI-powered stock analysis tool that gives you **BUY / WAIT / AVOID** verdicts backed by financial formulas, valuation models, and macro context.
 
@@ -143,4 +143,4 @@ Three investor lenses are also available: Buffett, Graham, Lynch.
 
 ## Disclaimer
 
-Stock Verdict is a **decision-support tool**, not financial advice. Always do your own research before investing.
+KabuCheck is a **decision-support tool**, not financial advice. Always do your own research before investing.
