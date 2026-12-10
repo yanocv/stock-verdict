@@ -304,6 +304,43 @@ export interface EngineParams {
     /** Confidence points taken off per warning */
     confidencePenalty: number;
   };
+  /**
+   * Quality / Value / Expectations split with gates 0, 1 and 1b (ENGINE_SPEC
+   * §2.2, §3, §10.3 step 7; CALCULATIONS §6.8). Off by default: turned on only
+   * after the owner has reviewed the snapshot comparison.
+   */
+  split: {
+    enabled: boolean;
+    /** Blended overall shown on the card (output, not the decision): w·Quality + w·Value + w·(10 − Expectations) */
+    weights: { quality: number; value: number; expectations: number };
+    /** Gate 0: this many or more of P/E, ROE, D/E, current ratio, revenue growth missing → at most WAIT */
+    dataMaxMissing: number;
+    /** Gate 0: confidence capped at this */
+    dataConfidenceCap: number;
+    /** Gate 1: a Japan ROE hard fail is AVOID only when the five-year median ROE (decimal, annual reports) is under this; otherwise at most WAIT */
+    lowRoeMedian: number;
+    /** Expectations score steps (0–10, start 5; high = the price already assumes good news) */
+    expectations: {
+      /** Market's implied growth above the model's by ≥ big (decimal): +bigPoints; ≥ small: +smallPoints. Below by the same: −bigDown / −smallDown */
+      gapBig: number;
+      gapSmall: number;
+      bigPoints: number;
+      smallPoints: number;
+      bigDown: number;
+      smallDown: number;
+      /** RSI overbought +, oversold − */
+      rsiPoints: number;
+      /** 52-week position (0–100) above `highPos` +1, under `lowPos` −1 */
+      highPos: number;
+      lowPos: number;
+      rangePoints: number;
+      /** Price more than `overSma200` above the 200-day average: +overPoints; more than `underSma200` under: −underPoints */
+      overSma200: number;
+      overPoints: number;
+      underSma200: number;
+      underPoints: number;
+    };
+  };
 }
 
 export const DEFAULT_ENGINE_PARAMS: EngineParams = {
@@ -431,5 +468,28 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     oneOffShare: 0.5,
     maxFairValueToPrice: 2,
     confidencePenalty: 10,
+  },
+  split: {
+    enabled: false,
+    weights: { quality: 0.4, value: 0.4, expectations: 0.2 },
+    dataMaxMissing: 3,
+    dataConfidenceCap: 50,
+    lowRoeMedian: 0.03,
+    expectations: {
+      gapBig: 0.06,
+      gapSmall: 0.03,
+      bigPoints: 3,
+      smallPoints: 1.5,
+      bigDown: 2,
+      smallDown: 1,
+      rsiPoints: 1.5,
+      highPos: 90,
+      lowPos: 20,
+      rangePoints: 1,
+      overSma200: 0.3,
+      overPoints: 1.5,
+      underSma200: 0.2,
+      underPoints: 1,
+    },
   },
 };

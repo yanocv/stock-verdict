@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
-  formatCoverageAlerts, formatOfficialChecks, KEY_FIELDS, comparisonFile, pickBaseSnapshot, type Snapshot, type SnapshotRow,
+  formatCoverageAlerts, formatOfficialChecks, formatSplitComparison, KEY_FIELDS, comparisonFile, pickBaseSnapshot, type Snapshot, type SnapshotRow,
 } from './verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
 
@@ -137,5 +137,35 @@ describe('pickBaseSnapshot', () => {
   it('partial runs write their own report', () => {
     expect(comparisonFile(false)).toBe('comparison.md');
     expect(comparisonFile(true)).toBe('comparison-partial.md');
+  });
+});
+
+describe('formatSplitComparison', () => {
+  const scores = { overall: 6, financials: 6, valuation: 6, health: 6, technical: 5, macro: 5, news: 5 };
+  it('counts verdicts under both models and lists the changed stocks with their gates', () => {
+    const md = formatSplitComparison(
+      [
+        {
+          ticker: '1111.T', name: 'A', off: { recommendation: 'BUY', scores, confidence: 70 },
+          on: {
+            recommendation: 'AVOID', scores: { ...scores, overall: 5.2 }, confidence: 70,
+            split: { quality: 6, value: 8, expectations: 4, overall: 5.2 },
+            caps: [{ gate: '1', to: 'AVOID', reason: 'Japan gate 4 (ROE) failed hard' }],
+          },
+        },
+        {
+          ticker: '2222.T', name: 'B', off: { recommendation: 'WAIT', scores, confidence: 60 },
+          on: { recommendation: 'WAIT', scores, confidence: 60, split: { quality: 6, value: 5, expectations: 9, overall: 5 }, caps: [] },
+        },
+      ],
+      '2026-12-10T00:00:00Z'
+    );
+    expect(md).toContain("- Today's model: BUY 1, WAIT 1, AVOID 0");
+    expect(md).toContain('- Split model: BUY 0, WAIT 1, AVOID 1');
+    expect(md).toContain('- Verdict changed: 1');
+    expect(md).toContain('≥ 8: 1');
+    expect(md).toContain('| 1 | 1 |');
+    expect(md).toContain('| 1111.T A | BUY | AVOID | 6 → 5.2 | 6 / 8 / 4 | 1: Japan gate 4 (ROE) failed hard |');
+    expect(md).not.toContain('| 2222.T');
   });
 });

@@ -4,11 +4,13 @@ import type {
   FinancialMetrics,
   BalanceSheet,
   Verdict,
+  VerdictCap,
   VerdictRecommendation,
   VerdictScore,
 } from '@/types';
 import type { IndustryBenchmarks } from '@/lib/benchmarks/industries';
 import type { TechnicalIndicators } from '@/types/technicals';
+import type { GateResult } from '@/types/japanFilter';
 import { isFalling } from './trend';
 import { classifyLynchCategory } from '@/lib/classifiers/lynchCategory';
 import { dcfFairValue } from '@/lib/formulas/valuation';
@@ -79,9 +81,56 @@ export interface VerdictEngineParams {
    * CALCULATIONS §2.3.2). `passes: false` (net losses in 2 or more of the
    * years) keeps the verdict at WAIT at best. Null: not judged (neutral).
    */
-  durability?: { passes: boolean; lossYears: number; judgedYears: number } | null;
+  durability?: { passes: boolean; lossYears: number; judgedYears: number; medianRoe?: number | null } | null;
+  /**
+   * Japan 6-gate filter (runJapanFilter), used by gates 1 and 1b of the split
+   * model (`split.enabled`, CALCULATIONS §6.8). Ignored otherwise.
+   */
+  japanGates?: Pick<GateResult, 'gate' | 'status' | 'name'>[] | null;
   /** Weights and thresholds; defaults to DEFAULT_ENGINE_PARAMS (override for backtests). */
   engineParams?: EngineParams;
+}
+
+/**
+ * Expectations 0–10 (ENGINE_SPEC §2.2; CALCULATIONS §6.8): how much good news
+ * the price already assumes. 5 = neutral; high = priced in, a risk for new
+ * buying (not "bullish"). Missing inputs leave it unchanged.
+ */
+export function expectationsScore(
+  input: {
+    impliedGrowth: number | null;
+    modelGrowth: number | null;
+    technicalIndicators: TechnicalIndicators | null | undefined;
+    price: number;
+  },
+  p: EngineParams = DEFAULT_ENGINE_PARAMS
+): number {
+  const e = p.split.expectations;
+  let score = 5;
+  const { impliedGrowth, modelGrowth, technicalIndicators: t, price } = input;
+  if (impliedGrowth !== null && modelGrowth !== null) {
+    // Positive: the market expects more growth than the model
+    const gap = impliedGrowth - modelGrowth;
+    if (gap >= e.gapBig) {score += e.bigPoints;}
+    else if (gap >= e.gapSmall) {score += e.smallPoints;}
+    else if (gap <= -e.gapBig) {score -= e.bigDown;}
+    else if (gap <= -e.gapSmall) {score -= e.smallDown;}
+  }
+  if (t) {
+    if (t.rsiSignal === 'overbought') {score += e.rsiPoints;}
+    else if (t.rsiSignal === 'oversold') {score -= e.rsiPoints;}
+    const pos = t.fiftyTwoWeekPosition;
+    if (pos !== null) {
+      if (pos > e.highPos) {score += e.rangePoints;}
+      else if (pos < e.lowPos) {score -= e.rangePoints;}
+    }
+    if (t.sma200 !== null && t.sma200 > 0 && price > 0) {
+      const vs = price / t.sma200 - 1;
+      if (vs > e.overSma200) {score += e.overPoints;}
+      else if (vs < -e.underSma200) {score -= e.underPoints;}
+    }
+  }
+  return Math.round(Math.max(0, Math.min(10, score)) * 10) / 10;
 }
 
 /**
@@ -123,8 +172,10 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     equityToAssets = null,
     dataWarnings = [],
     durability = null,
+    japanGates = null,
     engineParams: p = DEFAULT_ENGINE_PARAMS,
   } = params;
+  const splitOn = p.split.enabled;
 
   // Core inputs whose absence makes the verdict less certain.
   // P/E is absent by definition for loss-makers, so only count it when EPS > 0.
@@ -301,13 +352,23 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // --- Weighted Overall Score ---
   // GARP Mode 1 (Value Hunter): valuation is the highest priority (weights in params.ts)
   const w = p.weights;
+  const quality = Math.round(((financialsScore + healthScore) / 2) * 10) / 10;
+  // Split model (step 7): Expectations replaces the technical score's role,
+  // macro and news are no longer averaged in (macro acts through the regime
+  // discount only), and the overall is a display number, not the decision
+  const expectations = splitOn
+    ? expectationsScore({ impliedGrowth, modelGrowth, technicalIndicators, price }, p)
+    : null;
+  const sw = p.split.weights;
   const overall =
-    financialsScore * w.financials +
-    valuationScore  * w.valuation +
-    healthScore     * w.health +
-    technicalScore  * w.technical +
-    macroScore      * w.macro +
-    newsScore       * w.news;
+    expectations !== null
+      ? quality * sw.quality + valuationScore * sw.value + (10 - expectations) * sw.expectations
+      : financialsScore * w.financials +
+        valuationScore  * w.valuation +
+        healthScore     * w.health +
+        technicalScore  * w.technical +
+        macroScore      * w.macro +
+        newsScore       * w.news;
 
   const scores: VerdictScore = {
     overall: Math.round(overall * 10) / 10,
@@ -358,12 +419,29 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const distanceFromBuy = Math.abs(overall - p.verdict.buyMin);
   const minDistance = Math.min(distanceFromWait, distanceFromBuy);
   const distanceConfidence = Math.min(c.base + minDistance * c.perScorePoint, c.max);
-  const confidence = Math.round(
+  // Gate 0 (split model): too little data to judge. FCF is not used for
+  // financials, and current ratio and D/E don't apply to them either
+  const gate0Inputs: Array<[string, number | null]> = [
+    ['ROE', financials.roe],
+    ['revenue growth', financials.revenueGrowth],
+    ...(financials.eps === null || financials.eps > 0 ? ([['P/E', financials.peRatio]] as Array<[string, number | null]>) : []),
+    ...(financialCompany
+      ? []
+      : ([
+          ['debt/equity', financials.debtToEquity],
+          ['current ratio', financials.currentRatio],
+        ] as Array<[string, number | null]>)),
+  ];
+  const gate0Missing = gate0Inputs.filter(([, v]) => v === null).map(([n]) => n);
+  const gate0FcfMissing = !financialCompany && financials.freeCashFlow === null;
+  const failsDataGate = splitOn && (gate0FcfMissing || gate0Missing.length >= p.split.dataMaxMissing);
+  const rawConfidence = Math.round(
     Math.max(
       c.floor,
       distanceConfidence - missingData.length * c.missingInputPenalty - allWarnings.length * p.dataWarnings.confidencePenalty
     )
   );
+  const confidence = failsDataGate ? Math.min(rawConfidence, p.split.dataConfidenceCap) : rawConfidence;
 
 
   // Reward-to-risk (P13): upside to fair value vs the downside, which is the
@@ -383,7 +461,6 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // AVOID; BUY needs a sound business, a good price, a fair value and 2 : 1.
   // The trend no longer blocks a BUY; a falling price adds a warning instead.
   const g = p.verdict.gates;
-  const quality = Math.round(((financialsScore + healthScore) / 2) * 10) / 10;
   const qualityOk = quality >= g.qualityMin;
   const priceOk = scores.valuation >= g.valueBuyMin;
   // AVOID is for a weak business only (owner, 2026-11-23; §8.2): a sound
@@ -400,10 +477,69 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk && !aboveBuyBelow && !failsDurability;
   // A figure that looks wrong blocks a BUY until it is confirmed (step 5u)
   const blockedByData = passesBuyGates && allWarnings.length > 0;
+  // Split model gates 0, 1 and 1b (ENGINE_SPEC §3; CALCULATIONS §6.8)
+  const caps: VerdictCap[] = [];
+  const hardFailed = (nums: number[]) =>
+    (japanGates ?? []).filter((jg) => nums.includes(jg.gate) && jg.status === 'HARD_FAIL');
+  // Gate 1 is for lasting weakness only (owner, 2026-12-10): debt far over
+  // the sector ceiling, or ROE under 3% that the five-year record confirms
+  // (median ROE from the annual reports under `split.lowRoeMedian`). A one-year
+  // ROE, falling revenue or no dividend is not proof of a weak business: at most WAIT
+  const lowRoeConfirmed =
+    durability?.medianRoe != null && durability.medianRoe < p.split.lowRoeMedian;
+  const japanBusinessFails = splitOn
+    ? hardFailed([3, 4]).filter((jg) => jg.gate === 3 || lowRoeConfirmed)
+    : [];
+  const japanPriceFails = splitOn
+    ? hardFailed([1, 2, 4, 5, 6]).filter((jg) => !japanBusinessFails.includes(jg))
+    : [];
+  const cashBurnWithDebt =
+    splitOn && fcf !== null && fcf < 0 && de !== Infinity && de > industryBenchmarks.debtToEquity.high;
+  if (failsDataGate) {
+    caps.push({
+      gate: '0',
+      to: 'WAIT',
+      reason: `Not enough data to judge (missing: ${[...(gate0FcfMissing ? ['free cash flow'] : []), ...gate0Missing].join(', ')})`,
+    });
+  }
+  for (const jg of japanBusinessFails) {
+    caps.push({
+      gate: '1',
+      to: 'AVOID',
+      reason:
+        jg.gate === 4
+          ? `Japan gate 4 (${jg.name}) failed hard, and the five-year median ROE is ${((durability?.medianRoe ?? 0) * 100).toFixed(1)}%`
+          : `Japan gate ${jg.gate} (${jg.name}) failed hard`,
+    });
+  }
+  if (cashBurnWithDebt) {
+    caps.push({ gate: '1', to: 'AVOID', reason: `Burning cash (negative free cash flow) with high debt/equity of ${de.toFixed(2)}` });
+  }
+  for (const jg of japanPriceFails) {
+    caps.push({
+      gate: '1b',
+      to: 'WAIT',
+      reason:
+        jg.gate <= 2
+          ? `Japan gate ${jg.gate} (${jg.name}) failed hard: the price can still fall`
+          : `Japan gate ${jg.gate} (${jg.name}) failed hard this year`,
+    });
+  }
+  if (splitOn) {
+    if (quality < g.weakQualityMax) {caps.push({ gate: '2', to: 'AVOID', reason: `Weak business: quality ${quality.toFixed(1)} of 10` });}
+    else if (!qualityOk) {caps.push({ gate: '2', to: 'WAIT', reason: `Business quality ${quality.toFixed(1)} is below ${g.qualityMin}` });}
+    if (!priceOk) {caps.push({ gate: '3', to: 'WAIT', reason: `Value ${scores.valuation.toFixed(1)} is below ${g.valueBuyMin}` });}
+    else if (displayFairValue === null) {caps.push({ gate: '3', to: 'WAIT', reason: 'No reliable fair value' });}
+    else if (aboveBuyBelow) {caps.push({ gate: '3', to: 'WAIT', reason: 'Price is above Buy Below' });}
+    if (failsRewardToRisk) {caps.push({ gate: '6', to: 'WAIT', reason: `Upside vs downside ${rewardToRisk?.toFixed(1)} : 1 is below ${p.verdict.minRewardToRisk} : 1` });}
+    if (failsDurability) {caps.push({ gate: 'durability', to: 'WAIT', reason: `Lost money in ${durability.lossYears} of the last ${durability.judgedYears} years` });}
+    if (allWarnings.length > 0) {caps.push({ gate: 'data', to: 'WAIT', reason: 'A figure looks wrong and needs checking' });}
+  }
+  const hardAvoid = japanBusinessFails.length > 0 || cashBurnWithDebt;
   const recommendation: VerdictRecommendation =
-    quality < g.weakQualityMax
+    quality < g.weakQualityMax || hardAvoid
       ? 'AVOID'
-      : passesBuyGates && !blockedByData
+      : passesBuyGates && !blockedByData && !failsDataGate && japanPriceFails.length === 0
         ? 'BUY'
         : 'WAIT';
   // Falling knife (5c step 3): price under both its 50- and 200-day averages.
@@ -539,6 +675,13 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   if (pe !== Infinity && pe > industryBenchmarks.pe.expensive) {bearish.push(`P/E of ${pe.toFixed(1)} may be overvalued`);}
   if (epsGrowth !== null && epsGrowth < 0) {bearish.push(`Expected EPS decline of ${epsGrowth.toFixed(1)}% a year`);}
 
+  // The split model's new gates explain themselves (gates 2, 3 and 6 already have reasons above)
+  for (const cap of caps) {
+    if (cap.gate === '0' || cap.gate === '1' || cap.gate === '1b') {
+      bearish.push(`${cap.reason} — ${cap.to === 'AVOID' ? 'AVOID' : 'WAIT at best'}`);
+    }
+  }
+
   const lynchCategory = classifyLynchCategory({
     epsGrowthRate: epsGrowth ?? 0,
     sector,
@@ -560,6 +703,12 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     quality,
     fallingKnife,
     impliedGrowth,
+    ...(splitOn
+      ? {
+          split: { quality, value: scores.valuation, expectations: expectations ?? 5, overall: scores.overall },
+          caps,
+        }
+      : {}),
     dataWarnings: allWarnings,
   };
 }

@@ -26,7 +26,7 @@ import { finishedBars, marketOf } from '@/lib/markets/marketClose';
 import { getCompanyResearch, readResearchConfig } from '@/lib/research/getResearch';
 import { applyEvents, eventReasons } from '@/lib/research/eventAdjustment';
 import type { CompanyResearch, ResearchStatus } from '@/lib/research/types';
-import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { DEFAULT_ENGINE_PARAMS, type EngineParams } from '@/lib/scoring/params';
 import type {
   ChartDataPoint,
   FinancialHistory,
@@ -181,6 +181,8 @@ export async function analyzeStock(
     now?: Date;
     /** Official annual report to correct Yahoo's statements with; default: the one saved for the ticker (Tokyo only) */
     filing?: SavedFiling | null;
+    /** Weights and thresholds for the verdict (default DEFAULT_ENGINE_PARAMS); the snapshot passes the split model to compare */
+    engineParams?: EngineParams;
   }
 ): Promise<StockAnalysis> {
   const { stockData, priceHistory, news } = inputs;
@@ -276,6 +278,13 @@ export async function analyzeStock(
 
   const financialCompany = isFinancialCompany(overview);
   const dataWarnings = findDataWarnings({ checks: own.checks, financials: reportedFinancials, history: financialHistory, financialCompany });
+  const japanFilter = runJapanFilter(
+    ticker,
+    financials,
+    { cash: balanceSheet.cash, totalDebt: balanceSheet.totalDebt },
+    sector,
+    overview.industry
+  );
   const verdict = generateVerdict({
     financials,
     balanceSheet,
@@ -301,6 +310,8 @@ export async function analyzeStock(
     modelGrowth,
     extraReasons: eventReasons(eventAdjustment, events),
     durability,
+    japanGates: japanFilter.gates,
+    ...(opts.engineParams ? { engineParams: opts.engineParams } : {}),
   });
 
   // Investor lenses (side cards): business fit + price against each lens's own value
@@ -323,13 +334,6 @@ export async function analyzeStock(
   );
   const lynch = evaluateLynch(financials, balanceSheet, { currentPrice: price, valuesUsable: lensValuesUsable });
 
-  const japanFilter = runJapanFilter(
-    ticker,
-    financials,
-    { cash: balanceSheet.cash, totalDebt: balanceSheet.totalDebt },
-    sector,
-    overview.industry
-  );
 
   return {
     overview: liveOverview,

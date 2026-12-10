@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateVerdict } from './verdictEngine';
+import { expectationsScore, generateVerdict } from './verdictEngine';
 import { DEFAULT_ENGINE_PARAMS } from './params';
 import { DEFAULT_BENCHMARKS } from '@/lib/benchmarks/industries';
 import type { FinancialMetrics, BalanceSheet } from '@/types';
@@ -884,5 +884,134 @@ describe('exit plan as levels (step 5z option A)', () => {
 
   it('none without a fair value', () => {
     expect(generateVerdict({ ...base, price: 150, dcfFairValuePerShare: null }).exitLevels).toBeNull();
+  });
+});
+
+describe('split model (step 7, behind split.enabled)', () => {
+  const SPLIT = { ...DEFAULT_ENGINE_PARAMS, split: { ...DEFAULT_ENGINE_PARAMS.split, enabled: true } };
+  const base = {
+    financials: strongMetrics,
+    balanceSheet,
+    price: 150,
+    industryBenchmarks: DEFAULT_BENCHMARKS,
+    dcfFairValuePerShare: 300,
+  };
+  const pass = (gate: number) => ({ gate, name: `g${gate}`, status: 'PASS' as const });
+  const hard = (gate: number) => ({ gate, name: `g${gate}`, status: 'HARD_FAIL' as const });
+
+  it('is off by default: no split scores, no caps, Japan gates ignored', () => {
+    const r = generateVerdict({ ...base, japanGates: [hard(4)] });
+    expect(r.recommendation).toBe('BUY');
+    expect(r.split).toBeUndefined();
+    expect(r.caps).toBeUndefined();
+  });
+
+  it('keeps a clean BUY and shows Quality / Value / Expectations with the blended overall', () => {
+    const r = generateVerdict({ ...base, japanGates: [1, 2, 3, 4, 5, 6].map(pass), engineParams: SPLIT });
+    expect(r.recommendation).toBe('BUY');
+    expect(r.caps).toEqual([]);
+    const s = r.split!;
+    expect(s.expectations).toBe(5);
+    expect(s.overall).toBeCloseTo(Math.round((s.quality * 0.4 + s.value * 0.4 + (10 - 5) * 0.2) * 10) / 10, 5);
+    expect(r.scores.overall).toBe(s.overall);
+  });
+
+  it('gate 0: missing free cash flow → WAIT at best, confidence ≤ 50', () => {
+    const r = generateVerdict({ ...base, financials: { ...strongMetrics, freeCashFlow: null }, engineParams: SPLIT });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.confidence).toBeLessThanOrEqual(50);
+    expect(r.caps?.[0]).toMatchObject({ gate: '0', to: 'WAIT' });
+    expect(r.reasons.bearish.some((b) => b.startsWith('Not enough data'))).toBe(true);
+  });
+
+  it('gate 0: three of P/E, ROE, D/E, current ratio, revenue growth missing', () => {
+    const financials = { ...strongMetrics, roe: null, debtToEquity: null, currentRatio: null };
+    expect(generateVerdict({ ...base, financials, engineParams: SPLIT }).recommendation).toBe('WAIT');
+    const two = { ...strongMetrics, debtToEquity: null, currentRatio: null };
+    expect(generateVerdict({ ...base, financials: two, engineParams: SPLIT }).caps?.some((c) => c.gate === '0')).toBe(false);
+  });
+
+  it('gate 0 ignores FCF, current ratio and D/E for financials', () => {
+    const financials = { ...strongMetrics, freeCashFlow: null, currentRatio: null, debtToEquity: null };
+    const r = generateVerdict({ ...base, financials, financialCompany: true, equityToAssets: 0.09, engineParams: SPLIT });
+    expect(r.caps?.some((c) => c.gate === '0')).toBe(false);
+  });
+
+  it('gate 1: a Japan debt hard fail → AVOID', () => {
+    const r = generateVerdict({ ...base, japanGates: [pass(1), pass(2), hard(3)], engineParams: SPLIT });
+    expect(r.recommendation).toBe('AVOID');
+    expect(r.caps).toContainEqual({ gate: '1', to: 'AVOID', reason: 'Japan gate 3 (g3) failed hard' });
+  });
+
+  it('gate 1: a Japan ROE hard fail → AVOID only when the five-year median ROE is under 3% too', () => {
+    const low = { passes: true, lossYears: 0, judgedYears: 5, medianRoe: 0.02 };
+    const r = generateVerdict({ ...base, japanGates: [hard(4)], durability: low, engineParams: SPLIT });
+    expect(r.recommendation).toBe('AVOID');
+    expect(r.caps).toContainEqual({
+      gate: '1', to: 'AVOID', reason: 'Japan gate 4 (g4) failed hard, and the five-year median ROE is 2.0%',
+    });
+    const fine = { ...low, medianRoe: 0.1 };
+    const w = generateVerdict({ ...base, japanGates: [hard(4)], durability: fine, engineParams: SPLIT });
+    expect(w.recommendation).toBe('WAIT');
+    expect(w.caps).toContainEqual({ gate: '1b', to: 'WAIT', reason: 'Japan gate 4 (g4) failed hard this year' });
+    // No annual report: not confirmed, so WAIT at best
+    expect(generateVerdict({ ...base, japanGates: [hard(4)], engineParams: SPLIT }).recommendation).toBe('WAIT');
+  });
+
+  it('falling revenue or no dividend (Japan gates 5, 6) → WAIT at best, not AVOID', () => {
+    const r = generateVerdict({ ...base, japanGates: [hard(5), hard(6)], engineParams: SPLIT });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.caps?.filter((c) => c.gate === '1b').map((c) => c.reason)).toEqual([
+      'Japan gate 5 (g5) failed hard this year',
+      'Japan gate 6 (g6) failed hard this year',
+    ]);
+  });
+
+  it('gate 1: burning cash with high debt → AVOID', () => {
+    const financials = { ...strongMetrics, freeCashFlow: -1, debtToEquity: 5 };
+    const r = generateVerdict({ ...base, financials, engineParams: SPLIT });
+    expect(r.recommendation).toBe('AVOID');
+    expect(r.caps?.some((c) => c.gate === '1' && c.reason.startsWith('Burning cash'))).toBe(true);
+  });
+
+  it('gate 1b: a Japan hard fail on P/E or PEG → WAIT at best, not AVOID', () => {
+    const r = generateVerdict({ ...base, japanGates: [hard(1), pass(4)], engineParams: SPLIT });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.caps).toContainEqual(expect.objectContaining({ gate: '1b', to: 'WAIT' }));
+  });
+
+  it('records the existing gates as caps too (quality, value, reward-to-risk)', () => {
+    const r = generateVerdict({ ...base, dcfFairValuePerShare: 160, engineParams: SPLIT });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.caps?.map((c) => c.gate)).toEqual(expect.arrayContaining(['3', '6']));
+  });
+});
+
+describe('expectationsScore', () => {
+  const tech = (over: Partial<TechnicalIndicators>): TechnicalIndicators => ({
+    rsi: 50, rsiSignal: 'neutral', fiftyTwoWeekPosition: 50, sma50: 100, sma200: 100,
+    trendVsSma50: 'above', trendVsSma200: 'above', ...over,
+  });
+
+  it('is 5 with nothing to go on', () => {
+    expect(expectationsScore({ impliedGrowth: null, modelGrowth: null, technicalIndicators: null, price: 100 })).toBe(5);
+  });
+
+  it('rises when the price already assumes more growth and the stock is stretched', () => {
+    const e = expectationsScore({
+      impliedGrowth: 0.12, modelGrowth: 0.04, price: 140,
+      technicalIndicators: tech({ rsiSignal: 'overbought', fiftyTwoWeekPosition: 95 }),
+    });
+    // +3 gap, +1.5 RSI, +1 range, +1.5 over SMA200 by 40%
+    expect(e).toBe(10);
+  });
+
+  it('falls when the market is more pessimistic and the stock is beaten down', () => {
+    const e = expectationsScore({
+      impliedGrowth: 0.01, modelGrowth: 0.05, price: 70,
+      technicalIndicators: tech({ rsiSignal: 'oversold', fiftyTwoWeekPosition: 5 }),
+    });
+    // −1 gap (4 pt), −1.5 RSI, −1 range, −1 under SMA200 by 30%
+    expect(e).toBe(0.5);
   });
 });

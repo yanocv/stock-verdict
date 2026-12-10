@@ -69,6 +69,22 @@ export interface Verdict {
   fallingKnife?: boolean;
   /** Figures that look wrong; any of them turns a BUY into WAIT */
   dataWarnings?: DataWarning[];
+  /**
+   * Quality / Value / Expectations split (ENGINE_SPEC §2.2, CALCULATIONS §6.8);
+   * only when `split.enabled`. `overall` is the blended number shown, not the decision.
+   */
+  split?: { quality: number; value: number; expectations: number; overall: number } | null;
+  /** Gates that held the verdict down, in gate order (split model only) */
+  caps?: VerdictCap[];
+}
+
+/** One gate that capped the verdict (ENGINE_SPEC §3): "BUY → WAIT because …" */
+export interface VerdictCap {
+  /** Gate number from ENGINE_SPEC §3 ('1b' for the Japan valuation hard fail) */
+  gate: '0' | '1' | '1b' | '2' | '3' | '6' | 'durability' | 'data';
+  /** Highest verdict the gate allows */
+  to: 'WAIT' | 'AVOID';
+  reason: string;
 }
 
 export interface InvestorVerdict {

@@ -1,5 +1,5 @@
 import type { StockAnalysis, StockInputs } from '@/lib/analysis/analyzeStock';
-import type { FinancialHistory, FinancialPeriod, VerdictRecommendation } from '@/types';
+import type { FinancialHistory, FinancialPeriod, Verdict, VerdictRecommendation } from '@/types';
 import { yearEndShares, type HandCheckedCompany } from '@/lib/formulas/handChecked.fixtures';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 
@@ -414,3 +414,56 @@ export function pickBaseSnapshot(files: readonly string[], current: string, want
 
 /** Report file: partial runs write their own, so the full scan's report survives a quick check. */
 export const comparisonFile = (partial: boolean): string => (partial ? 'comparison-partial.md' : 'comparison.md');
+
+/** One stock judged by today's model and by the split model (ENGINE_SPEC §10.3 step 7) */
+export interface SplitPair {
+  ticker: string;
+  name: string;
+  off: Pick<Verdict, 'recommendation' | 'scores' | 'confidence'>;
+  on: Pick<Verdict, 'recommendation' | 'scores' | 'confidence' | 'split' | 'caps'>;
+}
+
+/**
+ * Report for `SNAPSHOT_SPLIT=1` (CALCULATIONS §6.8): verdict counts under both
+ * models, every stock whose verdict changes with the gates that decided it,
+ * and how often each new gate fires.
+ */
+export function formatSplitComparison(pairs: SplitPair[], takenAt: string): string {
+  const recs = ['BUY', 'WAIT', 'AVOID'] as const;
+  const count = (pick: (p: SplitPair) => string) => recs.map((r) => `${r} ${pairs.filter((p) => pick(p) === r).length}`).join(', ');
+  const changed = pairs.filter((p) => p.off.recommendation !== p.on.recommendation);
+  const gateCounts = new Map<string, number>();
+  for (const p of pairs) {
+    for (const g of new Set((p.on.caps ?? []).map((c) => c.gate))) {gateCounts.set(g, (gateCounts.get(g) ?? 0) + 1);}
+  }
+  const exp = pairs.map((p) => p.on.split?.expectations).filter((e): e is number => e != null).sort((a, b) => a - b);
+  const median = exp.length ? exp[Math.floor(exp.length / 2)] : null;
+  const lines = [
+    '# Split model vs today\'s model',
+    '',
+    `Run ${takenAt}, ${pairs.length} stocks, same inputs for both models.`,
+    '',
+    `- Today's model: ${count((p) => p.off.recommendation)}`,
+    `- Split model: ${count((p) => p.on.recommendation)}`,
+    `- Verdict changed: ${changed.length}`,
+    `- Expectations: median ${median ?? '—'}, ≥ 8: ${exp.filter((e) => e >= 8).length}, ≤ 2: ${exp.filter((e) => e <= 2).length}`,
+    '',
+    '## Stocks per gate (split model)',
+    '',
+    '| Gate | Stocks |',
+    '|---|---|',
+    ...[...gateCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([g, n]) => `| ${g} | ${n} |`),
+    '',
+    '## Verdict changed',
+    '',
+    '| Stock | Today | Split | Overall today → split | Q / V / E | Gates |',
+    '|---|---|---|---|---|---|',
+    ...changed.map((p) => {
+      const s = p.on.split;
+      const caps = (p.on.caps ?? []).map((c) => `${c.gate}: ${c.reason}`).join('; ');
+      return `| ${p.ticker} ${p.name} | ${p.off.recommendation} | ${p.on.recommendation} | ${p.off.scores.overall} → ${p.on.scores.overall} | ${s ? `${s.quality} / ${s.value} / ${s.expectations}` : '—'} | ${caps} |`;
+    }),
+    '',
+  ];
+  return lines.join('\n');
+}

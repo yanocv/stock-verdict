@@ -14,6 +14,9 @@
  *   comparison covers only them and goes to `comparison-partial.md`; partial
  *   snapshots are never the base of a later run)
  * - `SNAPSHOT_BASE=<file name>` — compare with this snapshot instead of the latest full one
+ * - `SNAPSHOT_SPLIT=1` — also judge every stock with the split model (ENGINE_SPEC
+ *   §10.3 step 7, `split.enabled`) on the same inputs and write
+ *   `split-comparison.md`; the snapshot itself stays on today's model
  *
  * Run from the path with an uppercase drive letter on Windows (CLAUDE.md).
  * Uses vitest only to get the `@/` imports; it is not part of `npm run test:run`.
@@ -26,16 +29,21 @@ import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { analyzeStock, fetchIndexPrices, fetchStockInputs, marketInputs, type MarketInputs } from '@/lib/analysis/analyzeStock';
 import {
   checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
-  comparisonFile, formatCoverageAlerts, formatOfficialChecks, pickBaseSnapshot, toSnapshotRow,
-  type OfficialCheck, type Snapshot, type SnapshotRow,
+  comparisonFile, formatCoverageAlerts, formatOfficialChecks, formatSplitComparison, pickBaseSnapshot, toSnapshotRow,
+  type OfficialCheck, type Snapshot, type SnapshotRow, type SplitPair,
 } from '@/lib/snapshot/verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
+import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 
 const DIR = path.join(process.cwd(), 'data', 'snapshots');
 // Same pacing as the screener (Yahoo throttles bursts)
 const BATCH_SIZE = 3;
 const BATCH_DELAY_MS = 450;
 const RETRY_DELAY_MS = 2000;
+
+const SPLIT = process.env.SNAPSHOT_SPLIT === '1';
+const SPLIT_PARAMS = { ...DEFAULT_ENGINE_PARAMS, split: { ...DEFAULT_ENGINE_PARAMS.split, enabled: true } };
+const splitPairs: SplitPair[] = [];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -44,6 +52,10 @@ async function analyzeOne(ticker: string, name: string, sector: string, market: 
     try {
       const inputs = await fetchStockInputs(ticker);
       const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
+      if (SPLIT) {
+        const split = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector, engineParams: SPLIT_PARAMS });
+        splitPairs.push({ ticker, name: analysis.overview.name ?? name, off: analysis.verdict, on: split.verdict });
+      }
       return { ...toSnapshotRow(ticker, analysis), fields: fieldPresence(inputs) };
     } catch (err) {
       if (attempt >= 1) {return errorRow(ticker, name, err);}
@@ -112,4 +124,8 @@ it('verdict snapshot', async () => {
   const errors = rows.filter((r) => r.error);
   if (errors.length) {report += `\n## Failed (${errors.length})\n\n${errors.map((r) => `- ${r.ticker}: ${r.error}`).join('\n')}\n`;}
   writeFileSync(path.join(DIR, comparisonFile(Boolean(only?.length))), report);
+  if (SPLIT) {
+    splitPairs.sort((a, b) => a.ticker.localeCompare(b.ticker));
+    writeFileSync(path.join(DIR, only?.length ? 'split-comparison-partial.md' : 'split-comparison.md'), formatSplitComparison(splitPairs, takenAt));
+  }
 }, 30 * 60_000);

@@ -30,8 +30,8 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 2 known set-state-in-effect warnings)
 npm run typecheck
-npm run test:run    # vitest; 669 tests as of 2026-12-10
-npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change
+npm run test:run    # vitest; 682 tests as of 2026-12-10
+npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
 npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
 npm run backtest      # price-only signals (falling, momentum) and stop rules on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
@@ -43,7 +43,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 
 ## Code map
 
-- Verdict engine: `src/lib/scoring/verdictEngine.ts`; weights and thresholds in `src/lib/scoring/params.ts` (`DEFAULT_ENGINE_PARAMS`; pass `engineParams` to override, e.g. in a backtest)
+- Verdict engine: `src/lib/scoring/verdictEngine.ts`; weights and thresholds in `src/lib/scoring/params.ts` (`DEFAULT_ENGINE_PARAMS`; pass `engineParams` to override, e.g. in a backtest; `analyzeStock` takes it too). Split model (step 7, `split.enabled: false`): `expectationsScore`, gates 0/1/1b, `verdict.split` and `verdict.caps`, CALCULATIONS §6.8
 - Lenses and filters: `scoring/buffettScore.ts`, `grahamScore.ts`, `lynchScore.ts`, `japanFilter.ts` (6 TOPIX gates), `macroRegime.ts`, `macroScore.ts`
 - Formulas: `src/lib/formulas/` — `cyclical.ts` (cyclical industries: lower of trailing EPS and 3–5-year average, no forecasts, zero growth), `ownRatios.ts` (every ratio calculated by us from raw figures: 12-month EPS from quarters, P/E, P/B, ROE, margins, weekly beta vs TOPIX/S&P 500; `dataChecks` compares each with Yahoo's), `fairValue.ts` (`estimateFairValue`: method choice, P/B–ROE for financials, sanity cap; the fair value the verdict uses), `dcfAdvanced.ts` (`runAdvancedDCFForStock`, cash-flow base, risk-free rate per market, growth estimate + fade, ADR currency check), `indexTrend.ts`, `valuation.ts`, `rsi.ts`, `health.ts`, `ratios.ts`
 - AI research: `src/lib/research/` — `researchService.ts` (Claude Opus 5.5 + web search + strict `report_research` tool; drops events whose source wasn't retrieved), `getResearch.ts` (cache, budget guard, wait/pending), `eventAdjustment.ts` (events → fair value by fixed rules), `pricing.ts`; UI `components/verdict/KnownEventsCard.tsx`; SDK `@anthropic-ai/sdk` 1.x

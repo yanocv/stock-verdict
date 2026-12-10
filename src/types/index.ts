@@ -6,6 +6,7 @@ export type {
   LynchCategory,
   VerdictScore,
   Verdict,
+  VerdictCap,
   InvestorVerdict,
   InvestorCheck,
   DataWarning,
