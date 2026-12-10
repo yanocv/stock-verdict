@@ -1,5 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openPortfolioStore } from './portfolioStore';
 import { DEFAULT_USER_RULES } from '@/lib/portfolio/dailyCheck';
 
@@ -69,6 +73,37 @@ describe('portfolio store (SQLite)', () => {
     expect(s.alerts({ unreadOnly: true })).toHaveLength(2);
     s.markAllRead();
     expect(s.alerts({ unreadOnly: true })).toHaveLength(0);
+    s.close();
+  });
+
+  it('cash: 0 until saved, refuses negatives, kept when rules are saved', () => {
+    const s = open();
+    expect(s.cashJpy()).toBe(0);
+    s.saveCash(1_500_000);
+    expect(s.cashJpy()).toBe(1_500_000);
+    s.saveRules({ ...DEFAULT_USER_RULES, maxStockPct: 0.25 });
+    expect(s.cashJpy()).toBe(1_500_000);
+    expect(s.rules().maxStockPct).toBe(0.25);
+    expect(() => s.saveCash(-1)).toThrow();
+    s.close();
+  });
+
+  it('sector comes from the stocks the verdict log has seen', () => {
+    const s = open();
+    expect(s.sectorOf('7203.T')).toBeNull();
+    s.close();
+  });
+
+  it('upgrades a database made before the risk columns existed', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'kabucheck-')), 'old.db');
+    const old = new DatabaseSync(file);
+    old.exec(`CREATE TABLE user_rules (id INTEGER PRIMARY KEY CHECK (id = 1), stop_loss_pct REAL NOT NULL,
+      trailing_stop_pct REAL NOT NULL, take_profit_json TEXT NOT NULL, updated_at TEXT NOT NULL);
+      INSERT INTO user_rules VALUES (1, 0.12, 0.08, '{"firstShare":0.25,"secondStepAbove":0.1,"secondShareOfRest":0.5}', 'x');`);
+    old.close();
+    const s = openPortfolioStore(file);
+    expect(s.rules()).toMatchObject({ stopLossPct: 0.12, trailingStopPct: 0.08, riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 });
+    expect(s.cashJpy()).toBe(0);
     s.close();
   });
 });

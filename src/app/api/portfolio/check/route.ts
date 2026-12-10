@@ -3,7 +3,7 @@ import { getPortfolioStore, getVerdictLog } from '@/lib/db/instances';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { buildPortfolioView } from '@/lib/portfolio/portfolioView';
 import { priceMap, runDailyCheck } from '@/lib/portfolio/runDailyCheck';
-import { fetchPrices } from '@/lib/services/quoteService';
+import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
 
 /** POST: run the daily check now with live prices (CALCULATIONS §11). */
 export async function POST() {
@@ -11,7 +11,7 @@ export async function POST() {
   if (blocked) {return blocked;}
   const store = getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
-  const live = await fetchPrices(store.openPositions().map((p) => p.ticker));
+  const live = await fetchPrices([...store.openPositions().map((p) => p.ticker), USD_JPY]);
   const log = getVerdictLog();
   const summary = runDailyCheck(store, log, priceMap(live), 'manual');
   return NextResponse.json({ summary, view: buildPortfolioView(store, log, live) });

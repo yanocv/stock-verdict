@@ -65,6 +65,11 @@ export interface PortfolioStore {
   recordSale(positionId: number, sale: { soldOn: string; shares: number; price: number }): void;
   rules(): UserRules;
   saveRules(rules: UserRules): void;
+  /** Cash held outside the positions, in yen (counts in the portfolio total, 5c) */
+  cashJpy(): number;
+  saveCash(cashJpy: number): void;
+  /** Sector per ticker from the stocks the verdict log has seen (null when unknown) */
+  sectorOf(ticker: string): string | null;
   /** Once-per-position alert types that have already fired */
   firedTypes(positionId: number): Set<CheckAlertType>;
   /** Saves a daily-check result: new peak, last verdict, and its alerts (one transaction) */
@@ -92,6 +97,16 @@ interface PositionRow {
   closed_on: string | null;
   notes: string | null;
   sold: number;
+}
+
+interface RulesRow {
+  stop_loss_pct: number;
+  trailing_stop_pct: number;
+  take_profit_json: string;
+  risk_per_trade_pct: number;
+  max_stock_pct: number;
+  max_sector_pct: number;
+  cash_jpy: number;
 }
 
 const POSITION_SELECT = `
@@ -122,11 +137,15 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
   const listOpen = db.prepare(`${POSITION_SELECT} WHERE p.status = 'open' ORDER BY p.bought_on, p.id`);
   const insertSale = db.prepare('INSERT INTO position_sales (position_id, sold_on, shares, price) VALUES (?, ?, ?, ?)');
   const closePosition = db.prepare("UPDATE positions SET status = 'closed', closed_on = ? WHERE id = ?");
-  const getRules = db.prepare('SELECT stop_loss_pct, trailing_stop_pct, take_profit_json FROM user_rules WHERE id = 1');
+  const getRules = db.prepare('SELECT * FROM user_rules WHERE id = 1');
   const upsertRules = db.prepare(`
-    INSERT INTO user_rules (id, stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at) VALUES (1, ?, ?, ?, ?)
+    INSERT INTO user_rules (id, stop_loss_pct, trailing_stop_pct, take_profit_json, risk_per_trade_pct, max_stock_pct, max_sector_pct, updated_at)
+    VALUES (1, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET stop_loss_pct = excluded.stop_loss_pct, trailing_stop_pct = excluded.trailing_stop_pct,
-      take_profit_json = excluded.take_profit_json, updated_at = excluded.updated_at`);
+      take_profit_json = excluded.take_profit_json, risk_per_trade_pct = excluded.risk_per_trade_pct,
+      max_stock_pct = excluded.max_stock_pct, max_sector_pct = excluded.max_sector_pct, updated_at = excluded.updated_at`);
+  const setCash = db.prepare('UPDATE user_rules SET cash_jpy = ?, updated_at = ? WHERE id = 1');
+  const getSector = db.prepare('SELECT sector FROM stocks WHERE ticker = ?');
   const fired = db.prepare("SELECT DISTINCT type FROM alerts WHERE position_id = ? AND type <> 'verdict-change'");
   const updateState = db.prepare('UPDATE positions SET peak_price = ?, last_verdict = ? WHERE id = ?');
   const insertAlert = db.prepare(`
@@ -137,6 +156,26 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
     'INSERT INTO daily_checks (checked_at, trigger, positions_checked, alerts, no_price_json) VALUES (?, ?, ?, ?, ?)'
   );
   const latestCheck = db.prepare('SELECT * FROM daily_checks ORDER BY checked_at DESC, id DESC LIMIT 1');
+
+  const rules = (): UserRules => {
+    const row = getRules.get() as RulesRow | undefined;
+    if (!row) {
+      return { ...DEFAULT_USER_RULES, takeProfit: { ...DEFAULT_USER_RULES.takeProfit } };
+    }
+    return {
+      stopLossPct: row.stop_loss_pct,
+      trailingStopPct: row.trailing_stop_pct,
+      takeProfit: JSON.parse(row.take_profit_json) as UserRules['takeProfit'],
+      riskPerTradePct: row.risk_per_trade_pct,
+      maxStockPct: row.max_stock_pct,
+      maxSectorPct: row.max_sector_pct,
+    };
+  };
+  const saveRules = (r: UserRules) => {
+    upsertRules.run(
+      r.stopLossPct, r.trailingStopPct, JSON.stringify(r.takeProfit), r.riskPerTradePct, r.maxStockPct, r.maxSectorPct, now().toISOString()
+    );
+  };
 
   const position = (id: number): Position | null => {
     const row = getPosition.get(id) as PositionRow | undefined;
@@ -183,19 +222,22 @@ export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Da
         }
       });
     },
-    rules() {
-      const row = getRules.get() as { stop_loss_pct: number; trailing_stop_pct: number; take_profit_json: string } | undefined;
-      if (!row) {
-        return { ...DEFAULT_USER_RULES, takeProfit: { ...DEFAULT_USER_RULES.takeProfit } };
-      }
-      return {
-        stopLossPct: row.stop_loss_pct,
-        trailingStopPct: row.trailing_stop_pct,
-        takeProfit: JSON.parse(row.take_profit_json) as UserRules['takeProfit'],
-      };
+    rules,
+    saveRules,
+    cashJpy() {
+      return (getRules.get() as RulesRow | undefined)?.cash_jpy ?? 0;
     },
-    saveRules(rules) {
-      upsertRules.run(rules.stopLossPct, rules.trailingStopPct, JSON.stringify(rules.takeProfit), now().toISOString());
+    saveCash(cashJpy) {
+      if (!(cashJpy >= 0) || !Number.isFinite(cashJpy)) {
+        throw new Error('cash must be 0 or more');
+      }
+      if (!getRules.get()) {
+        saveRules(rules());
+      }
+      setCash.run(cashJpy, now().toISOString());
+    },
+    sectorOf(ticker) {
+      return (getSector.get(ticker) as { sector: string | null } | undefined)?.sector || null;
     },
     firedTypes(positionId) {
       const rows = fired.all(positionId) as { type: CheckAlertType }[];

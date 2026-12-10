@@ -24,17 +24,21 @@ export function RulesEditor({ rules, pending, onSave }: Props) {
     firstShare: toPct(rules.takeProfit.firstShare),
     secondStepAbove: toPct(rules.takeProfit.secondStepAbove),
     secondShareOfRest: toPct(rules.takeProfit.secondShareOfRest),
+    riskPerTradePct: toPct(rules.riskPerTradePct),
+    maxStockPct: toPct(rules.maxStockPct),
+    maxSectorPct: toPct(rules.maxSectorPct),
   });
   const num = (k: keyof typeof form) => Number(form[k]) / 100;
   const inRange = (v: number, min: number) => Number.isFinite(v) && v >= min && v < 1;
   const valid =
     inRange(num('stopLossPct'), 0.001) && inRange(num('trailingStopPct'), 0.001) && inRange(num('firstShare'), 0.001) &&
-    inRange(num('secondStepAbove'), 0) && inRange(num('secondShareOfRest'), 0.001);
+    inRange(num('secondStepAbove'), 0) && inRange(num('secondShareOfRest'), 0.001) && inRange(num('riskPerTradePct'), 0.001) &&
+    num('maxStockPct') > 0 && num('maxStockPct') <= 1 && num('maxSectorPct') > 0 && num('maxSectorPct') <= 1;
 
   const field = (k: keyof typeof form, label: string) => (
     <label className="text-xs space-y-1">
       <span>{label}</span>
-      <Input type="number" min={0} max={99} step="any" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="w-24" />
+      <Input type="number" min={0} max={100} step="any" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="w-24" />
     </label>
   );
 
@@ -53,6 +57,9 @@ export function RulesEditor({ rules, pending, onSave }: Props) {
               stopLossPct: num('stopLossPct'),
               trailingStopPct: num('trailingStopPct'),
               takeProfit: { firstShare: num('firstShare'), secondStepAbove: num('secondStepAbove'), secondShareOfRest: num('secondShareOfRest') },
+              riskPerTradePct: num('riskPerTradePct'),
+              maxStockPct: num('maxStockPct'),
+              maxSectorPct: num('maxSectorPct'),
             });
           }}
         >
@@ -61,6 +68,9 @@ export function RulesEditor({ rules, pending, onSave }: Props) {
           {field('secondStepAbove', t('pfRuleTp2Above'))}
           {field('secondShareOfRest', t('pfRuleTp2Share'))}
           {field('trailingStopPct', t('pfRuleTrailing'))}
+          {field('riskPerTradePct', t('pfRuleRiskPerTrade'))}
+          {field('maxStockPct', t('pfRuleMaxStock'))}
+          {field('maxSectorPct', t('pfRuleMaxSector'))}
           <Button type="submit" disabled={!valid || pending}>
             {t('pfSave')}
           </Button>

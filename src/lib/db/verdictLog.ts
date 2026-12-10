@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Verdict, VerdictRecommendation } from '@/types';
 import type { EngineParams } from '@/lib/scoring/params';
 import { isJapaneseTicker } from '@/lib/scoring/japanFilter';
-import { SCHEMA } from './schema';
+import { SCHEMA, addMissingColumns } from './schema';
 
 /** Default database file (excluded from git). */
 export const DEFAULT_DB_PATH = 'data/kabucheck.db';
@@ -93,6 +93,7 @@ export function openDatabase(path: string = DEFAULT_DB_PATH): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  addMissingColumns(db);
   return db;
 }
 

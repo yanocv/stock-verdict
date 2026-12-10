@@ -18,13 +18,26 @@ export interface UserRules {
   /** Take-profit steps: `firstShare` of the shares bought at fair value, then
    *  `secondShareOfRest` of the rest at fair value × (1 + `secondStepAbove`) */
   takeProfit: { firstShare: number; secondStepAbove: number; secondShareOfRest: number };
+  /** Most a fall to one position's stop may cost, as a share of the portfolio (5c) */
+  riskPerTradePct: number;
+  /** Most one stock may weigh in the portfolio (5c) */
+  maxStockPct: number;
+  /** Most one sector may weigh in the portfolio (5c, the "theme cap") */
+  maxSectorPct: number;
 }
 
-/** Defaults: the same −15% stop and exit plan the verdict card shows (§10.4.2), 10% trailing stop. */
+/**
+ * Defaults: the same −15% stop and exit plan the verdict card shows (§10.4.2),
+ * 10% trailing stop; risk 1% of the portfolio per position (§2.5: 1–2%),
+ * 20% per stock, 30% per sector (§2.5 theme cap).
+ */
 export const DEFAULT_USER_RULES: UserRules = {
   stopLossPct: DEFAULT_ENGINE_PARAMS.verdict.stopLossPct,
   trailingStopPct: 0.1,
   takeProfit: { ...DEFAULT_ENGINE_PARAMS.verdict.exitPlan },
+  riskPerTradePct: 0.01,
+  maxStockPct: 0.2,
+  maxSectorPct: 0.3,
 };
 
 export type CheckAlertType = 'stop-loss' | 'take-profit-1' | 'take-profit-2' | 'trailing-stop' | 'verdict-change';

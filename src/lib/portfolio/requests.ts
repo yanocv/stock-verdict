@@ -28,6 +28,11 @@ export const rulesRequest = z.object({
     secondStepAbove: z.number().min(0).lt(1),
     secondShareOfRest: pct,
   }),
+  riskPerTradePct: pct,
+  maxStockPct: z.number().gt(0).max(1),
+  maxSectorPct: z.number().gt(0).max(1),
 });
+
+export const cashRequest = z.object({ cashJpy: z.number().min(0).max(1e13) });
 
 export const markReadRequest = z.union([z.object({ id: z.number().int().positive() }), z.object({ all: z.literal(true) })]);

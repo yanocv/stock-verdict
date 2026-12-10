@@ -120,7 +120,11 @@ CREATE TABLE IF NOT EXISTS user_rules (
   stop_loss_pct     REAL NOT NULL,
   trailing_stop_pct REAL NOT NULL,
   take_profit_json  TEXT NOT NULL,
-  updated_at        TEXT NOT NULL
+  updated_at        TEXT NOT NULL,
+  risk_per_trade_pct REAL NOT NULL DEFAULT 0.01,
+  max_stock_pct      REAL NOT NULL DEFAULT 0.2,
+  max_sector_pct     REAL NOT NULL DEFAULT 0.3,
+  cash_jpy           REAL NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS alerts (
@@ -157,3 +161,29 @@ BEGIN SELECT RAISE(ABORT, 'verdicts are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS verdicts_append_only_delete BEFORE DELETE ON verdicts
 BEGIN SELECT RAISE(ABORT, 'verdicts are append-only'); END;
 `;
+
+/**
+ * Columns added after a table was first created. CREATE TABLE IF NOT EXISTS
+ * leaves an existing table alone, so these are added on open when missing.
+ */
+export const ADDED_COLUMNS: readonly { table: string; column: string; definition: string }[] = [
+  { table: 'user_rules', column: 'risk_per_trade_pct', definition: 'REAL NOT NULL DEFAULT 0.01' },
+  { table: 'user_rules', column: 'max_stock_pct', definition: 'REAL NOT NULL DEFAULT 0.2' },
+  { table: 'user_rules', column: 'max_sector_pct', definition: 'REAL NOT NULL DEFAULT 0.3' },
+  { table: 'user_rules', column: 'cash_jpy', definition: 'REAL NOT NULL DEFAULT 0' },
+];
+
+/** Minimal handle so this file needs no database import. */
+interface Exec {
+  exec(sql: string): void;
+  prepare(sql: string): { all(): unknown[] };
+}
+
+export function addMissingColumns(db: Exec): void {
+  for (const c of ADDED_COLUMNS) {
+    const cols = db.prepare(`PRAGMA table_info(${c.table})`).all() as { name: string }[];
+    if (!cols.some((x) => x.name === c.column)) {
+      db.exec(`ALTER TABLE ${c.table} ADD COLUMN ${c.column} ${c.definition}`);
+    }
+  }
+}

@@ -146,5 +146,20 @@
   "pfLastChecked": "Última verificação {time} ({how}). A verificação roda sozinha quando você abre esta página após o fechamento do mercado (Tóquio 15:30, Nova York 16:00).",
   "pfNeverChecked": "Ainda não verificado. A verificação roda sozinha quando você abre esta página após o fechamento do mercado.",
   "pfCheckAuto": "automática",
-  "pfCheckManual": "manual"
+  "pfCheckManual": "manual",
+  "riskTitle": "Valor e risco da carteira",
+  "riskTotal": "Total (posições + caixa)",
+  "riskInvested": "Em posições",
+  "riskCash": "Caixa",
+  "riskAllStops": "Perda se todos os stops forem atingidos",
+  "riskOverStock": "{ticker} é {weight} da sua carteira, acima do seu limite de {cap} por ação.",
+  "riskOverSector": "{sector} é {weight} da sua carteira, acima do seu limite de {cap} por setor.",
+  "riskOverPerTrade": "{ticker}: uma queda até o stop custaria {loss} da sua carteira, acima do seu limite de {cap} por posição.",
+  "riskSectors": "Setores (seu limite: {cap} cada)",
+  "riskUnpriced": "Não contabilizado (sem preço ou câmbio): {tickers}",
+  "riskFx": "Posições nos EUA convertidas a {rate} ienes por dólar.",
+  "riskCashInput": "Caixa fora destas posições (ienes)",
+  "pfRuleRiskPerTrade": "Perda máxima até um stop (% da carteira)",
+  "pfRuleMaxStock": "Peso máximo por ação (%)",
+  "pfRuleMaxSector": "Peso máximo por setor (%)"
 }

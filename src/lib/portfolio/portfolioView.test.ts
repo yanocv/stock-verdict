@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { openPortfolioStore } from '@/lib/db/portfolioStore';
 import type { StoredVerdict, VerdictLog } from '@/lib/db/verdictLog';
 import { buildPortfolioView } from './portfolioView';
-import { newPositionRequest, rulesRequest, saleRequest, markReadRequest } from './requests';
+import { cashRequest, newPositionRequest, rulesRequest, saleRequest, markReadRequest } from './requests';
 
 const log: VerdictLog = {
   save: () => 0,
@@ -36,8 +36,9 @@ describe('portfolio request checks', () => {
     expect(newPositionRequest.safeParse({ ticker: '7203', account: 'nisa', buyPrice: 3000, shares: 1.5, boughtOn: '2026-12-09' }).success).toBe(false);
     expect(newPositionRequest.safeParse({ ticker: '<x>', account: 'nisa', buyPrice: 3000, shares: 1, boughtOn: '2026-12-09' }).success).toBe(false);
     expect(saleRequest.safeParse({ positionId: 1, soldOn: '9/12/2026', shares: 1, price: 1 }).success).toBe(false);
-    expect(rulesRequest.safeParse({ stopLossPct: 0.15, trailingStopPct: 0.1, takeProfit: { firstShare: 0.25, secondStepAbove: 0.1, secondShareOfRest: 0.5 } }).success).toBe(true);
-    expect(rulesRequest.safeParse({ stopLossPct: 15, trailingStopPct: 0.1, takeProfit: { firstShare: 0.25, secondStepAbove: 0.1, secondShareOfRest: 0.5 } }).success).toBe(false);
+    expect(rulesRequest.safeParse({ stopLossPct: 0.15, trailingStopPct: 0.1, takeProfit: { firstShare: 0.25, secondStepAbove: 0.1, secondShareOfRest: 0.5 }, riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 }).success).toBe(true);
+    expect(rulesRequest.safeParse({ stopLossPct: 15, trailingStopPct: 0.1, takeProfit: { firstShare: 0.25, secondStepAbove: 0.1, secondShareOfRest: 0.5 }, riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 }).success).toBe(false);
+    expect(cashRequest.safeParse({ cashJpy: -1 }).success).toBe(false);
     expect(markReadRequest.safeParse({ all: true }).success).toBe(true);
     expect(markReadRequest.safeParse({ all: false }).success).toBe(false);
   });

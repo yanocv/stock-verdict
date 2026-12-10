@@ -67,7 +67,7 @@ export function autoCheckIfDue(
   now: Date = new Date()
 ): DailyCheckSummary | null {
   const tickers = store.openPositions().map((p) => p.ticker);
-  if (!checkDue(store.lastCheck()?.checkedAt ?? null, tickers, now) || Object.keys(live).length === 0) {
+  if (!checkDue(store.lastCheck()?.checkedAt ?? null, tickers, now) || !tickers.some((t) => live[t] !== undefined)) {
     return null;
   }
   return runDailyCheck(store, verdictLog, priceMap(live), 'auto');

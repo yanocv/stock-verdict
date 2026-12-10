@@ -1,8 +1,9 @@
 import type { VerdictRecommendation } from '@/types';
 import type { Account, CheckRecord, PortfolioStore, StoredAlert } from '@/lib/db/portfolioStore';
 import type { VerdictLog } from '@/lib/db/verdictLog';
-import type { LivePrice } from '@/lib/services/quoteService';
+import { USD_JPY, type LivePrice } from '@/lib/services/quoteService';
 import { positionLevels, type PositionLevels, type UserRules } from './dailyCheck';
+import { portfolioRisk, type PortfolioRisk } from './risk';
 
 export interface PositionView {
   id: number;
@@ -14,6 +15,7 @@ export interface PositionView {
   boughtOn: string;
   peakPrice: number;
   notes: string | null;
+  sector: string | null;
   /** Live price, null when Yahoo had none */
   price: number | null;
   currency: string;
@@ -32,6 +34,10 @@ export interface PortfolioView {
   pricedAt: string;
   /** Most recent run of the daily check */
   lastCheck: CheckRecord | null;
+  cashJpy: number;
+  /** Yen per US dollar used for the totals, null when Yahoo had none */
+  usdJpy: number | null;
+  risk: PortfolioRisk;
 }
 
 /** Fallback when Yahoo sent no currency: Tokyo tickers are yen. */
@@ -59,6 +65,7 @@ export function buildPortfolioView(
       boughtOn: p.boughtOn,
       peakPrice: Math.max(p.peakPrice, price ?? 0),
       notes: p.notes,
+      sector: store.sectorOf(p.ticker),
       price,
       currency: currencyOf(p.ticker, live),
       gainPct: price === null ? null : (price - p.buyPrice) / p.buyPrice,
@@ -67,5 +74,22 @@ export function buildPortfolioView(
       verdict: latest ? { recommendation: latest.recommendation, fairValue: latest.fairValue, at: latest.createdAt } : null,
     };
   });
-  return { positions, rules, alerts: store.alerts({ limit: 50 }), pricedAt: now.toISOString(), lastCheck: store.lastCheck() };
+  const cashJpy = store.cashJpy();
+  const usdJpy = prices[USD_JPY]?.price ?? null;
+  const risk = portfolioRisk(
+    positions.map((p) => ({
+      ticker: p.ticker,
+      sector: p.sector,
+      sharesHeld: p.sharesHeld,
+      price: p.price,
+      currency: p.currency,
+      stop: Math.max(p.levels.stopLoss, p.levels.trailingStop ?? 0),
+    })),
+    cashJpy,
+    usdJpy,
+    rules
+  );
+  return {
+    positions, rules, alerts: store.alerts({ limit: 50 }), pricedAt: now.toISOString(), lastCheck: store.lastCheck(), cashJpy, usdJpy, risk,
+  };
 }

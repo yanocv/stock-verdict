@@ -467,3 +467,23 @@ The stop-loss, both take-profit steps and the trailing stop fire **at most once 
 - The page shows when the last check ran and whether it was automatic. Nothing runs while the page is closed, and nothing notifies the user outside the page (options B, scheduled run, and C, notifications, are not built; ENGINE_SPEC 5b).
 
 **Alerts** are stored with the level crossed, the price, the shares the rule covers, the verdict that was used, and the time; each can be marked read. They describe a level and the user's own rule ("your 15% stop-loss was hit", "fair value reached: your first take-profit step"), never an instruction to sell (FIEA). The texts (en/ja/pt `alert*` keys) say which level was reached and how many shares the user's rule covers, e.g. 「{ticker}：株価 {price} が、あなたの損切りライン {level} に到達しました。ルールの対象は {shares} 株です。」 The page ends with a note that alerts are levels and the user's own rules, not instructions to buy or sell.
+
+### 11.1 Portfolio value and risk ([`portfolio/risk.ts`](../src/lib/portfolio/risk.ts), since 2026-12-10, ENGINE_SPEC 5c step 1)
+
+Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
+
+- **Currency:** everything in yen (owner decision §9.6). US positions are converted at Yahoo's live USD/JPY (`JPY=X`). A position with no price, or in a currency other than yen or dollars, is left out of the totals and listed as "not counted".
+- **Total** = value of the open positions (live price × shares held) + **cash** the user enters (yen, 0 or more; owner choice 2026-12-10: positions plus cash, so the total follows prices).
+- **Weight** of a stock or sector = its value ÷ total. The **sector** is Yahoo's sector as saved in the verdict log's `stocks` table when the stock was last analysed; a stock never analysed counts as "Unknown", which is shown but never flagged.
+- **Loss to the stop** per position = (price − stop) × shares held, in yen; 0 when the price is already at or under the stop. The stop is the one that applies now: the higher of the stop-loss (15% under the buy price) and the trailing stop once armed (§11). **Loss if every stop is hit** = the sum, also as a share of the total.
+- **Limits** (the user's rules, editable; defaults from ENGINE_SPEC §2.5):
+
+| Limit | Default | Flagged when |
+|---|---|---|
+| Risk per position | 1% of the total | loss to the stop > 1% of the total |
+| Per stock | 20% | stock weight > 20% |
+| Per sector ("theme cap") | 30% | sector weight > 30% |
+
+  A flag is a line in the card stating the level against the user's own limit ("7203.T is 30.0% of your portfolio, above your 20.0% limit per stock"), never an instruction to sell (FIEA).
+
+**Position size** (`sizeForRisk`; built and tested, **not shown yet**, step 2 puts it on the verdict card): shares = the smaller of (total × risk per position) ÷ (price × stop %) and (total × per-stock limit) ÷ price, in yen, rounded down to the lot (100 shares for Tokyo, 1 elsewhere). Example: total ¥10M, 1%, 15% stop, price ¥3,000 → ¥100,000 ÷ ¥450 = 222 → **200 shares** (cost ¥600,000, loss at the stop ¥90,000).

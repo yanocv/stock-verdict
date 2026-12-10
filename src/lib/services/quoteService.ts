@@ -1,5 +1,8 @@
 import { yf } from './yahooFinance';
 
+/** Yahoo symbol for yen per US dollar */
+export const USD_JPY = 'JPY=X';
+
 export interface LivePrice {
   price: number;
   currency: string | null;

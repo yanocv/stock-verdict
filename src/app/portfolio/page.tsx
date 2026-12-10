@@ -9,6 +9,7 @@ import { PositionsTable } from '@/components/portfolio/PositionsTable';
 import { AddPositionForm } from '@/components/portfolio/AddPositionForm';
 import { AlertList } from '@/components/portfolio/AlertList';
 import { RulesEditor } from '@/components/portfolio/RulesEditor';
+import { RiskCard } from '@/components/portfolio/RiskCard';
 
 /** Portfolio page (ENGINE_SPEC 5b step 2, CALCULATIONS §11): fetches, then cards render. */
 export default function PortfolioPage() {
@@ -74,6 +75,14 @@ export default function PortfolioPage() {
             />
             <PositionsTable positions={data.positions} salePending={actions.recordSale.isPending} onSale={(s) => actions.recordSale.mutate(s)} />
             {actions.recordSale.error && <p className="text-sm text-red-500">{actions.recordSale.error.message}</p>}
+            <RiskCard
+              key={data.cashJpy}
+              risk={data.risk}
+              rules={data.rules}
+              usdJpy={data.usdJpy}
+              cashPending={actions.saveCash.isPending}
+              onSaveCash={(c) => actions.saveCash.mutate(c)}
+            />
             <AddPositionForm
               pending={actions.addPosition.isPending}
               error={actions.addPosition.error?.message ?? null}

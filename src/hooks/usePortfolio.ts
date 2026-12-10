@@ -48,6 +48,7 @@ export function usePortfolioActions() {
       onSuccess: refresh,
     }),
     saveRules: useMutation({ mutationFn: (r: UserRules) => send('/api/portfolio/rules', 'PUT', r), onSuccess: refresh }),
+    saveCash: useMutation({ mutationFn: (cashJpy: number) => send('/api/portfolio/cash', 'PUT', { cashJpy }), onSuccess: refresh }),
     markRead: useMutation({ mutationFn: (b: { id: number } | { all: true }) => send('/api/portfolio/alerts', 'PATCH', b), onSuccess: refresh }),
     runCheck: useMutation({
       mutationFn: () => send<{ summary: DailyCheckSummary; view: PortfolioView }>('/api/portfolio/check', 'POST'),

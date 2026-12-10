@@ -147,10 +147,12 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 |---|---|---|
 | `positions` | id, ticker, account (`nisa` / `taxable`), buy_price, shares, bought_on, peak_price, **last_verdict**, status, closed_on, **notes** | `last_verdict` added: the verdict at the previous daily check, so a change can be reported. No foreign key to `stocks` yet: a position can be entered before the stock has been analysed |
 | `position_sales` | id, position_id, sold_on, shares, price | as drawn |
-| `user_rules` | id (always 1), stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at | mode, theme_limit_pct, max_stock_pct and language come with 5c and the settings screen |
+| `user_rules` | id (always 1), stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at; since 2026-12-10 (5c): risk_per_trade_pct (0.01), max_stock_pct (0.2), max_sector_pct (0.3, the diagram's theme_limit_pct), cash_jpy (0) | mode and language come with the settings screen. Cash is kept here because there is one user; it moves to its own table with accounts |
 | `alerts` | id, position_id, verdict_id, **type**, **details_json**, triggered_at, read_at | No `alert_rules` table yet: every position gets the same checks, and `type` names the rule (stop-loss, take-profit-1, take-profit-2, trailing-stop, verdict-change). `alert_rules` arrives with the watchlist alerts (buy level, results). `details_json` (price, level, shares, verdict before and after) replaces the stored `message`; the text is written in the user's language when shown |
 
 | `daily_checks` (2026-12-10) | id, checked_at, trigger (`auto` / `manual`), positions_checked, alerts, no_price_json | Not in the diagram: one row per run of the daily check, so the page knows when the next automatic check is due (CALCULATIONS §11) |
+
+**Adding columns later:** `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so columns added after a table was first created are listed in `ADDED_COLUMNS` (`schema.ts`) and added with `ALTER TABLE … ADD COLUMN` when the database opens, with their defaults filling existing rows.
 
 A unique index on `alerts (position_id, type)` for every type except verdict-change makes the stop and take-profit alerts fire once per position.
 

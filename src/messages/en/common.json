@@ -146,5 +146,20 @@
   "pfLastChecked": "Last checked {time} ({how}). The check runs by itself when you open this page after a market close (Tokyo 15:30, New York 16:00).",
   "pfNeverChecked": "Not checked yet. The check runs by itself when you open this page after a market close.",
   "pfCheckAuto": "automatic",
-  "pfCheckManual": "by you"
+  "pfCheckManual": "by you",
+  "riskTitle": "Portfolio value and risk",
+  "riskTotal": "Total (positions + cash)",
+  "riskInvested": "In positions",
+  "riskCash": "Cash",
+  "riskAllStops": "Loss if every stop is hit",
+  "riskOverStock": "{ticker} is {weight} of your portfolio, above your {cap} limit per stock.",
+  "riskOverSector": "{sector} is {weight} of your portfolio, above your {cap} limit per sector.",
+  "riskOverPerTrade": "{ticker}: a fall to its stop would cost {loss} of your portfolio, above your {cap} per position.",
+  "riskSectors": "Sectors (your limit: {cap} each)",
+  "riskUnpriced": "Not counted (no price or exchange rate): {tickers}",
+  "riskFx": "US positions converted at {rate} yen per dollar.",
+  "riskCashInput": "Cash outside these positions (yen)",
+  "pfRuleRiskPerTrade": "Most a fall to one stop may cost (% of portfolio)",
+  "pfRuleMaxStock": "Most one stock may weigh (%)",
+  "pfRuleMaxSector": "Most one sector may weigh (%)"
 }

@@ -146,5 +146,20 @@
   "pfLastChecked": "最終チェック：{time}（{how}）。取引終了後（東京 15:30、ニューヨーク 16:00）にこのページを開くと、自動でチェックします。",
   "pfNeverChecked": "まだチェックしていません。取引終了後にこのページを開くと、自動でチェックします。",
   "pfCheckAuto": "自動",
-  "pfCheckManual": "手動"
+  "pfCheckManual": "手動",
+  "riskTitle": "資産額とリスク",
+  "riskTotal": "合計（保有銘柄＋現金）",
+  "riskInvested": "保有銘柄",
+  "riskCash": "現金",
+  "riskAllStops": "全銘柄が損切りラインに達した場合の損失",
+  "riskOverStock": "{ticker} はポートフォリオの {weight} で、あなたの1銘柄あたりの上限 {cap} を超えています。",
+  "riskOverSector": "{sector} はポートフォリオの {weight} で、あなたのセクター上限 {cap} を超えています。",
+  "riskOverPerTrade": "{ticker}：損切りラインまで下がると、ポートフォリオの {loss} の損失となり、あなたの1銘柄あたりのリスク上限 {cap} を超えます。",
+  "riskSectors": "セクター別（あなたの上限：各 {cap}）",
+  "riskUnpriced": "集計に含まれていません（株価または為替レートなし）：{tickers}",
+  "riskFx": "米国株は 1ドル＝{rate} 円で換算しています。",
+  "riskCashInput": "保有銘柄以外の現金（円）",
+  "pfRuleRiskPerTrade": "1銘柄が損切りラインに達した時の許容損失（ポートフォリオの%）",
+  "pfRuleMaxStock": "1銘柄あたりの上限（%）",
+  "pfRuleMaxSector": "1セクターあたりの上限（%）"
 }

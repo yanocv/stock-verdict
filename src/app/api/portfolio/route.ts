@@ -5,7 +5,7 @@ import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { buildPortfolioView } from '@/lib/portfolio/portfolioView';
 import { newPositionRequest } from '@/lib/portfolio/requests';
 import { autoCheckIfDue } from '@/lib/portfolio/runDailyCheck';
-import { fetchPrices } from '@/lib/services/quoteService';
+import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
 
 /**
  * GET: open positions with live prices, levels, rules and alerts; runs the
@@ -17,7 +17,7 @@ export async function GET() {
   if (blocked) {return blocked;}
   const store = getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
-  const prices = await fetchPrices(store.openPositions().map((p) => p.ticker));
+  const prices = await fetchPrices([...store.openPositions().map((p) => p.ticker), USD_JPY]);
   const log = getVerdictLog();
   const autoCheck = autoCheckIfDue(store, log, prices);
   return NextResponse.json({ ...buildPortfolioView(store, log, prices), autoCheck });

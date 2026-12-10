@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import { portfolioRisk, sizeForRisk, toJpy, type RiskPositionInput } from './risk';
+
+const rules = { riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 };
+const pos = (over: Partial<RiskPositionInput>): RiskPositionInput => ({
+  ticker: '7203.T', sector: 'Consumer Cyclical', sharesHeld: 100, price: 3000, currency: 'JPY', stop: 2550, ...over,
+});
+
+describe('toJpy', () => {
+  it('yen as is, dollars at the rate, other currencies unknown', () => {
+    expect(toJpy(100, 'JPY', null)).toBe(100);
+    expect(toJpy(100, 'USD', 150)).toBe(15000);
+    expect(toJpy(100, 'USD', null)).toBeNull();
+    expect(toJpy(100, 'TWD', 150)).toBeNull();
+  });
+});
+
+describe('portfolioRisk', () => {
+  it('totals, weights, loss to the stops, and cash', () => {
+    const r = portfolioRisk(
+      [pos({}), pos({ ticker: 'AAPL', sector: 'Technology', sharesHeld: 10, price: 200, currency: 'USD', stop: 170 })],
+      400_000,
+      150,
+      rules
+    );
+    // Toyota 300,000; Apple 10 × 200 × 150 = 300,000; cash 400,000
+    expect(r.investedJpy).toBe(600_000);
+    expect(r.totalJpy).toBe(1_000_000);
+    expect(r.cashWeight).toBeCloseTo(0.4);
+    // Losses to stop: Toyota 450 × 100 = 45,000; Apple 30 × 10 × 150 = 45,000
+    expect(r.lossIfAllStopsJpy).toBe(90_000);
+    expect(r.lossIfAllStopsPct).toBeCloseTo(0.09);
+    expect(r.positions[0]).toMatchObject({ weight: 0.3, overStockCap: true, overRiskPerTrade: true });
+    expect(r.sectors.map((s) => s.sector)).toEqual(['Consumer Cyclical', 'Technology']);
+    expect(r.sectors[0]).toMatchObject({ weight: 0.3, overCap: false });
+  });
+
+  it('sector over its cap; unknown sector is never flagged', () => {
+    const r = portfolioRisk([pos({ sharesHeld: 200 }), pos({ ticker: '9999.T', sector: null, sharesHeld: 200 })], 0, null, rules);
+    expect(r.sectors.find((s) => s.sector === 'Consumer Cyclical')?.overCap).toBe(true);
+    expect(r.sectors.find((s) => s.sector === 'Unknown')?.overCap).toBe(false);
+  });
+
+  it('no loss counted under the stop; unpriced positions left out', () => {
+    const r = portfolioRisk([pos({ price: 2000 }), pos({ ticker: 'AAPL', price: 200, currency: 'USD' })], 0, null, rules);
+    expect(r.lossIfAllStopsJpy).toBe(0);
+    expect(r.unpriced).toEqual(['AAPL']);
+    expect(r.totalJpy).toBe(200_000);
+  });
+
+  it('empty portfolio: no shares', () => {
+    const r = portfolioRisk([], 0, null, rules);
+    expect(r.totalJpy).toBe(0);
+    expect(r.cashWeight).toBeNull();
+    expect(r.lossIfAllStopsPct).toBeNull();
+  });
+});
+
+describe('sizeForRisk', () => {
+  const base = { stopPct: 0.15, currency: 'JPY', usdJpy: null, totalJpy: 10_000_000, rules, lot: 100 };
+  it('fixed risk: 1% of ¥10M = ¥100,000 at a 15% stop on ¥3,000 → 222 shares → 200 (100-share lots)', () => {
+    expect(sizeForRisk({ ...base, price: 3000 })).toEqual({ shares: 200, limitedBy: 'risk', costJpy: 600_000, lossToStopJpy: 90_000 });
+  });
+  it('the stock cap wins when the stop is tight', () => {
+    expect(sizeForRisk({ ...base, price: 3000, stopPct: 0.02 })).toMatchObject({ shares: 600, limitedBy: 'stock-cap' });
+  });
+  it('US stocks in dollars, single shares', () => {
+    expect(sizeForRisk({ ...base, price: 200, currency: 'USD', usdJpy: 150, lot: 1 })).toMatchObject({ shares: 22 });
+  });
+  it('null without a total or an exchange rate', () => {
+    expect(sizeForRisk({ ...base, price: 3000, totalJpy: 0 })).toBeNull();
+    expect(sizeForRisk({ ...base, price: 200, currency: 'USD' })).toBeNull();
+  });
+});
