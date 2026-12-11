@@ -15,10 +15,6 @@ aside: false
 
 Estes diagramas mostram como os usuários e o KabuCheck trabalham juntos, da ideia de investimento à revisão de uma decisão. As colunas são as pessoas e sistemas envolvidos; as linhas são as etapas do fluxo. Clique em um diagrama para abri-lo em tamanho real.
 
-::: tip Editando os diagramas
-Cada diagrama é um arquivo `.drawio.svg` em `docs/public/pt/diagrams/`: uma imagem e um arquivo editável do draw.io ao mesmo tempo. Abra no draw.io, ou no VS Code com a extensão Draw.io Integration, e salve. A página se atualiza sozinha.
-:::
-
 ## Ciclo de investimento
 
 O ciclo que o membro repete para cada ação: encontrar uma ideia, analisar, decidir, manter e revisar. Os outros diagramas detalham cada parte.

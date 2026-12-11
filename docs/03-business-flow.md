@@ -14,10 +14,6 @@ aside: false
 
 These diagrams show how users and KabuCheck work together, from finding an investment idea to reviewing a past decision. Columns are the people and systems involved; rows are the stages of the flow. Click a diagram to open it full size.
 
-::: tip Editing the diagrams
-Each diagram is a `.drawio.svg` file in `docs/public/diagrams/`: an image and an editable draw.io file in one. Open it in draw.io, or in VS Code with the Draw.io Integration extension, then save. The page updates automatically.
-:::
-
 ## Investment cycle
 
 The cycle a member repeats for every stock: find an idea, check it, decide, hold, and review. The other diagrams detail each part.

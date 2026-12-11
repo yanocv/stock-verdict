@@ -14,6 +14,15 @@ const sidebarEn: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Requirements', link: '/01-requirements' },
       { text: 'Business Flow', link: '/03-business-flow' },
+      { text: 'How the verdict works', link: '/verdict-engine' },
+    ],
+  },
+  {
+    text: 'Project',
+    items: [
+      { text: 'Roadmap', link: '/project/roadmap' },
+      { text: 'Decisions', link: '/project/decisions' },
+      { text: 'How we work', link: '/project/how-we-work' },
     ],
   },
   { text: 'Try it', items: [{ text: 'Live demo', link: '/demo' }] },
@@ -30,6 +39,15 @@ const sidebarJa: DefaultTheme.SidebarItem[] = [
     items: [
       { text: '要件定義書', link: '/ja/01-requirements' },
       { text: '業務フロー図', link: '/ja/03-business-flow' },
+      { text: '判定のしくみ', link: '/ja/verdict-engine' },
+    ],
+  },
+  {
+    text: 'プロジェクト',
+    items: [
+      { text: 'ロードマップ', link: '/ja/project/roadmap' },
+      { text: '意思決定の記録', link: '/ja/project/decisions' },
+      { text: '開発の進め方', link: '/ja/project/how-we-work' },
     ],
   },
   { text: '試す', items: [{ text: 'ライブデモ', link: '/ja/demo' }] },
@@ -41,6 +59,15 @@ const sidebarPt: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Definição de Requisitos', link: '/pt/01-requirements' },
       { text: 'Fluxo de Negócio', link: '/pt/03-business-flow' },
+      { text: 'Como funciona o veredito', link: '/pt/verdict-engine' },
+    ],
+  },
+  {
+    text: 'Projeto',
+    items: [
+      { text: 'Roadmap', link: '/pt/project/roadmap' },
+      { text: 'Decisões', link: '/pt/project/decisions' },
+      { text: 'Como trabalhamos', link: '/pt/project/how-we-work' },
     ],
   },
   { text: 'Experimente', items: [{ text: 'Demo ao vivo', link: '/pt/demo' }] },
