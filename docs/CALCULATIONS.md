@@ -27,6 +27,7 @@ The verdict is judged on the **last finished close**, not the live price, so it 
 
 1. Daily bars are cut to **finished sessions** (`finishedBars` in [`markets/marketClose.ts`](../src/lib/markets/marketClose.ts)): today's bar counts only after the close (Tokyo 15:30 JST, New York 16:00 New York time, weekdays).
 2. **Decision price** = the close of the last finished bar. If there is no price history, the live price is used instead (`decisionPrice.live = true`).
+   Price history: 5 years of daily bars from Yahoo's `chart` call; bars without a close are dropped (since 2026-12-11: before, the `historical` call was used, and it throws when any bar has empty values, which Yahoo sent for some US stocks, e.g. AAPL on 2026-12-11; those stocks then had no price history at all: no chart, technicals on the fallback, live price instead of the last close).
 3. Everything that depends on price uses it: P/E, P/B, margin of safety, Buy Below check, reward-to-risk, stop and exit levels (§6), technicals (§4, from finished bars only) and the index trends of the market regime (§3: S&P 500 cut at the New York close, Nikkei 225 at the Tokyo close).
 4. The live price is **display only**: the price at the top of the card. Under the 52-week range the card says which close the verdict was judged on.
 5. The verdict log (§8: `price`, `data_as_of`), the snapshot (§10) and the track-record cohorts (§12, signal price) store the decision price.

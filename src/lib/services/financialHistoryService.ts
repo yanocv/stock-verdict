@@ -174,11 +174,15 @@ export async function fetchPriceHistory(ticker: string): Promise<ChartDataPoint[
     const period1 = new Date();
     period1.setFullYear(period1.getFullYear() - 5);
 
-    const result: any[] = await yf.historical(ticker, {
+    // chart(), not historical(): historical() throws when any bar has empty
+    // values (Yahoo sends an empty bar for some US stocks, e.g. AAPL on
+    // 2026-12-11), which left US stocks with no price history at all
+    const chart = await yf.chart(ticker, {
       period1,
       period2,
       interval: '1d' as const,
     });
+    const result: any[] = chart?.quotes ?? [];
 
     return (Array.isArray(result) ? result : [])
       .filter((d: any) => d.close != null)
