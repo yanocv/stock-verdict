@@ -5,7 +5,7 @@ import { LOCAL_FEATURES } from '@/lib/localFeatures';
 import { useTranslations } from 'next-intl';
 import { ShoppingBasket } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ScreenerResult } from '@/app/api/screener/route';
+import type { ScreenerResult } from '@/lib/screener/screenerRow';
 
 interface Props {
   results: ScreenerResult[];

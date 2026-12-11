@@ -30,8 +30,9 @@ npm ci
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 0 warnings)
 npm run typecheck
-npm run test:run    # vitest; 682 tests as of 2026-12-10
+npm run test:run    # vitest; 695 tests as of 2026-12-11
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md
+npm run demo-snapshot  # refresh the saved demo data in data/demo/ (committed): Nikkei scan + full analysis of 7203.T, 6762.T, 4751.T, AAPL; the live site falls back to it when Yahoo fails or takes >10 s, and its screener shows the saved scan (CALCULATIONS §1.2)
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
 npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
 npm run backtest      # price-only signals (falling, momentum) and stop rules on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
@@ -59,6 +60,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Data (Yahoo Finance, unofficial): `src/lib/services/yahooFinance.ts`, `financialHistoryService.ts`, `macroService.ts` (macro values at the last New York close, `valueAtClose`; CALCULATIONS §1.1), `newsService.ts`, `claudeService.ts`
 - Hand-checked figures: `src/lib/formulas/handChecked.fixtures.ts` (copied by hand from companies' 決算短信; tested in `handChecked.test.ts`, compared with Yahoo in the snapshot); CALCULATIONS §2.2
 - Verdict snapshot: `src/lib/snapshot/verdictSnapshot.ts` (rows, comparison, report), runner `src/scripts/verdictSnapshot.run.ts` via `vitest.snapshot.config.mts` (`SNAPSHOT_TICKERS` → `comparison-partial.md`, never a later base; `SNAPSHOT_BASE`); CALCULATIONS §10
+- Saved demo data and the live site: `src/lib/demo/` (`savedData.ts`: `readSavedScan`, `readSavedStock`, `withTimeout`, `screenerUsesSavedScan`; `savedDate.ts` client-safe), `src/lib/screener/screenerRow.ts` (`ScreenerResult`, shared by the route and the script), `src/lib/localFeatures.ts` (`LOCAL_FEATURES`: portfolio and track record hidden on the live site); runner `src/scripts/demoSnapshot.run.ts` via `vitest.demo.config.mts`; CALCULATIONS §1.2
 - Analysis pipeline: `src/lib/analysis/analyzeStock.ts` (`fetchStockInputs`, `marketInputs`, `analyzeStock`, `logVerdict`, `decisionPriceFor`: verdict judged on the last finished close, CALCULATIONS §1.1) — shared by the stock page and the screener, so both give the same verdict
 - API: `src/app/api/stock/[ticker]` (full analysis + live AI research + AI narrative), `screener` (same analysis over the full Nikkei 225 in `NIKKEI_UNIVERSE`; saved research only; update the list after Nikkei's April/October reviews), `debug/*` (404 in production)
 - UI: `src/components/verdict/*`; i18n strings in `src/messages/{en,ja,pt}/common.json` — add every new string in all three

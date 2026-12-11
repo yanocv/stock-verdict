@@ -8,6 +8,8 @@ import {
   fetchIndexPrices,
   type MarketInputs,
 } from '@/lib/analysis/analyzeStock';
+import { failedRow, screenerRow, type ScreenerResult } from '@/lib/screener/screenerRow';
+import { readSavedScan, screenerUsesSavedScan } from '@/lib/demo/savedData';
 
 /**
  * Nikkei screener: runs the same analysis as the stock page
@@ -17,22 +19,10 @@ import {
  * About 900 Yahoo requests per scan (4 per stock), 3 stocks at a time; a
  * stock whose fetch fails is retried once after RETRY_DELAY_MS (Yahoo
  * throttles bursts).
+ *
+ * On the live site the saved scan (data/demo/screener.json) is sent instead,
+ * with a `savedAsOf` event first (CALCULATIONS §1.2; SCREENER_SOURCE=live to override).
  */
-export interface ScreenerResult {
-  ticker: string;
-  name: string;
-  sector: string;
-  recommendation: 'BUY' | 'WAIT' | 'AVOID';
-  score: number;
-  currentPrice: number;
-  currency: string;
-  fairValue: number | null;
-  upside: number | null;
-  /** Data warnings (CALCULATIONS §6.4a); any of them blocks a BUY */
-  dataWarnings: number;
-  error?: string;
-}
-
 const BATCH_SIZE = 3;
 const BATCH_DELAY_MS = 450;
 const RETRY_DELAY_MS = 2000;
@@ -45,25 +35,7 @@ async function processTicker(ticker: string, name: string, sector: string, marke
   const inputs = await fetchStockInputs(ticker);
   const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
   logVerdict(analysis, 'screener');
-
-  const { overview, verdict } = analysis;
-  const upside =
-    verdict.fairValue !== null && overview.currentPrice > 0
-      ? Math.round(((verdict.fairValue - overview.currentPrice) / overview.currentPrice) * 100)
-      : null;
-
-  return {
-    ticker,
-    name: overview.name || name,
-    sector: overview.sector || sector,
-    recommendation: verdict.recommendation,
-    score: verdict.scores.overall,
-    currentPrice: overview.currentPrice,
-    currency: overview.currency,
-    fairValue: verdict.fairValue,
-    upside,
-    dataWarnings: verdict.dataWarnings?.length ?? 0,
-  };
+  return screenerRow(ticker, name, sector, analysis);
 }
 
 export async function GET() {
@@ -76,6 +48,19 @@ export async function GET() {
       };
 
       try {
+        if (screenerUsesSavedScan()) {
+          const saved = await readSavedScan();
+          if (!saved) {
+            send({ done: true, total: 0, fatalError: 'No saved scan available' });
+            return;
+          }
+          const total = saved.results.length;
+          send({ savedAsOf: saved.takenAt, total });
+          saved.results.forEach((row, i) => send({ ...row, processed: i + 1, total }));
+          send({ done: true, total });
+          return;
+        }
+
         // Fetch macro once — shared across all tickers
         const [macroData, indexPrices] = await Promise.all([fetchMacroData(), fetchIndexPrices()]);
         const market = marketInputs(macroData, indexPrices);
@@ -103,21 +88,7 @@ export async function GET() {
             if (r.status === 'fulfilled') {
               send({ ...r.value, processed, total });
             } else {
-              send({
-                ticker: meta.ticker,
-                name: meta.name,
-                sector: meta.sector,
-                recommendation: 'AVOID' as const,
-                score: 0,
-                currentPrice: 0,
-                currency: 'JPY',
-                fairValue: null,
-                upside: null,
-                dataWarnings: 0,
-                error: 'Failed to fetch data',
-                processed,
-                total,
-              });
+              send({ ...failedRow(meta), processed, total });
             }
           }
 

@@ -341,5 +341,6 @@
   "drvWhyImportedGoods": "imported goods and ingredients cost more",
   "drvWhyStaffCosts": "staff costs rise",
   "drvWhyIngredients": "ingredients and packaging cost more",
-  "drvWhyHighDebt": "debt is more than equity, so interest costs rise"
+  "drvWhyHighDebt": "debt is more than equity, so interest costs rise",
+  "savedDataAsOf": "Saved data as of {date}"
 }

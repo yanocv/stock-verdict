@@ -1,0 +1,83 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { StockAnalysis } from '@/lib/analysis/analyzeStock';
+import type { ScreenerResult } from '@/lib/screener/screenerRow';
+
+/**
+ * Saved demo data (CALCULATIONS §1.2): the last full Nikkei scan and the full
+ * analysis of a few stocks, committed in data/demo/ and refreshed with
+ * `npm run demo-snapshot`. The live site falls back to it when Yahoo fails or
+ * is too slow, and its screener shows the saved scan instead of running ~900
+ * requests.
+ */
+export const DEMO_DIR = path.join(process.cwd(), 'data', 'demo');
+
+/** Stocks whose full analysis is saved */
+export const DEMO_TICKERS = ['7203.T', '6762.T', '4751.T', 'AAPL'] as const;
+
+/** Live Yahoo data slower than this counts as failed, and the saved data is used */
+export const LIVE_TIMEOUT_MS = 10_000;
+
+export interface SavedScan {
+  /** When the scan was taken (ISO) */
+  takenAt: string;
+  results: ScreenerResult[];
+}
+
+export interface SavedStock {
+  /** When the analysis was saved (ISO) */
+  savedAt: string;
+  analysis: StockAnalysis;
+}
+
+/** File name for a ticker; null for anything that isn't a plain ticker (no paths) */
+export function demoStockFile(ticker: string): string | null {
+  const t = ticker.trim().toUpperCase();
+  return /^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(t) && !t.includes('..') ? `${t}.json` : null;
+}
+
+async function readJson<T>(file: string): Promise<T | null> {
+  try {
+    return JSON.parse(await readFile(file, 'utf-8')) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function readSavedScan(dir: string = DEMO_DIR): Promise<SavedScan | null> {
+  const scan = await readJson<SavedScan>(path.join(dir, 'screener.json'));
+  return scan && Array.isArray(scan.results) && scan.results.length > 0 ? scan : null;
+}
+
+export async function readSavedStock(ticker: string, dir: string = DEMO_DIR): Promise<SavedStock | null> {
+  const file = demoStockFile(ticker);
+  if (!file) {return null;}
+  const saved = await readJson<SavedStock>(path.join(dir, 'stocks', file));
+  return saved?.analysis ? saved : null;
+}
+
+export class LiveTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`Live data took longer than ${ms / 1000} s`);
+    this.name = 'LiveTimeoutError';
+  }
+}
+
+/** Rejects with LiveTimeoutError when `promise` takes longer than `ms` */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new LiveTimeoutError(ms)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * The screener runs live only off the live site: production shows the saved
+ * scan unless SCREENER_SOURCE=live
+ */
+export function screenerUsesSavedScan(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.SCREENER_SOURCE === 'live') {return false;}
+  if (env.SCREENER_SOURCE === 'saved') {return true;}
+  return env.NODE_ENV === 'production';
+}

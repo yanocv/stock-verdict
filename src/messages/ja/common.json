@@ -341,5 +341,6 @@
   "drvWhyImportedGoods": "輸入品・原材料が高くなる",
   "drvWhyStaffCosts": "人件費が上がる",
   "drvWhyIngredients": "原材料・包装材が高くなる",
-  "drvWhyHighDebt": "借入が自己資本を上回り、利払いが増える"
+  "drvWhyHighDebt": "借入が自己資本を上回り、利払いが増える",
+  "savedDataAsOf": "{date} 時点の保存データ"
 }

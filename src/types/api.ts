@@ -80,4 +80,6 @@ export interface StockVerdictResponse {
   };
   /** Phase 2: Japan 6-gate TOPIX filter (NOT_APPLICABLE for non-JP stocks) */
   japanFilter: JapanFilterResult;
+  /** Set when live data failed and the saved analysis (data/demo/) is shown: when it was saved (ISO); CALCULATIONS §1.2 */
+  savedAsOf?: string;
 }

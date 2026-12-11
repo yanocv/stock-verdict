@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { StockVerdictResponse } from '@/types';
 import { VerdictBadge } from './VerdictBadge';
+import { formatSavedDate } from '@/lib/demo/savedDate';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ScoreBreakdown } from './ScoreBreakdown';
@@ -245,6 +246,11 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
             </div>
 
             <div className="text-right flex flex-col items-end gap-2">
+              {data.savedAsOf && (
+                <span className="text-xs font-medium rounded-full bg-info text-primary px-2.5 py-0.5">
+                  {t('savedDataAsOf', { date: formatSavedDate(data.savedAsOf) })}
+                </span>
+              )}
               <div className="text-3xl font-bold">
                 {formatCurrency(overview.currentPrice, currency)}
               </div>

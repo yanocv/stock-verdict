@@ -341,5 +341,6 @@
   "drvWhyImportedGoods": "produtos e ingredientes importados ficam mais caros",
   "drvWhyStaffCosts": "os custos com funcionários sobem",
   "drvWhyIngredients": "ingredientes e embalagens ficam mais caros",
-  "drvWhyHighDebt": "a dívida é maior que o patrimônio, então os juros pesam mais"
+  "drvWhyHighDebt": "a dívida é maior que o patrimônio, então os juros pesam mais",
+  "savedDataAsOf": "Dados salvos em {date}"
 }

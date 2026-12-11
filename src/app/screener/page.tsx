@@ -8,8 +8,9 @@ import { BasketCard } from '@/components/screener/BasketCard';
 import { ScanLine, Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { ScreenerResult } from '@/app/api/screener/route';
+import type { ScreenerResult } from '@/lib/screener/screenerRow';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
+import { formatSavedDate } from '@/lib/demo/savedDate';
 
 const TOTAL = NIKKEI_UNIVERSE.length;
 
@@ -22,6 +23,8 @@ export default function ScreenerPage() {
   const abortRef = useRef<AbortController | null>(null);
   /** When the results on screen were produced, so a stale list is easy to spot */
   const [scannedAt, setScannedAt] = useState<Date | null>(null);
+  /** Set when the live site sends the saved scan instead of running one (CALCULATIONS §1.2) */
+  const [savedAsOf, setSavedAsOf] = useState<string | null>(null);
   const t = useTranslations('common');
 
   const runScan = useCallback(async () => {
@@ -30,6 +33,7 @@ export default function ScreenerPage() {
     setDone(false);
     setFatalError(null);
     setScannedAt(new Date());
+    setSavedAsOf(null);
     setScanning(true);
 
     abortRef.current = new AbortController();
@@ -57,7 +61,9 @@ export default function ScreenerPage() {
           if (!line.startsWith('data: ')) {continue;}
           try {
             const data = JSON.parse(line.slice(6));
-            if (data.done) {
+            if (data.savedAsOf) {
+              setSavedAsOf(data.savedAsOf);
+            } else if (data.done) {
               setDone(true);
               if (data.fatalError) {setFatalError(data.fatalError);}
             } else {
@@ -136,7 +142,13 @@ export default function ScreenerPage() {
           </div>
         )}
 
-        {scannedAt && (
+        {savedAsOf && (
+          <span className="text-xs font-medium rounded-full bg-info text-primary px-2.5 py-0.5">
+            {t('savedDataAsOf', { date: formatSavedDate(savedAsOf) })}
+          </span>
+        )}
+
+        {scannedAt && !savedAsOf && (
           <p className="text-xs text-muted-foreground">
             {t(scanning ? 'scanStartedAt' : 'scannedAt', {
               time: scannedAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),

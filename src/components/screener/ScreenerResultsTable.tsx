@@ -4,7 +4,7 @@ import { VerdictBadge } from '@/components/verdict/VerdictBadge';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Minus, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ScreenerResult } from '@/app/api/screener/route';
+import type { ScreenerResult } from '@/lib/screener/screenerRow';
 
 interface Props {
   results: ScreenerResult[];

@@ -41,8 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Local database (personal data)
-/data/
+# Local database (personal data); everything under data/ except the committed demo data
+/data/*
+!/data/demo/
 
 # docs site (VitePress)
 /docs/.vitepress/dist

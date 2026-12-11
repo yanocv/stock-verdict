@@ -41,6 +41,15 @@ The verdict is judged on the **last finished close**, not the live price, so it 
 
 Effect: during Tokyo trading hours a Japanese stock is judged on yesterday's close and the previous New York close; a US stock on the last New York close. Market inputs change once a day, at the New York close (05:00–06:00 JST, before Tokyo opens), and the decision price of a Tokyo stock at 15:30 JST. Statements, analyst estimates and research still come in when Yahoo updates them; they change rarely.
 
+### 1.2 Saved demo data and the live site (since 2026-12-11, [`demo/savedData.ts`](../src/lib/demo/savedData.ts))
+
+Yahoo is unofficial and sometimes slow or down; the live site must still show something (owner, 2026-12-11). No storage service is used: the saved data is JSON committed in the repo.
+
+- **What is saved** (`npm run demo-snapshot`, [`scripts/demoSnapshot.run.ts`](../src/scripts/demoSnapshot.run.ts)): `data/demo/screener.json`, the full Nikkei 225 scan (one screener row per stock, same analysis as the screener, AI research only as saved), and `data/demo/stocks/<ticker>.json`, the full analysis of **7203.T, 6762.T, 4751.T and AAPL** (`DEMO_TICKERS`), all taken at the same time with the same market inputs. AI summaries are not saved. If more than **10%** of the stocks fail, nothing is written, so an outage never replaces good data. Refresh it by hand and commit it (like the snapshot); it is not refreshed automatically.
+- **Stock check, everywhere:** live data first. When Yahoo's part (the stock's data, macro and index prices) fails or takes longer than **10 s** (`LIVE_TIMEOUT_MS`), and the stock has saved data, the saved analysis is shown as it was saved (verdict, scores, fair value, price), with the AI summary written fresh from it when a Claude key is set, and the label **"Saved data as of <date and time>"** (`savedAsOf` in the response). An unknown ticker still gets "not found"; a stock without saved data gets the error as before. Nothing is recalculated and nothing is written to the verdict log.
+- **Screener on the live site:** shows the saved scan instead of running about 900 Yahoo requests, with the same label (`screenerUsesSavedScan`: production only; `SCREENER_SOURCE=live` or `saved` overrides). Off the live site it scans live as before.
+- **Local-only pages:** Portfolio and Track record (§11, §12) need the local database and have no sign-in, so on the live site their pages answer 404 and their links (home page, screener basket) are hidden; "your size" on a BUY is not requested there (`LOCAL_FEATURES`, [`localFeatures.ts`](../src/lib/localFeatures.ts)).
+
 ---
 
 ## 2. Data sources
