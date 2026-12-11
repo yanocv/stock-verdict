@@ -1,28 +1,96 @@
 @import "tailwindcss";
 
+/* Dark mode off until 05 Design: `dark:` classes apply only under a .dark class, which the app never sets */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * KabuCheck colours (stopgap until 05 Design; docs/drafts/design-docs-data.md §C1).
+ * Light mode only: dark mode is off until 05 decides, because many cards still
+ * use fixed light colours.
+ */
 :root {
+  color-scheme: light;
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f7f9;
+  --secondary-foreground: #111827;
+  --muted: #f6f7f9;
+  --muted-foreground: #4b5563;
+  --accent: #eef2ff;
+  --accent-foreground: #1d4ed8;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --input: #e4e7ec;
+  --ring: #1d4ed8;
+  --warning: #b45309;
+  --up: #047857;
+  --down: #b91c1c;
+  --info: #eef2ff;
+  --buy: #d1fae5;
+  --buy-foreground: #065f46;
+  --wait: #fef3c7;
+  --wait-foreground: #92400e;
+  --avoid: #fee2e2;
+  --avoid-foreground: #991b1b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-warning: var(--warning);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-info: var(--info);
+  --color-buy: var(--buy);
+  --color-buy-foreground: var(--buy-foreground);
+  --color-wait: var(--wait);
+  --color-wait-foreground: var(--wait-foreground);
+  --color-avoid: var(--avoid);
+  --color-avoid-foreground: var(--avoid-foreground);
+  /* Inter for Latin text, Noto Sans JP for Japanese (next/font in layout.tsx) */
+  --font-sans: var(--font-inter), var(--font-noto-jp), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  /* Tailwind v4 borders default to currentColor; use the theme border */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* Tailwind v4 no longer gives buttons a pointer cursor: restore it for

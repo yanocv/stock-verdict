@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
+import { VerdictBadge } from '@/components/verdict/VerdictBadge';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Minus, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -83,9 +83,7 @@ export function ScreenerResultsTable({ results }: Props) {
                     <span className="text-xs text-muted-foreground">—</span>
                   ) : (
                     <span className="inline-flex items-center gap-1">
-                      <Badge variant={r.recommendation.toLowerCase() as 'buy' | 'wait' | 'avoid'}>
-                        {r.recommendation}
-                      </Badge>
+                      <VerdictBadge recommendation={r.recommendation} />
                       {r.dataWarnings > 0 && (
                         <span title={t('dataWarningsShort', { count: r.dataWarnings })} aria-label={t('dataWarningsShort', { count: r.dataWarnings })}>
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />

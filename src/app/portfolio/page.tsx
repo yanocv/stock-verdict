@@ -21,7 +21,7 @@ export default function PortfolioPage() {
     data?.positions.find((p) => p.ticker === ticker)?.currency ?? (ticker.endsWith('.T') ? 'JPY' : 'USD');
 
   return (
-    <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-6 font-[family-name:var(--font-geist-sans)]">
+    <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-6">
       <header className="flex flex-col items-center gap-2 text-center w-full max-w-5xl pt-8">
         <h1 className="text-3xl font-bold tracking-tight">{t('pfTitle')}</h1>
         <p className="text-muted-foreground text-sm max-w-xl">{t('pfSubtitle')}</p>

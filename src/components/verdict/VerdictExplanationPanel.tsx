@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type { Verdict, VerdictScore, InvestorVerdict } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { VerdictBadge, useVerdictWord } from './VerdictBadge';
 import {
   TrendingUp,
   TrendingDown,
@@ -105,12 +104,6 @@ function confidenceLabel(pct: number): string {
   return 'Very low confidence — treat as indicative';
 }
 
-function verdictBadgeVariant(rec: string) {
-  if (rec === 'BUY') {return 'buy' as const;}
-  if (rec === 'AVOID') {return 'avoid' as const;}
-  return 'wait' as const;
-}
-
 const LENS_LABEL: Record<string, string> = {
   buffett: 'Buffett',
   graham: 'Graham',
@@ -141,7 +134,7 @@ export function VerdictExplanationPanel({
   verdict,
   investorVerdicts,
 }: VerdictExplanationPanelProps) {
-  useTranslations('common');
+  const verdictWord = useVerdictWord();
   const { recommendation, confidence, scores, reasons, lynchCategory, fairValue, suggestedBuyPrice } =
     verdict;
 
@@ -161,9 +154,7 @@ export function VerdictExplanationPanel({
           <div className="flex flex-wrap items-start gap-4">
             {/* Verdict + score */}
             <div className="flex items-center gap-3">
-              <Badge variant={verdictBadgeVariant(recommendation)} className="text-base px-4 py-1">
-                {recommendation}
-              </Badge>
+              <VerdictBadge recommendation={recommendation} className="text-base px-4 py-1" />
               <div>
                 <span className="text-2xl font-bold tabular-nums">{scores.overall.toFixed(1)}</span>
                 <span className="text-muted-foreground text-sm">/10</span>
@@ -206,7 +197,7 @@ export function VerdictExplanationPanel({
                       border: `1px solid ${l.recommendation === recommendation ? scoreColor(scores.overall) + '55' : '#e2e8f0'}`,
                     }}
                   >
-                    {LENS_LABEL[l.lens]} {l.recommendation}
+                    {LENS_LABEL[l.lens]} {verdictWord(l.recommendation)}
                   </span>
                 ))}
               </div>

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { StockVerdictResponse } from '@/types';
-import { Badge } from '@/components/ui/badge';
+import { VerdictBadge } from './VerdictBadge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ScoreBreakdown } from './ScoreBreakdown';
@@ -39,12 +39,6 @@ interface VerdictResultPanelProps {
   data: StockVerdictResponse;
   /** "Your size" from the user's portfolio, on a BUY (5c step 2); null when not available */
   positionSize?: PositionSize | null;
-}
-
-function verdictBadgeVariant(rec: string) {
-  if (rec === 'BUY') {return 'buy' as const;}
-  if (rec === 'AVOID') {return 'avoid' as const;}
-  return 'wait' as const;
 }
 
 function formatCurrency(value: number | null, currency: string): string {
@@ -274,12 +268,7 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
         <CardContent>
           {/* Verdict summary row */}
           <div className="flex flex-wrap items-center gap-4 p-4 rounded-lg bg-muted/50">
-            <Badge
-              variant={verdictBadgeVariant(verdict.recommendation)}
-              className="text-lg px-4 py-1"
-            >
-              {verdict.recommendation}
-            </Badge>
+            <VerdictBadge recommendation={verdict.recommendation} className="text-lg px-4 py-1" />
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-4 text-sm">

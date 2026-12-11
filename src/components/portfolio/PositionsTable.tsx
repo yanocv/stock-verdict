@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { VerdictBadge } from '@/components/verdict/VerdictBadge';
 import { Button } from '@/components/ui/button';
 import type { PositionView } from '@/lib/portfolio/portfolioView';
 import { SaleForm } from './SaleForm';
@@ -15,7 +15,6 @@ interface Props {
   onSale: (sale: { positionId: number; soldOn: string; shares: number; price: number }) => void;
 }
 
-const VERDICT_VARIANT = { BUY: 'buy', WAIT: 'wait', AVOID: 'avoid' } as const;
 
 export function PositionsTable({ positions, salePending, onSale }: Props) {
   const t = useTranslations('common');
@@ -71,7 +70,7 @@ export function PositionsTable({ positions, salePending, onSale }: Props) {
                       <td className="py-2 pr-3 text-right">{p.levels.takeProfit1 === null ? <span className="text-xs text-muted-foreground">{t('pfNoFairValue')}</span> : money(p.levels.takeProfit1, c)}</td>
                       <td className="py-2 pr-3 text-right">{p.levels.takeProfit2 === null ? '—' : money(p.levels.takeProfit2, c)}</td>
                       <td className="py-2 pr-3 text-right">{p.levels.trailingStop === null ? <span className="text-xs text-muted-foreground">{t('pfTrailNotArmed')}</span> : money(p.levels.trailingStop, c)}</td>
-                      <td className="py-2 pr-3">{p.verdict ? <Badge variant={VERDICT_VARIANT[p.verdict.recommendation]}>{p.verdict.recommendation}</Badge> : '—'}</td>
+                      <td className="py-2 pr-3">{p.verdict ? <VerdictBadge recommendation={p.verdict.recommendation} /> : '—'}</td>
                       <td className="py-2 text-right">
                         <Button variant="outline" size="sm" onClick={() => setSelling(selling === p.id ? null : p.id)}>
                           {t('pfSell')}

@@ -15,9 +15,9 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
-        buy: "border-transparent bg-green-600 text-white shadow hover:bg-green-600/80",
-        wait: "border-transparent bg-yellow-500 text-white shadow hover:bg-yellow-500/80",
-        avoid: "border-transparent bg-red-600 text-white shadow hover:bg-red-600/80",
+        buy: "rounded-full border-transparent bg-buy text-buy-foreground",
+        wait: "rounded-full border-transparent bg-wait text-wait-foreground",
+        avoid: "rounded-full border-transparent bg-avoid text-avoid-foreground",
       },
     },
     defaultVariants: {

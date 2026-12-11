@@ -1,7 +1,7 @@
 'use client';
 
 import type { InvestorVerdict } from '@/types';
-import { Badge } from '@/components/ui/badge';
+import { VerdictBadge } from './VerdictBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -22,12 +22,6 @@ const lensName: Record<string, string> = {
   lynch: 'Peter Lynch',
 };
 
-function verdictBadgeVariant(rec: string) {
-  if (rec === 'BUY') {return 'buy' as const;}
-  if (rec === 'AVOID') {return 'avoid' as const;}
-  return 'wait' as const;
-}
-
 export function InvestorLensCard({ verdict }: InvestorLensCardProps) {
   const t = useTranslations('common');
   const passedCount = verdict.checks.filter((c) => c.passed).length;
@@ -39,9 +33,7 @@ export function InvestorLensCard({ verdict }: InvestorLensCardProps) {
           <CardTitle className="text-base">
             {lensEmoji[verdict.lens] ?? '🔍'} {lensName[verdict.lens] ?? verdict.lens}
           </CardTitle>
-          <Badge variant={verdictBadgeVariant(verdict.recommendation)}>
-            {verdict.recommendation}
-          </Badge>
+          <VerdictBadge recommendation={verdict.recommendation} />
         </div>
         <p className="text-xs text-muted-foreground">
           {passedCount}/{verdict.checks.length} checks passed

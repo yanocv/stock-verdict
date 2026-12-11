@@ -87,7 +87,7 @@ export default function ScreenerPage() {
   const progress = TOTAL > 0 ? Math.round((processed / TOTAL) * 100) : 0;
 
   return (
-    <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-8 font-[family-name:var(--font-geist-sans)]">
+    <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-8">
       {/* Header */}
       <header className="flex flex-col items-center gap-3 text-center w-full max-w-4xl pt-8">
         <div className="flex items-center gap-2">

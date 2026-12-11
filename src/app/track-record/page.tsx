@@ -16,7 +16,7 @@ export default function TrackRecordPage() {
   const limits = { minCohorts: TRACK_RULES.minCompleteCohorts, minBuys: TRACK_RULES.minBuys };
 
   return (
-    <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-6 font-[family-name:var(--font-geist-sans)]">
+    <div className="min-h-screen flex flex-col items-center p-6 sm:p-8 gap-6">
       <header className="flex flex-col items-center gap-2 text-center w-full max-w-4xl pt-8">
         <h1 className="text-3xl font-bold tracking-tight">{t('trTitle')}</h1>
         <p className="text-muted-foreground text-sm max-w-2xl">
