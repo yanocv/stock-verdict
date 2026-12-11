@@ -205,7 +205,7 @@ Este documento define o que o serviço deve fazer. Os documentos abaixo definem 
 
 | # | Documento | Conteúdo |
 | --- | --- | --- |
-| 02 | Stack Tecnológica | Tecnologias usadas e o motivo de cada uma |
+| 02 | [Stack Tecnológica](./02-tech-stack.md) | Tecnologias usadas e o motivo de cada uma |
 | 03 | [Fluxo de Negócio](./03-business-flow.md) | Como o usuário vai de encontrar uma ação a decidir, manter e revisar |
 | 04 | Transição de Telas | Lista de telas, transições e wireframes |
 | 05 | Design | Cores, tipografia, componentes e telas |

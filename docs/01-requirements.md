@@ -204,7 +204,7 @@ This document defines what the service must do. The documents below define how, 
 
 | # | Document | Contents |
 | --- | --- | --- |
-| 02 | Tech Stack | Technologies used and the reason for each |
+| 02 | [Tech Stack](./02-tech-stack.md) | Technologies used and the reason for each |
 | 03 | [Business Flow](./03-business-flow.md) | How users move from finding a stock to deciding, holding and reviewing |
 | 04 | Screen Transitions | Screen list, transitions and wireframes |
 | 05 | Design | Colours, typography, components and screen designs |

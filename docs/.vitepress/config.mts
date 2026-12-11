@@ -17,6 +17,7 @@ const sidebarEn: DefaultTheme.SidebarItem[] = [
       { text: 'How the verdict works', link: '/verdict-engine' },
     ],
   },
+  { text: 'Engineering', items: [{ text: 'Tech Stack', link: '/02-tech-stack' }] },
   {
     text: 'Project',
     items: [
@@ -42,6 +43,7 @@ const sidebarJa: DefaultTheme.SidebarItem[] = [
       { text: '判定のしくみ', link: '/ja/verdict-engine' },
     ],
   },
+  { text: '技術', items: [{ text: '技術選定書', link: '/ja/02-tech-stack' }] },
   {
     text: 'プロジェクト',
     items: [
@@ -62,6 +64,7 @@ const sidebarPt: DefaultTheme.SidebarItem[] = [
       { text: 'Como funciona o veredito', link: '/pt/verdict-engine' },
     ],
   },
+  { text: 'Engenharia', items: [{ text: 'Stack Tecnológica', link: '/pt/02-tech-stack' }] },
   {
     text: 'Projeto',
     items: [
