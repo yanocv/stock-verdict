@@ -84,6 +84,7 @@ export default withMermaid(
     srcExclude: [
       'README.md',
       'archive/**',
+      'drafts/**',
       'CALCULATIONS.md',
       'DATABASE.md',
       'DATA_PLAN.md',
