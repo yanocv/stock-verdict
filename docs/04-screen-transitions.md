@@ -7,8 +7,8 @@ aside: false
 | Item | Value |
 | --- | --- |
 | Document | 04 Screen Transitions |
-| Version | 0.1 (draft) |
-| Updated | 2026-12-10 |
+| Version | 1.0 |
+| Updated | 2026-12-11 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md), [03 Business Flow](./03-business-flow.md) |
 
@@ -16,16 +16,16 @@ This document lists every screen of KabuCheck, how users move between them, and 
 
 ## 1. Screen list
 
-"Today" describes the app as built on 2026-12-10. "Local only" means the screen works on the developer's machine but is switched off on the public site until accounts exist (phase 2).
+"Today" describes the app as built on 2026-12-11. "Local only" means the screen works on the developer's machine but is switched off on the public site until accounts exist (phase 2).
 
 | ID | Screen | URL | Role | Phase | Requirements | Today |
 | --- | --- | --- | --- | --- | --- | --- |
 | S-01 | Home: search and market overview | `/` | All | 1 | F-CHK-01, F-MKT-01, F-MKT-02 | Built |
 | S-02 | Stock check | `/stock/{ticker}` | All | 1 | F-CHK-02 – F-CHK-10 | Built, shown on `/` (no own URL yet) |
 | S-03 | Screener | `/screener` | All (members: own list) | 1, 2 | F-SCR-01 – F-SCR-03 | Nikkei 225 scan built |
-| S-04 | Sign up | `/signup` | Guest | 2 | F-ACC-01, F-ACC-02 | Not built |
-| S-05 | Log in | `/login` | Guest | 2 | F-ACC-03 | Not built |
-| S-06 | Reset password | `/reset-password` | Guest | 2 | F-ACC-04 | Not built |
+| S-04 | Sign up | `/signup` | Not logged in | 2 | F-ACC-01, F-ACC-02 | Not built |
+| S-05 | Log in | `/login` | Not logged in | 2 | F-ACC-03 | Not built |
+| S-06 | Reset password | `/reset-password` | Not logged in | 2 | F-ACC-04 | Not built |
 | S-07 | My Page | `/me` | Member | 2 | F-MYP-01 – F-MYP-05 | Not built |
 | S-08 | Watchlist | `/watchlist` | Member | 2 | F-WAT-01 | Button on S-02 only, saved in the browser |
 | S-09 | Portfolio | `/portfolio` | Member | 2 | F-POR-01, F-POR-02 | Built, local only |
@@ -34,58 +34,34 @@ This document lists every screen of KabuCheck, how users move between them, and 
 | S-12 | Verdict history | `/history` | Member | 2 | F-HIS-01 | Stored, no screen |
 | S-13 | Analysis settings | `/settings/analysis` | Member | 2 | F-SET-01 – F-SET-06 | Not built |
 | S-14 | Account settings | `/settings/account` | Member | 2 | F-ACC-05, F-ACC-06 | Not built |
-| S-15 | Track record vs TOPIX | `/track-record` | All | 3 | Phase 3 "performance tracking against TOPIX" | Built, local only |
-| S-16 | Profit simulator | `/simulator` | All | 1 | Not in 01 yet (open issue 1) | Built |
+| S-15 | Track record vs TOPIX | `/track-record` | All | 3 | F-TRK-01 | Built, local only |
+| S-16 | Profit simulator | `/simulator` | All | 1 | F-SIM-01 | Built |
+| S-17 | Terms of use and privacy policy | `/legal` | All | 2 | F-LEG-01 | Not built |
 
-Pop-ups (not screens of their own): add holding and record sale (S-09), add or edit alert (S-02, S-08, S-09, S-10), settings preview (S-13), language switch (every screen).
+### Dialogs
+
+Pop-ups that open over a screen. On mobile they open as bottom sheets.
+
+| ID | Dialog | Opened from |
+| --- | --- | --- |
+| M-01 | Add or edit alert | S-02, S-08, S-09, S-10 |
+| M-02 | Add holding | S-02 (BUY card), S-09 |
+| M-03 | Edit holding, record a sale | S-09 |
+| M-04 | Delete (holding, alert, watchlist stock), with undo | S-08, S-09, S-10 |
+| M-05 | Discard unsaved changes? | S-11, S-13, S-14 |
+| M-06 | Delete account and all data | S-14 |
+
+Short messages after an action (saved, deleted, failed) are listed in 12 Error Handling.
 
 ## 2. Transitions
 
-```mermaid
-flowchart LR
-  subgraph All users
-    S01[S-01 Home]
-    S02[S-02 Stock check]
-    S03[S-03 Screener]
-    S15[S-15 Track record]
-    S16[S-16 Simulator]
-  end
-  subgraph Guest
-    S04[S-04 Sign up]
-    S05[S-05 Log in]
-    S06[S-06 Reset password]
-  end
-  subgraph Member
-    S07[S-07 My Page]
-    S08[S-08 Watchlist]
-    S09[S-09 Portfolio]
-    S10[S-10 Alerts]
-    S11[S-11 Investment rules]
-    S12[S-12 Verdict history]
-    S13[S-13 Analysis settings]
-    S14[S-14 Account settings]
-  end
+<a href="/stock-verdict/diagrams/screen-transitions.drawio.svg" target="_blank"><img src="/diagrams/screen-transitions.drawio.svg" alt="Screen transitions"></a>
 
-  S01 -- search --> S02
-  S01 --> S03
-  S03 -- stock row --> S02
-  S02 -- simulate this stock --> S16
-  S02 -- member feature as guest --> S05
-  S05 <--> S04
-  S05 --> S06
-  S05 -- after login --> S07
-  S07 --> S08 & S09 & S10 & S12
-  S08 & S09 & S10 & S12 -- stock --> S02
-  S02 -- add to watchlist / holding / alert --> S08 & S09 & S10
-  S09 --> S11
-  S07 --> S13 & S14
-  S13 -- preview a stock --> S02
-  S01 --> S15
-```
+The diagram shows the main paths. Header and footer links, available on every screen, are listed below instead of drawn.
 
-- **Header on every screen:** logo (to S-01 for guests, S-07 for members), search box (to S-02), Screener, Track record, Simulator; for members also My Page, Watchlist, Portfolio, Alerts and the account menu (S-11 – S-14, log out); for guests Log in and Sign up. Language switch EN / JA / PT.
-- **Footer on every screen:** "KabuCheck provides information, not financial advice." (01 §6).
-- **Guest tries a member feature** (watchlist, holding, alert): S-05 Log in, then back to the same stock with the action done (03 Business Flow, "Sign-up and login").
+- **Header on every screen:** logo (to S-01, or S-07 for members), search box (to S-02), Screener, Track record, Simulator; for members also My Page, Watchlist, Portfolio, Alerts and the account menu (S-12 – S-14, log out); when not logged in, Log in and Sign up. Language switch EN / JA / PT.
+- **Footer on every screen:** "KabuCheck provides information, not financial advice." (01 §6) and a link to S-17.
+- **Someone not logged in tries a member feature** (watchlist, holding, alert): S-05 Log in, then back to the same stock with the action done (03 Business Flow, "Sign-up and login").
 - **Stock links** anywhere (screener rows, watchlist, holdings, alerts, history) open S-02 for that ticker. S-02 gets its own URL so a verdict can be bookmarked and shared.
 
 ## 3. Screen contents
@@ -148,7 +124,7 @@ The most important screen. The top part answers "what is the verdict and why"; e
 
 ### S-04 – S-06 Sign up, Log in, Reset password
 
-Standard forms: email and password, or Google (F-ACC-01); email verification message (F-ACC-02); "forgot password" (F-ACC-04). After login: back to where the user came from, otherwise S-07.
+Standard forms: email and password, or Google (F-ACC-01); accept the terms of use and privacy policy (F-LEG-01); email verification message (F-ACC-02), after which the user logs in; "forgot password" (F-ACC-04). After login: back to where the user came from, otherwise S-07.
 
 ### S-07 My Page
 
@@ -201,6 +177,10 @@ Profile, email, password, language; delete account and all data (F-ACC-05, F-ACC
 
 Inputs: Japanese or US stock, NISA or taxable account, shares, buy and sale price, dividend, fees, and for US stocks the USD/JPY rate at purchase and at sale. Result in yen: cost, proceeds, fees, gain, dividends, US withholding (10%), Japanese tax (20.315%, none in NISA), net result and the break-even sale price. Opened from S-02 with the stock filled in.
 
+### S-17 Terms of use and privacy policy
+
+The terms of use and the privacy policy (how personal data is stored and deleted, under Japan's APPI), each with its effective date. Linked from the footer and from S-04.
+
 ## 4. States every screen needs
 
 | State | What the user sees |
@@ -222,10 +202,16 @@ Changes the designs should include; the code follows once the designs are approv
 5. Alerts and investment rules move out of the portfolio page into S-10 and S-11.
 6. The watchlist gets its own screen and is stored per member instead of in the browser.
 
-## 6. Open issues
+## 6. Decisions and open issues
 
-1. The profit simulator (S-16) exists but is not in 01 Requirements. Add it (phase 1) or drop it.
-2. Track record (S-15): public for everyone, or members only? It shows how the model's past BUYs did.
-3. Sign-up needs a privacy policy and terms of use page; not in 01 yet.
-4. Phase 3 position advice (hold, add, reduce, exit) changes S-09; the column is a placeholder until it is designed in the engine.
-5. Mobile: confirm the S-02 tabs become a scrolling page with section links, or stay as tabs.
+Decided on 2026-12-11:
+
+- The profit simulator (S-16) is part of phase 1 (F-SIM-01).
+- The track record (S-15) is public: anyone can see how past BUY verdicts did against TOPIX (F-TRK-01).
+- Sign-up requires accepting the terms of use and the privacy policy (S-17, F-LEG-01).
+
+Still open, tracked in [GitHub Issues](https://github.com/yanocv/stock-verdict/issues?q=label%3Arequirements):
+
+1. Phase 3 position advice (hold, add, reduce, exit) changes S-09; the column is a placeholder until it is designed in the engine.
+2. Mobile: the S-02 tabs become a scrolling page with section links, or stay as tabs.
+3. The earlier wireframe (December 2026) uses an older numbering; it is redrawn with these screen IDs.

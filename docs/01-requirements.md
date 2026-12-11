@@ -214,7 +214,7 @@ This document defines what the service must do. The documents below define how, 
 | --- | --- | --- |
 | 02 | [Tech Stack](./02-tech-stack.md) | Technologies used and the reason for each |
 | 03 | [Business Flow](./03-business-flow.md) | How users move from finding a stock to deciding, holding and reviewing |
-| 04 | Screen Transitions | Screen list, transitions and wireframes |
+| 04 | [Screen Transitions](./04-screen-transitions.md) | Screen list, transitions and wireframes |
 | 05 | Design | Colours, typography, components and screen designs |
 | 06 | Specification Rules List | Every rule with an ID: verdict gates, alerts, settings |
 | 07 | Calculation Rules | Scores, weights, thresholds and formulas, with the same rule IDs |

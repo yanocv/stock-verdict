@@ -215,7 +215,7 @@ Este documento define o que o serviço deve fazer. Os documentos abaixo definem 
 | --- | --- | --- |
 | 02 | [Stack Tecnológica](./02-tech-stack.md) | Tecnologias usadas e o motivo de cada uma |
 | 03 | [Fluxo de Negócio](./03-business-flow.md) | Como o usuário vai de encontrar uma ação a decidir, manter e revisar |
-| 04 | Transição de Telas | Lista de telas, transições e wireframes |
+| 04 | [Transição de Telas](./04-screen-transitions.md) | Lista de telas, transições e wireframes |
 | 05 | Design | Cores, tipografia, componentes e telas |
 | 06 | Lista de Regras de Especificação | Todas as regras com ID: critérios do veredito, alertas, configurações |
 | 07 | Regras de Cálculo | Notas, pesos, limites e fórmulas, com os mesmos IDs |
