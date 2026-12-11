@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { PositionSize } from '@/lib/portfolio/positionSize';
+import { LOCAL_FEATURES } from '@/lib/localFeatures';
 
 /**
  * "Your size" for a stock from the user's portfolio (5c step 2). Null when the
@@ -8,7 +9,7 @@ import type { PositionSize } from '@/lib/portfolio/positionSize';
 export function usePositionSize(stock: { ticker: string; price: number; currency: string; falling: boolean } | null) {
   return useQuery({
     queryKey: ['position-size', stock?.ticker, stock?.price, stock?.currency, stock?.falling],
-    enabled: stock !== null && stock.price > 0,
+    enabled: LOCAL_FEATURES && stock !== null && stock.price > 0,
     staleTime: 5 * 60 * 1000,
     retry: false,
     queryFn: async (): Promise<PositionSize | null> => {

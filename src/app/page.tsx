@@ -13,6 +13,7 @@ import { VerdictResultPanel } from '@/components/verdict/VerdictResultPanel';
 import { MarketDashboard } from '@/components/market/MarketDashboard';
 import { Loader2, AlertCircle, ScanLine, Briefcase, LineChart, Calculator } from 'lucide-react';
 import Link from 'next/link';
+import { LOCAL_FEATURES } from '@/lib/localFeatures';
 
 // useSearchParams needs a Suspense boundary when the page is prerendered
 export default function HomePage() {
@@ -62,20 +63,24 @@ function Home() {
             <ScanLine className="w-3.5 h-3.5" />
             {t('screenerLink')}
           </Link>
-          <Link
-            href="/portfolio"
-            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-          >
-            <Briefcase className="w-3.5 h-3.5" />
-            {t('portfolioLink')}
-          </Link>
-          <Link
-            href="/track-record"
-            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-          >
-            <LineChart className="w-3.5 h-3.5" />
-            {t('trackRecordLink')}
-          </Link>
+          {LOCAL_FEATURES && (
+            <Link
+              href="/portfolio"
+              className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              {t('portfolioLink')}
+            </Link>
+          )}
+          {LOCAL_FEATURES && (
+            <Link
+              href="/track-record"
+              className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            >
+              <LineChart className="w-3.5 h-3.5" />
+              {t('trackRecordLink')}
+            </Link>
+          )}
           <Link
             href="/simulator"
             className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"

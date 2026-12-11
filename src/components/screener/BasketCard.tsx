@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LOCAL_FEATURES } from '@/lib/localFeatures';
 import { useTranslations } from 'next-intl';
 import { ShoppingBasket } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,10 +47,15 @@ export function BasketCard({ results, done }: Props) {
           </ul>
         )}
         <p className="text-xs text-muted-foreground">
-          {t('basketNote')}{' '}
-          <Link href="/track-record" className="underline">
-            {t('trackRecordLink')}
-          </Link>
+          {t('basketNote')}
+          {LOCAL_FEATURES && (
+            <>
+              {' '}
+              <Link href="/track-record" className="underline">
+                {t('trackRecordLink')}
+              </Link>
+            </>
+          )}
         </p>
       </CardContent>
     </Card>
