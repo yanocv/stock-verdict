@@ -35,12 +35,12 @@ KabuCheck is a web service that gives individual investors a clear, explained ve
 
 ## 2. User roles
 
-KabuCheck has two roles. Stock analysis is open to everyone. Members get a personal workspace: their own data, settings and formulas, which no other user can see or change.
+KabuCheck has two kinds of user: people who are not logged in, and members. Stock analysis is open to everyone. Members get a personal workspace: their own data, settings and formulas, which no other user can see or change.
 
 | Role | Description | Can use |
 | --- | --- | --- |
-| Guest | Visitor who is not logged in | Stock check, market overview and screener, with the default settings |
-| Member | Registered user who is logged in | Everything a guest can, plus My Page, watchlist, portfolio, alerts, investment rules, verdict history, custom analysis settings and account settings |
+| Not logged in | Anyone using KabuCheck without an account, or before logging in | Stock check, market overview and screener, with the default settings |
+| Member | Registered user who is logged in | Everything that is open to everyone, plus My Page, watchlist, portfolio, alerts, investment rules, verdict history, custom analysis settings and account settings |
 
 ## 3. Functional requirements
 
@@ -50,10 +50,10 @@ Requirements are grouped by feature area. Each has an ID for reference in design
 
 | ID | Requirement | Role | Phase |
 | --- | --- | --- | --- |
-| F-ACC-01 | Users can sign up with email and password, or with a Google account | Guest | 2 |
-| F-ACC-02 | Users verify their email address before first login | Guest | 2 |
-| F-ACC-03 | Users can log in and log out | Guest, Member | 2 |
-| F-ACC-04 | Users can reset a forgotten password by email | Guest | 2 |
+| F-ACC-01 | Users can sign up with email and password, or with a Google account | Not logged in | 2 |
+| F-ACC-02 | Users verify their email address before first login | Not logged in | 2 |
+| F-ACC-03 | Users can log in and log out | All | 2 |
+| F-ACC-04 | Users can reset a forgotten password by email | Not logged in | 2 |
 | F-ACC-05 | Members can change their profile, email, password and language | Member | 2 |
 | F-ACC-06 | Members can delete their account and all their data | Member | 2 |
 
@@ -116,7 +116,7 @@ Requirements are grouped by feature area. Each has an ID for reference in design
 
 ### 3-8. Custom analysis settings
 
-Each member can tune how KabuCheck judges stocks. Guests and new members use the default settings defined in the Specification Rules List.
+Each member can tune how KabuCheck judges stocks. People who are not logged in, and new members, use the default settings defined in the Specification Rules List.
 
 | ID | Requirement | Role | Phase |
 | --- | --- | --- | --- |

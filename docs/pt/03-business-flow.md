@@ -23,7 +23,7 @@ O ciclo que o membro repete para cada ação: encontrar uma ideia, analisar, dec
 
 ## Análise da ação
 
-O que acontece entre digitar um código e ver o veredito. Visitantes e membros seguem o mesmo fluxo; quando o membro alterou suas configurações, elas são usadas.
+O que acontece entre digitar um código e ver o veredito. O fluxo é o mesmo com ou sem login; quando o membro alterou suas configurações, elas são usadas.
 
 <a href="/stock-verdict/pt/diagrams/stock-check.drawio.svg" target="_blank"><img src="/pt/diagrams/stock-check.drawio.svg" alt="Fluxo de negócio: análise da ação"></a>
 
@@ -33,7 +33,7 @@ O que acontece entre digitar um código e ver o veredito. Visitantes e membros s
 
 ## Cadastro e login
 
-Como um visitante vira membro. Quem tenta usar um recurso de membro (lista de acompanhamento, alertas, posições) volta a ele após o login.
+Como alguém se torna membro. Quem tenta usar um recurso de membro (lista de acompanhamento, alertas, posições) sem login volta a ele após o login.
 
 <a href="/stock-verdict/pt/diagrams/signup-login.drawio.svg" target="_blank"><img src="/pt/diagrams/signup-login.drawio.svg" alt="Fluxo de negócio: cadastro e login"></a>
 

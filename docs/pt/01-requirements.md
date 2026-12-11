@@ -36,12 +36,12 @@ O KabuCheck é um serviço web que dá ao investidor individual um veredito clar
 
 ## 2. Perfis de usuário
 
-O KabuCheck tem dois perfis. A análise de ações é aberta a todos. Membros têm um espaço pessoal: seus próprios dados, configurações e fórmulas, que nenhum outro usuário pode ver ou alterar.
+O KabuCheck tem dois tipos de usuário: quem não fez login e os membros. A análise de ações é aberta a todos. Membros têm um espaço pessoal: seus próprios dados, configurações e fórmulas, que nenhum outro usuário pode ver ou alterar.
 
 | Perfil | Descrição | Pode usar |
 | --- | --- | --- |
-| Visitante | Quem não fez login | Análise de ações, panorama do mercado e screener, com as configurações padrão |
-| Membro | Usuário cadastrado e logado | Tudo o que o visitante pode, mais Minha página, lista de acompanhamento, carteira, alertas, regras de investimento, histórico de vereditos, configurações de análise e da conta |
+| Sem login | Quem usa o KabuCheck sem conta, ou antes de fazer login | Análise de ações, panorama do mercado e screener, com as configurações padrão |
+| Membro | Usuário cadastrado e logado | Tudo o que é aberto a todos, mais Minha página, lista de acompanhamento, carteira, alertas, regras de investimento, histórico de vereditos, configurações de análise e da conta |
 
 ## 3. Requisitos funcionais
 
@@ -51,10 +51,10 @@ Os requisitos estão agrupados por área. Cada um tem um ID, usado nos documento
 
 | ID | Requisito | Perfil | Fase |
 | --- | --- | --- | --- |
-| F-ACC-01 | O usuário pode se cadastrar com e-mail e senha ou com uma conta Google | Visitante | 2 |
-| F-ACC-02 | O usuário confirma o e-mail antes do primeiro login | Visitante | 2 |
-| F-ACC-03 | O usuário pode fazer login e logout | Visitante, Membro | 2 |
-| F-ACC-04 | O usuário pode redefinir a senha esquecida por e-mail | Visitante | 2 |
+| F-ACC-01 | O usuário pode se cadastrar com e-mail e senha ou com uma conta Google | Sem login | 2 |
+| F-ACC-02 | O usuário confirma o e-mail antes do primeiro login | Sem login | 2 |
+| F-ACC-03 | O usuário pode fazer login e logout | Todos | 2 |
+| F-ACC-04 | O usuário pode redefinir a senha esquecida por e-mail | Sem login | 2 |
 | F-ACC-05 | O membro pode alterar perfil, e-mail, senha e idioma | Membro | 2 |
 | F-ACC-06 | O membro pode excluir a conta e todos os seus dados | Membro | 2 |
 
@@ -117,7 +117,7 @@ Os requisitos estão agrupados por área. Cada um tem um ID, usado nos documento
 
 ### 3-8. Configurações de análise
 
-Cada membro pode ajustar como o KabuCheck avalia as ações. Visitantes e novos membros usam as configurações padrão definidas na Lista de Regras de Especificação.
+Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login e os novos membros usam as configurações padrão definidas na Lista de Regras de Especificação.
 
 | ID | Requisito | Perfil | Fase |
 | --- | --- | --- | --- |

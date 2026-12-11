@@ -22,7 +22,7 @@ The cycle a member repeats for every stock: find an idea, check it, decide, hold
 
 ## Stock check
 
-What happens between entering a ticker and seeing a verdict. Guests and members follow the same flow; members' own settings are used where they have changed them.
+What happens between entering a ticker and seeing a verdict. The flow is the same whether or not the user is logged in; members' own settings are used where they have changed them.
 
 <a href="/stock-verdict/diagrams/stock-check.drawio.svg" target="_blank"><img src="/diagrams/stock-check.drawio.svg" alt="Business flow: stock check"></a>
 
@@ -32,7 +32,7 @@ What happens between entering a ticker and seeing a verdict. Guests and members 
 
 ## Sign-up and login
 
-How a guest becomes a member. A guest who tries a member feature (watchlist, alerts, holdings) is returned to it after logging in.
+How someone becomes a member. Anyone who tries a member feature (watchlist, alerts, holdings) without logging in is returned to it after logging in.
 
 <a href="/stock-verdict/diagrams/signup-login.drawio.svg" target="_blank"><img src="/diagrams/signup-login.drawio.svg" alt="Business flow: sign-up and login"></a>
 

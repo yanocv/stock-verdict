@@ -23,7 +23,7 @@ aside: false
 
 ## 銘柄チェック
 
-銘柄を入力してから判定が表示されるまでの流れです。ゲストと会員は同じ流れで、会員が設定を変更している場合はその設定を使います。
+銘柄を入力してから判定が表示されるまでの流れです。ログインの有無にかかわらず同じ流れで、会員が設定を変更している場合はその設定を使います。
 
 <a href="/stock-verdict/ja/diagrams/stock-check.drawio.svg" target="_blank"><img src="/ja/diagrams/stock-check.drawio.svg" alt="業務フロー図：銘柄チェック"></a>
 
@@ -33,7 +33,7 @@ aside: false
 
 ## 会員登録とログイン
 
-ゲストが会員になるまでの流れです。会員機能（ウォッチリスト、アラート、保有銘柄）を使おうとしたゲストは、ログイン後にその画面に戻ります。
+会員になるまでの流れです。ログインせずに会員機能（ウォッチリスト、アラート、保有銘柄）を使おうとした人は、ログイン後にその画面に戻ります。
 
 <a href="/stock-verdict/ja/diagrams/signup-login.drawio.svg" target="_blank"><img src="/ja/diagrams/signup-login.drawio.svg" alt="業務フロー図：会員登録とログイン"></a>
 
