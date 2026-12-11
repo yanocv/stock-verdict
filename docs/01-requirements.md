@@ -134,6 +134,14 @@ Each member can tune how KabuCheck judges stocks. People who are not logged in, 
 | F-RUL-01 | Members can set their own rules, for example a maximum position size or a minimum margin of safety | Member | 2 |
 | F-HIS-01 | The system keeps each member's past verdicts with date, price and the settings used, so decisions can be reviewed later | Member | 2 |
 
+### 3-10. Tools, transparency and legal
+
+| ID | Requirement | Role | Phase |
+| --- | --- | --- | --- |
+| F-SIM-01 | Users can simulate a trade in yen: shares, buy and sale price, dividends, fees, NISA or taxable account, and for US stocks the exchange rate; the result shows tax and the break-even price | All | 1 |
+| F-TRK-01 | Anyone can see how past BUY verdicts performed against TOPIX, judged by rules fixed in advance | All | 3 |
+| F-LEG-01 | Users can read the terms of use and the privacy policy, and must accept them when signing up | All | 2 |
+
 ## 4. Data managed
 
 Member data is stored on the server and linked to the member's account, so it is available on any device. Market data comes from external sources and is cached on the server.
@@ -185,7 +193,7 @@ The service is released in four phases. Each phase is usable on its own and buil
 
 | Phase | Name | Contents |
 | --- | --- | --- |
-| 1 | Core analysis | Stock check, market overview, Nikkei screener, AI summary, three languages, desktop and mobile layouts |
+| 1 | Core analysis | Stock check, market overview, Nikkei screener, profit simulator, AI summary, three languages, desktop and mobile layouts |
 | 2 | Accounts and personal features | Sign-up and login, My Page, watchlist, portfolio, alerts in the app, investment rules, verdict history, custom analysis settings |
 | 3 | Advanced analysis | Email alerts, "priced in" detection, early-warning signals, advice on existing holdings (hold, add, reduce, exit), 10-year business durability check, performance tracking against TOPIX |
 | 4 | Mobile app | Native iOS and Android apps with push notifications |

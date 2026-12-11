@@ -135,6 +135,14 @@ Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login
 | F-RUL-01 | O membro pode definir regras próprias, por exemplo o tamanho máximo de uma posição ou a margem de segurança mínima | Membro | 2 |
 | F-HIS-01 | O sistema guarda os vereditos passados de cada membro com data, preço e configurações usadas, para revisão posterior | Membro | 2 |
 
+### 3-10. Ferramentas, transparência e aspectos legais
+
+| ID | Requisito | Perfil | Fase |
+| --- | --- | --- | --- |
+| F-SIM-01 | O usuário pode simular uma operação em ienes: quantidade, preço de compra e venda, dividendos, taxas, NISA ou conta tributável e, para ações dos EUA, o câmbio; o resultado mostra impostos e o preço de equilíbrio | Todos | 1 |
+| F-TRK-01 | Qualquer pessoa pode ver como os vereditos COMPRAR passados se saíram contra o TOPIX, julgados por regras fixadas antes | Todos | 3 |
+| F-LEG-01 | O usuário pode ler os termos de uso e a política de privacidade, e precisa aceitá-los ao se cadastrar | Todos | 2 |
+
 ## 4. Dados gerenciados
 
 Os dados dos membros ficam no servidor, ligados à conta, e estão disponíveis em qualquer dispositivo. Os dados de mercado vêm de fontes externas e ficam em cache no servidor.
@@ -186,7 +194,7 @@ O serviço é lançado em quatro fases. Cada fase funciona sozinha e se apoia na
 
 | Fase | Nome | Conteúdo |
 | --- | --- | --- |
-| 1 | Análise básica | Análise da ação, panorama do mercado, screener do Nikkei, resumo de IA, três idiomas, layouts para computador e celular |
+| 1 | Análise básica | Análise da ação, panorama do mercado, screener do Nikkei, simulador de resultado, resumo de IA, três idiomas, layouts para computador e celular |
 | 2 | Contas e recursos pessoais | Cadastro e login, Minha página, lista de acompanhamento, carteira, alertas no app, regras de investimento, histórico de vereditos, configurações de análise |
 | 3 | Análise avançada | Alertas por e-mail, detecção de "já está no preço", sinais de alerta antecipado, orientação sobre posições (manter, aumentar, reduzir, sair), verificação de 10 anos da solidez do negócio, desempenho comparado ao TOPIX |
 | 4 | App para celular | Apps nativos para iOS e Android com notificações push |
