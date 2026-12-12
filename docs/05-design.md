@@ -26,7 +26,7 @@ Each screen is one row. Its states run left to right in the order a user meets t
 
 ## 2. Foundations
 
-Colours, text styles, spacing and radius are Figma variables and styles. Their names match the CSS variables in code, for example `color/bg/primary` → `var(--color-bg-primary)`.
+Colours, text styles, spacing and radius are Figma variables and styles. In code, each one maps to a theme variable in `src/app/globals.css`, for example `color/bg/primary` → `--primary` and `color/verdict/buy` → `--buy`.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Colours, text styles, spacing and radius are Figma variables and styles. Their n
 
 ## 3. Components
 
-Every screen is built only from these parts. Variant names match the props in code.
+Every screen is built only from these parts. Each part maps to a shadcn component (`src/components/ui`) or a shared component (`src/components/common`).
 
 | Group | Parts |
 | --- | --- |

@@ -27,7 +27,7 @@ KabuCheck のすべての画面の詳細デザイン（Figma）です。開発�
 
 ## 2. ファンデーション
 
-色、文字スタイル、余白、角丸は Figma の変数とスタイルで定義しています。名前はコードの CSS 変数と同じです（例：`color/bg/primary` → `var(--color-bg-primary)`）。
+色、文字スタイル、余白、角丸は Figma の変数とスタイルで定義しています。コードでは `src/app/globals.css` のテーマ変数に対応します（例：`color/bg/primary` → `--primary`、`color/verdict/buy` → `--buy`）。
 
 | トークン | 値 | 用途 |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ KabuCheck のすべての画面の詳細デザイン（Figma）です。開発�
 
 ## 3. コンポーネント
 
-すべての画面はこのパーツだけで作ります。バリアント名はコードの props と同じです。
+すべての画面はこのパーツだけで作ります。各パーツは shadcn のコンポーネント（`src/components/ui`）または共通コンポーネント（`src/components/common`）に対応します。
 
 | グループ | パーツ |
 | --- | --- |

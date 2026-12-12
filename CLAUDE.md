@@ -4,7 +4,7 @@ Next.js app that turns one ticker (US like `AAPL`, Tokyo like `7203` / `7203.T`)
 
 ## Read first
 
-- **`docs/README.md` — docs-first phase (owner, 2026-11-19): coding is paused until the 11-document set listed there is written and approved. Work through it in order; don't change source code meanwhile.**
+- **`docs/README.md` — the 11-document set. The docs-first phase (2026-11-19) ended on 2026-12-12 (owner): code work resumes and is built against documents 01–05; screens follow `docs/04-screen-transitions.md` and `docs/05-design.md` (Figma). Documents 06–11 are still written in order alongside the code.**
 - `docs/01-requirements.md`, `docs/03-business-flow.md` — what the product does (the numbered doc set is the source of truth)
 - `docs/CALCULATIONS.md` — how the system calculates everything today (as built), step by step
 - `docs/DATA_PLAN.md` — proposal (2026-12-03): calculate every ratio ourselves from raw figures, compare with official sources (EDINET, J-Quants Free, SEC EDGAR)

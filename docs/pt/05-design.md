@@ -27,7 +27,7 @@ Cada tela é uma linha. Os estados vão da esquerda para a direita na ordem em q
 
 ## 2. Fundamentos
 
-Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figma. Os nomes são os mesmos das variáveis CSS do código, por exemplo `color/bg/primary` → `var(--color-bg-primary)`.
+Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figma. No código, cada uma corresponde a uma variável do tema em `src/app/globals.css`, por exemplo `color/bg/primary` → `--primary` e `color/verdict/buy` → `--buy`.
 
 | Token | Valor | Uso |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figm
 
 ## 3. Componentes
 
-Todas as telas são feitas só com estas peças. Os nomes das variantes são os mesmos das props no código.
+Todas as telas são feitas só com estas peças. Cada peça corresponde a um componente shadcn (`src/components/ui`) ou a um componente compartilhado (`src/components/common`).
 
 | Grupo | Peças |
 | --- | --- |
