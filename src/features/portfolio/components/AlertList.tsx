@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import type { StoredAlert } from '@/lib/db/portfolioStore';
 import type { CheckAlertType } from '@/lib/portfolio/dailyCheck';
-import { money } from './format';
+import { formatDateTime, formatMoney } from '@/utils/format';
 
 const MESSAGE_KEY: Record<CheckAlertType, string> = {
   'stop-loss': 'alertStopLoss',
@@ -54,15 +54,15 @@ export function AlertList({ alerts, currencyOf, onMarkRead, onMarkAllRead }: Pro
                     <p>
                       {t(MESSAGE_KEY[a.type], {
                         ticker: a.ticker,
-                        price: money(a.price, cur),
-                        level: money(a.level, cur),
+                        price: formatMoney(a.price, cur),
+                        level: formatMoney(a.level, cur),
                         shares: a.shares ?? 0,
                         from: a.fromVerdict ?? '',
                         to: a.toVerdict ?? '',
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(a.triggeredAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                      {formatDateTime(a.triggeredAt)}
                     </p>
                   </div>
                   {a.readAt === null && (

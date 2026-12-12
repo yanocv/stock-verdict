@@ -3,11 +3,13 @@
 import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import type { PositionView } from '@/lib/portfolio/portfolioView';
+import { DASH, formatMoney, formatSignedRatio, signClass } from '@/utils/format';
+import { cn } from '@/lib/utils';
 import { SaleForm } from './SaleForm';
-import { money, percent } from './format';
 
 interface Props {
   positions: PositionView[];
@@ -15,6 +17,28 @@ interface Props {
   onSale: (sale: { positionId: number; soldOn: string; shares: number; price: number }) => void;
 }
 
+/** Column headings in order; numbers are right-aligned */
+const COLUMNS: { key: string; numeric?: boolean }[] = [
+  { key: 'pfColTicker' },
+  { key: 'pfColAccount' },
+  { key: 'pfColShares', numeric: true },
+  { key: 'pfColBuy', numeric: true },
+  { key: 'pfColPrice', numeric: true },
+  { key: 'pfColGain', numeric: true },
+  { key: 'pfColStop', numeric: true },
+  { key: 'pfColTp1', numeric: true },
+  { key: 'pfColTp2', numeric: true },
+  { key: 'pfColTrail', numeric: true },
+  { key: 'pfColVerdict' },
+];
+
+/** A price level, or a short note when the level doesn't exist yet */
+function Level({ value, currency, missingNote }: { value: number | null; currency: string; missingNote?: string }) {
+  if (value === null) {
+    return missingNote ? <span className="text-xs text-muted-foreground">{missingNote}</span> : <>{DASH}</>;
+  }
+  return <>{formatMoney(value, currency)}</>;
+}
 
 export function PositionsTable({ positions, salePending, onSale }: Props) {
   const t = useTranslations('common');
@@ -26,60 +50,51 @@ export function PositionsTable({ positions, salePending, onSale }: Props) {
       <CardHeader>
         <CardTitle className="text-base">{t('pfPositions')}</CardTitle>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
+      <CardContent>
         {positions.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('pfEmpty')}</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b">
-                <th className="py-2 pr-3">{t('pfColTicker')}</th>
-                <th className="py-2 pr-3">{t('pfColAccount')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColShares')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColBuy')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColPrice')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColGain')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColStop')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColTp1')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColTp2')}</th>
-                <th className="py-2 pr-3 text-right">{t('pfColTrail')}</th>
-                <th className="py-2 pr-3">{t('pfColVerdict')}</th>
-                <th className="py-2" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {COLUMNS.map((col) => (
+                  <TableHead key={col.key} className={cn(col.numeric && 'text-right')}>{t(col.key)}</TableHead>
+                ))}
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {positions.map((p) => {
                 const c = p.currency;
-                const gainClass = p.gainPct === null ? '' : p.gainPct >= 0 ? 'text-green-600' : 'text-red-500';
                 return (
                   <Fragment key={p.id}>
-                    <tr className="border-b last:border-0">
-                      <td className="py-2 pr-3 font-medium">{p.ticker}</td>
-                      <td className="py-2 pr-3">{t(p.account === 'nisa' ? 'pfNisa' : 'pfTaxable')}</td>
-                      <td className="py-2 pr-3 text-right">
+                    <TableRow>
+                      <TableCell className="font-medium">{p.ticker}</TableCell>
+                      <TableCell>{t(p.account === 'nisa' ? 'pfNisa' : 'pfTaxable')}</TableCell>
+                      <TableCell className="text-right">
                         {p.sharesHeld.toLocaleString()}
                         {p.sharesHeld !== p.sharesBought && <span className="text-xs text-muted-foreground"> / {p.sharesBought.toLocaleString()}</span>}
-                      </td>
-                      <td className="py-2 pr-3 text-right">{money(p.buyPrice, c)}</td>
-                      <td className="py-2 pr-3 text-right">{money(p.price, c)}</td>
-                      <td className={`py-2 pr-3 text-right ${gainClass}`}>
-                        {percent(p.gainPct)}
-                        <div className="text-xs">{money(p.gainAmount, c)}</div>
-                      </td>
-                      <td className="py-2 pr-3 text-right">{money(p.levels.stopLoss, c)}</td>
-                      <td className="py-2 pr-3 text-right">{p.levels.takeProfit1 === null ? <span className="text-xs text-muted-foreground">{t('pfNoFairValue')}</span> : money(p.levels.takeProfit1, c)}</td>
-                      <td className="py-2 pr-3 text-right">{p.levels.takeProfit2 === null ? '—' : money(p.levels.takeProfit2, c)}</td>
-                      <td className="py-2 pr-3 text-right">{p.levels.trailingStop === null ? <span className="text-xs text-muted-foreground">{t('pfTrailNotArmed')}</span> : money(p.levels.trailingStop, c)}</td>
-                      <td className="py-2 pr-3">{p.verdict ? <VerdictBadge recommendation={p.verdict.recommendation} /> : '—'}</td>
-                      <td className="py-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">{formatMoney(p.buyPrice, c)}</TableCell>
+                      <TableCell className="text-right">{formatMoney(p.price, c)}</TableCell>
+                      <TableCell className={cn('text-right', signClass(p.gainPct))}>
+                        {formatSignedRatio(p.gainPct)}
+                        <div className="text-xs">{formatMoney(p.gainAmount, c)}</div>
+                      </TableCell>
+                      <TableCell className="text-right"><Level value={p.levels.stopLoss} currency={c} /></TableCell>
+                      <TableCell className="text-right"><Level value={p.levels.takeProfit1} currency={c} missingNote={t('pfNoFairValue')} /></TableCell>
+                      <TableCell className="text-right"><Level value={p.levels.takeProfit2} currency={c} /></TableCell>
+                      <TableCell className="text-right"><Level value={p.levels.trailingStop} currency={c} missingNote={t('pfTrailNotArmed')} /></TableCell>
+                      <TableCell>{p.verdict ? <VerdictBadge recommendation={p.verdict.recommendation} /> : DASH}</TableCell>
+                      <TableCell className="text-right">
                         <Button variant="outline" size="sm" onClick={() => setSelling(selling === p.id ? null : p.id)}>
                           {t('pfSell')}
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                     {selling === p.id && (
-                      <tr className="border-b">
-                        <td colSpan={12} className="py-3">
+                      <TableRow>
+                        <TableCell colSpan={COLUMNS.length + 1} className="py-3">
                           <SaleForm
                             sharesHeld={p.sharesHeld}
                             defaultPrice={p.price}
@@ -90,14 +105,14 @@ export function PositionsTable({ positions, salePending, onSale }: Props) {
                               setSelling(null);
                             }}
                           />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )}
                   </Fragment>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </CardContent>
     </Card>
