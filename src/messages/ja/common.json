@@ -352,5 +352,11 @@
   "scrComplete": "完了",
   "scrError": "エラー: {message}",
   "scrFootnote": "スコアは個別銘柄の検索と同じ判定エンジンで計算しています。投資助言ではありません。",
+  "errorPageTitle": "問題が発生しました",
+  "errorPageBody": "このページを表示できませんでした。もう一度お試しください。続く場合は、数分後にもう一度アクセスしてください。",
+  "errorPageId": "エラーID: {id}",
+  "errorPageRetry": "再試行",
+  "notFoundTitle": "ページが見つかりません",
+  "notFoundBody": "このページは存在しないか、利用できません。",
   "scrAnalyze": "分析する"
 }

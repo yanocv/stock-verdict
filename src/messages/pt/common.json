@@ -352,5 +352,11 @@
   "scrComplete": "Concluído",
   "scrError": "Erro: {message}",
   "scrFootnote": "As pontuações vêm do mesmo motor de veredito da busca individual. Não é recomendação de investimento.",
+  "errorPageTitle": "Algo deu errado",
+  "errorPageBody": "Não foi possível mostrar esta página. Tente de novo; se continuar, volte em alguns minutos.",
+  "errorPageId": "ID do erro: {id}",
+  "errorPageRetry": "Tentar de novo",
+  "notFoundTitle": "Página não encontrada",
+  "notFoundBody": "Esta página não existe ou não está disponível.",
   "scrAnalyze": "Analisar"
 }

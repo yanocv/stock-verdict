@@ -352,5 +352,11 @@
   "scrComplete": "Complete",
   "scrError": "Error: {message}",
   "scrFootnote": "Scores come from the same verdict engine as a single-stock search. Not financial advice.",
+  "errorPageTitle": "Something went wrong",
+  "errorPageBody": "This page couldn’t be shown. Try again; if it keeps happening, come back in a few minutes.",
+  "errorPageId": "Error ID: {id}",
+  "errorPageRetry": "Try again",
+  "notFoundTitle": "Page not found",
+  "notFoundBody": "This page doesn’t exist or isn’t available.",
   "scrAnalyze": "Analyze"
 }
