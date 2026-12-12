@@ -3,8 +3,14 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ChoiceGroup } from '@/components/common/ChoiceGroup';
+import { FormField } from '@/components/common/FormField';
 import { simulate, SIM_TAX, type SimAccount } from '@/lib/portfolio/simulator';
+import { cn } from '@/lib/utils';
+import { formatMoney, formatSignedPercent, formatSignedRatio, signClass } from '@/utils/format';
+import { DEFAULT_FX, SELL_PRESETS } from './constants';
 
 export interface SimulatorDefaults {
   ticker: string;
@@ -14,16 +20,15 @@ export interface SimulatorDefaults {
   shares: string;
 }
 
-const yen = (n: number) => `¥${Math.round(n).toLocaleString('en-US')}`;
+const yen = (n: number) => formatMoney(n, 'JPY');
 const signedYen = (n: number) => `${n >= 0 ? '+' : '−'}${yen(Math.abs(n))}`;
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 
-function Field({ label, value, onChange, step }: { label: string; value: string; onChange: (v: string) => void; step?: string }) {
+function NumberField({ id, label, value, onChange, step }: { id: string; label: string; value: string; onChange: (v: string) => void; step?: string }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-      {label}
-      <Input type="number" inputMode="decimal" step={step ?? 'any'} min="0" value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <FormField id={id} label={label}>
+      <Input id={id} type="number" inputMode="decimal" step={step ?? 'any'} min="0" value={value} onChange={(e) => onChange(e.target.value)} />
+    </FormField>
   );
 }
 
@@ -37,8 +42,8 @@ export function SimulatorCard({ defaults }: { defaults: SimulatorDefaults }) {
   const [sellPrice, setSellPrice] = useState(defaults.sellPrice);
   const [dividend, setDividend] = useState('0');
   const [fee, setFee] = useState('0');
-  const [fxBuy, setFxBuy] = useState('150');
-  const [fxSell, setFxSell] = useState('150');
+  const [fxBuy, setFxBuy] = useState(DEFAULT_FX);
+  const [fxSell, setFxSell] = useState(DEFAULT_FX);
 
   const r = simulate({
     shares: num(shares), buyPrice: num(buyPrice), sellPrice: num(sellPrice), dividendPerShare: num(dividend) || 0,
@@ -46,7 +51,6 @@ export function SimulatorCard({ defaults }: { defaults: SimulatorDefaults }) {
   });
   const buy = num(buyPrice);
   const preset = (change: number) => buy > 0 && setSellPrice(String(Math.round(buy * (1 + change) * 100) / 100));
-  const toggle = (active: boolean) => `px-3 py-1 rounded-full border text-xs transition-colors ${active ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted'}`;
 
   const rows: [string, string][] = r
     ? [
@@ -66,34 +70,41 @@ export function SimulatorCard({ defaults }: { defaults: SimulatorDefaults }) {
         <CardTitle className="text-base">{defaults.ticker ? t('simTitleFor', { ticker: defaults.ticker }) : t('simTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={toggle(account === 'nisa')} onClick={() => setAccount('nisa')}>{t('simNisa')}</button>
-          <button type="button" className={toggle(account === 'taxable')} onClick={() => setAccount('taxable')}>{t('simTaxable')}</button>
-          <span className="w-4" />
-          <button type="button" className={toggle(currency === 'JPY')} onClick={() => setCurrency('JPY')}>{t('simJapan')}</button>
-          <button type="button" className={toggle(currency === 'USD')} onClick={() => setCurrency('USD')}>{t('simUs')}</button>
+        <div className="flex flex-wrap gap-6">
+          <ChoiceGroup
+            label={t('simAccountGroup')}
+            value={account}
+            onChange={setAccount}
+            options={[{ value: 'nisa', label: t('simNisa') }, { value: 'taxable', label: t('simTaxable') }]}
+          />
+          <ChoiceGroup
+            label={t('simMarketGroup')}
+            value={currency}
+            onChange={setCurrency}
+            options={[{ value: 'JPY', label: t('simJapan') }, { value: 'USD', label: t('simUs') }]}
+          />
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <Field label={t('simShares')} value={shares} onChange={setShares} step="1" />
-          <Field label={t('simBuyPrice', { cur: currency })} value={buyPrice} onChange={setBuyPrice} />
-          <Field label={t('simSellPrice', { cur: currency })} value={sellPrice} onChange={setSellPrice} />
-          <Field label={t('simDividend', { cur: currency })} value={dividend} onChange={setDividend} />
-          <Field label={t('simFee')} value={fee} onChange={setFee} />
+          <NumberField id="sim-shares" label={t('simShares')} value={shares} onChange={setShares} step="1" />
+          <NumberField id="sim-buy" label={t('simBuyPrice', { cur: currency })} value={buyPrice} onChange={setBuyPrice} />
+          <NumberField id="sim-sell" label={t('simSellPrice', { cur: currency })} value={sellPrice} onChange={setSellPrice} />
+          <NumberField id="sim-dividend" label={t('simDividend', { cur: currency })} value={dividend} onChange={setDividend} />
+          <NumberField id="sim-fee" label={t('simFee')} value={fee} onChange={setFee} />
           {currency === 'USD' && (
             <>
-              <Field label={t('simFxBuy')} value={fxBuy} onChange={setFxBuy} />
-              <Field label={t('simFxSell')} value={fxSell} onChange={setFxSell} />
+              <NumberField id="sim-fx-buy" label={t('simFxBuy')} value={fxBuy} onChange={setFxBuy} />
+              <NumberField id="sim-fx-sell" label={t('simFxSell')} value={fxSell} onChange={setFxSell} />
             </>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {t('simTry')}
-          {[-0.2, -0.1, 0.1, 0.25, 0.5].map((c) => (
-            <button key={c} type="button" className={toggle(false)} onClick={() => preset(c)}>
-              {c > 0 ? '+' : '−'}{Math.abs(c * 100)}%
-            </button>
+          {SELL_PRESETS.map((c) => (
+            <Button key={c} type="button" size="sm" variant="outline" onClick={() => preset(c)}>
+              {formatSignedPercent(c * 100, 0)}
+            </Button>
           ))}
         </div>
 
@@ -104,12 +115,12 @@ export function SimulatorCard({ defaults }: { defaults: SimulatorDefaults }) {
             {rows.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 text-muted-foreground"><span>{k}</span><span className="tabular-nums">{v}</span></div>
             ))}
-            <div className={`flex justify-between gap-4 border-t pt-2 font-semibold ${r.netJpy >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+            <div className={cn('flex justify-between gap-4 border-t pt-2 font-semibold', signClass(r.netJpy))}>
               <span>{t('simNet')}</span>
-              <span className="tabular-nums">{signedYen(r.netJpy)} ({r.netPct >= 0 ? '+' : ''}{(r.netPct * 100).toFixed(1)}%)</span>
+              <span className="tabular-nums">{signedYen(r.netJpy)} ({formatSignedRatio(r.netPct)})</span>
             </div>
             <p className="text-xs text-muted-foreground pt-1">
-              {t('simBreakEven', { price: currency === 'JPY' ? yen(r.breakEvenPrice) : `$${r.breakEvenPrice.toFixed(2)}` })}
+              {t('simBreakEven', { price: formatMoney(r.breakEvenPrice, currency) })}
             </p>
           </div>
         )}
