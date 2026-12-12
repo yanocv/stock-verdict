@@ -18,8 +18,8 @@ Collected from the code on 2026-12-11 (branch `dev`). Working notes for writing 
 | UI components | shadcn/ui pattern: Radix UI primitives + `class-variance-authority` + `clsx` + `tailwind-merge` | Radix dialog, label, select, slot, tabs | `src/components/ui/` (badge, button, card, input, tabs) |
 | Icons | lucide-react | 0.511 | All icons |
 | Charts | Recharts | 3.8 | Price chart |
-| Server data on the client | TanStack Query | 5.90 | `src/hooks/` (`useStock`, `useMarket`, `usePortfolio`, `useTrackRecord`, `usePositionSize`, `useSearchSuggestions`); caching 5 min for stocks and market |
-| Client state | Zustand | 5.0 | Language (`src/state/langStore.ts`) and watchlist (`src/hooks/useWatchlist.ts`), both saved in the browser's localStorage |
+| Server data on the client | TanStack Query | 5.90 | `src/features/*/hooks/` (`useStock`, `useMarket`, `usePortfolio`, `useTrackRecord`, `usePositionSize`, `useSearchSuggestions`); caching 5 min for stocks and market |
+| Client state | Zustand | 5.0 | Language (`src/state/langStore.ts`) and watchlist (`src/features/verdict/hooks/useWatchlist.ts`), both saved in the browser's localStorage |
 | Translations | next-intl | 4.5 | `src/messages/{en,ja,pt}/common.json`, 343 keys each |
 | Validation | zod | 4.1 | Request bodies of the portfolio API (`src/lib/portfolio/requests.ts`) |
 | Dates | date-fns | 4.1 | Formatting |
@@ -87,8 +87,8 @@ The draft `docs/04-screen-transitions.md` (2026-12-10) already holds the screen 
 | `/` | `src/app/page.tsx` | Yes | Badges BUY/WAIT/AVOID · title "KabuCheck" · tagline · links (Screener, Portfolio, Track record, Simulator) · search box · language switch EN/JA/PT · market dashboard (before a search) · then the stock result (S-02) on the same page |
 | `/?ticker=7203.T` | same | Yes | Opens that stock directly (used by the screener) |
 | `/screener` | `src/app/screener/page.tsx` | Yes | Scan button, progress, basket card (BUY list), results table (verdict, score, ticker, company, price, fair value, upside) |
-| `/portfolio` | `src/app/portfolio/page.tsx` | Page loads, data 404 | Alerts list, positions table (record sale), risk card, add position form, rules editor |
-| `/track-record` | `src/app/track-record/page.tsx` | Page loads, data 404 | Summary per engine version, one card per cohort |
+| `/portfolio` | `src/app/(local)/portfolio/page.tsx` | Page loads, data 404 | Alerts list, positions table (record sale), risk card, add position form, rules editor |
+| `/track-record` | `src/app/(local)/track-record/page.tsx` | Page loads, data 404 | Summary per engine version, one card per cohort |
 | `/simulator` | `src/app/simulator/page.tsx` | Yes | Simulator card |
 
 ### B2. Stock result today (`VerdictResultPanel.tsx`)
@@ -141,7 +141,7 @@ Added 2026-12-11 (owner's KabuCheck colours). Defined in `src/app/globals.css` a
 | `wait` / `wait-foreground` | #FEF3C7 / #92400E | WAIT pill |
 | `avoid` / `avoid-foreground` | #FEE2E2 / #991B1B | AVOID pill |
 
-- **Verdict badges** are tinted pills (`rounded-full`, `badge.tsx` variants `buy`, `wait`, `avoid`), and always show the word in the user's language (買い / 様子見 / 回避, COMPRAR / AGUARDAR / EVITAR) through `components/verdict/VerdictBadge.tsx`: stock card, "why this verdict", investor lenses, screener, portfolio.
+- **Verdict badges** are tinted pills (`rounded-full`, `badge.tsx` variants `buy`, `wait`, `avoid`), and always show the word in the user's language (買い / 様子見 / 回避, COMPRAR / AGUARDAR / EVITAR) through `features/verdict/components/VerdictBadge.tsx`: stock card, "why this verdict", investor lenses, screener, portfolio.
 - **Fonts:** Inter (Latin) and Noto Sans JP (Japanese) via `next/font/google` in `layout.tsx`, used on every page through `font-sans`; Geist Mono for tickers (`font-mono`). Arial is no longer used.
 - **Dark mode: off.** The page no longer follows the system's dark setting, and `dark:` classes apply only under a `.dark` class that the app never sets (29 such classes exist). 05 decides whether to bring dark mode back.
 - Not yet moved onto the tokens: hard-coded Tailwind colours in components (`text-green-600` 22×, `text-red-500` 15×, `text-red-600` 14×, `text-amber-600` 8×, and inline hex colours in charts and score bars). 05 should map them to `up`, `down`, `warning`.
