@@ -1,33 +1,42 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AlertTriangle, Check, Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { useDebounce } from '@/hooks/useDebounce';
+import { cn } from '@/lib/utils';
+import { MOBILE_TRY_COUNT, SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, TRY_TICKERS } from '../constants';
 import { useSearchSuggestions } from '../hooks/useSearchSuggestions';
-
-/** Wait this long after the last keystroke before asking for suggestions */
-const SEARCH_DEBOUNCE_MS = 280;
+import { defaultPickIdx, displayTicker, invalidSearchChar, pickSearch, type SearchPick } from '../utils';
 
 interface StockSearchBarProps {
-  onSearch: (ticker: string) => void;
+  onSearch: (pick: SearchPick) => void;
+  /** A check is running: the button shows "Checking…" with a spinner and is disabled */
   isLoading?: boolean;
 }
 
+/**
+ * Home search (Figma 01 Home: Default, Typing with suggestions, Invalid input,
+ * Checking). Ticker or company name; suggestions while typing; "Try:" tags below.
+ */
 export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarProps) {
   const t = useTranslations('common');
+  const id = useId();
   const [query, setQuery] = useState('');
-  // Open/closed is UI state; the suggestions themselves are server data (TanStack Query)
+  // Open/closed, highlight and the error are UI state; the suggestions are server data (TanStack Query)
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
+  const [badChar, setBadChar] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebounce(query, SEARCH_DEBOUNCE_MS);
-  const { suggestions, isFetching } = useSearchSuggestions(debouncedQuery);
-  const showDropdown = open && suggestions.length > 0;
+  const { suggestions, isFetching } = useSearchSuggestions(badChar ? '' : debouncedQuery);
+  const showMenu = open && suggestions.length > 0;
+  // The row "Check" would open, so the highlight never lies: the chosen one, else the default one
+  const targetIdx = activeIdx >= 0 ? activeIdx : defaultPickIdx(query, suggestions);
 
-  // Close dropdown on outside click
+  // Close the menu on a click outside
   useEffect(() => {
     function handle(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -38,106 +47,155 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
     return () => document.removeEventListener('mousedown', handle);
   }, []);
 
-  const submit = useCallback((ticker: string) => {
-    const upper = ticker.trim().toUpperCase();
-    if (!upper) {
+  function run(pick: SearchPick | null) {
+    if (!pick) {
       return;
     }
-    setQuery(upper);
     setOpen(false);
-    onSearch(upper);
-  }, [onSearch]);
+    setActiveIdx(-1);
+    onSearch(pick);
+  }
+
+  function submit() {
+    const bad = invalidSearchChar(query);
+    if (bad) {
+      setBadChar(bad);
+      setOpen(false);
+      return;
+    }
+    // A row the user moved to is used as seen; otherwise only a list that belongs to the text in the box
+    // (the last list stays visible while the next loads, and "AAPL" must not open the "Toyota" list's top row)
+    const chosenRow = showMenu && activeIdx >= 0;
+    const fresh = debouncedQuery.trim() === query.trim() && !isFetching;
+    run(pickSearch(query, chosenRow || fresh ? suggestions : [], chosenRow ? activeIdx : -1));
+  }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!showDropdown) {
-      if (e.key === 'Enter') {
-        submit(query);
-      }
-      return;
-    }
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Enter') {
       e.preventDefault();
-      setActiveIdx((i) => Math.min(i + 1, suggestions.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActiveIdx((i) => Math.max(i - 1, -1));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (activeIdx >= 0 && suggestions[activeIdx]) {
-        submit(suggestions[activeIdx].ticker);
-      } else {
-        submit(query);
-      }
+      submit();
     } else if (e.key === 'Escape') {
       setOpen(false);
+    } else if (showMenu && e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIdx(Math.min(targetIdx + 1, suggestions.length - 1));
+    } else if (showMenu && e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIdx(Math.max(targetIdx - 1, 0));
     }
   }
 
+  const menuId = `${id}-menu`;
+  const errorId = `${id}-error`;
+
   return (
-    <div ref={containerRef} className="relative w-full max-w-lg mx-auto">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setOpen(true);
-              setActiveIdx(-1);
-            }}
-            onKeyDown={handleKeyDown}
-            onFocus={() => setOpen(true)}
-            placeholder={t('searchPlaceholder')}
-            className="pr-8"
-            autoComplete="off"
-            spellCheck={false}
-            aria-autocomplete="list"
-            aria-expanded={showDropdown}
-          />
-          {isFetching && (
-            <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+    <div className="flex w-full flex-col gap-3 md:items-center md:gap-5">
+      <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:items-start md:gap-2">
+        <div ref={containerRef} className="flex w-full flex-col gap-1.5 md:w-[560px]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden />
+            <Input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setBadChar(null);
+                setOpen(true);
+                setActiveIdx(-1);
+              }}
+              onKeyDown={handleKeyDown}
+              onFocus={() => setOpen(true)}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              className="h-12 pr-9 pl-9"
+              maxLength={SEARCH_MAX_LENGTH}
+              autoComplete="off"
+              spellCheck={false}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showMenu}
+              aria-controls={menuId}
+              aria-activedescendant={showMenu && targetIdx >= 0 ? `${menuId}-${targetIdx}` : undefined}
+              aria-invalid={badChar ? true : undefined}
+              aria-describedby={badChar ? errorId : undefined}
+            />
+            {isFetching && (
+              <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-subtle-foreground" aria-hidden />
+            )}
+
+            {showMenu && (
+              <ul
+                id={menuId}
+                role="listbox"
+                aria-label={t('searchGroupStocks')}
+                className="absolute top-full left-0 z-50 mt-1 flex max-h-80 w-full flex-col gap-0.5 overflow-y-auto rounded-lg border bg-card p-1.5 shadow-popover"
+              >
+                <li role="presentation" className="px-2.5 pt-2 pb-0.5 text-label text-subtle-foreground uppercase">
+                  {t('searchGroupStocks')}
+                </li>
+                {suggestions.map((s, idx) => {
+                  const selected = idx === targetIdx;
+                  return (
+                    <li
+                      key={s.ticker}
+                      id={`${menuId}-${idx}`}
+                      role="option"
+                      aria-selected={selected}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setQuery(displayTicker(s.ticker));
+                        run({ ticker: s.ticker, name: s.name });
+                      }}
+                      onMouseEnter={() => setActiveIdx(idx)}
+                      className={cn(
+                        'flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-body',
+                        selected ? 'bg-info font-semibold text-link' : 'hover:bg-hover',
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {displayTicker(s.ticker)} {s.name}
+                      </span>
+                      {s.exchange && <span className="shrink-0 text-caption font-normal text-subtle-foreground">{s.exchange}</span>}
+                      {selected && <Check className="size-4 shrink-0" aria-hidden />}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          {badChar && (
+            <p id={errorId} className="flex items-start gap-1 text-caption text-down">
+              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+              {t('searchInvalid', { symbol: badChar })}
+            </p>
           )}
         </div>
-        <Button
-          onClick={() => submit(query)}
-          disabled={isLoading || query.trim().length === 0}
-        >
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Search className="h-4 w-4" />
-          )}
-          <span className="ml-1 hidden sm:inline">{t('searchButton')}</span>
+
+        <Button size="lg" loading={isLoading} onClick={submit} className="w-full md:w-auto">
+          {isLoading ? t('searchChecking') : t('searchCheck')}
         </Button>
       </div>
 
-      {/* Dropdown */}
-      {showDropdown && (
-        <ul
-          className="absolute z-50 top-full left-0 w-full mt-1 bg-popover text-popover-foreground border rounded-md shadow-lg overflow-hidden"
-          role="listbox"
-        >
-          {suggestions.map((s, idx) => (
-            <li
-              key={s.ticker}
-              role="option"
-              aria-selected={idx === activeIdx}
-              onMouseDown={() => submit(s.ticker)}
-              onMouseEnter={() => setActiveIdx(idx)}
-              className={`flex items-center justify-between px-3 py-2 cursor-pointer text-sm transition-colors ${
-                idx === activeIdx ? 'bg-muted' : 'hover:bg-muted/60'
-              }`}
-            >
-              <div>
-                <span className="font-semibold">{s.ticker}</span>
-                <span className="ml-2 text-muted-foreground truncate max-w-[220px] inline-block align-bottom">
-                  {s.name}
-                </span>
-              </div>
-              <span className="text-xs text-muted-foreground ml-2 shrink-0">{s.exchange}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-caption text-subtle-foreground">{t('searchTry')}</span>
+        {TRY_TICKERS.map(({ ticker, label, name }, i) => (
+          <Button
+            key={ticker}
+            variant="tag"
+            size="tag"
+            className={i >= MOBILE_TRY_COUNT ? 'hidden md:inline-flex' : undefined}
+            disabled={isLoading}
+            onClick={() => {
+              setQuery(label);
+              setBadChar(null);
+              run({ ticker, name });
+            }}
+          >
+            {label}
+            <span className="hidden md:inline">{name}</span>
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }

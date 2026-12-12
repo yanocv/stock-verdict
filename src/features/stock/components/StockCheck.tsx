@@ -6,23 +6,28 @@ import { MarketDashboard } from '@/features/market/components/MarketDashboard';
 import { usePositionSize } from '@/features/portfolio/hooks/usePositionSize';
 import { VerdictResultPanel } from '@/features/verdict/components/VerdictResultPanel';
 import { useStock } from '../hooks/useStock';
+import { displayTicker, type SearchPick } from '../utils';
+import { HomeShortcuts } from './HomeShortcuts';
 import { StockSearchBar } from './StockSearchBar';
-import { AnalyzingState, SearchHint, StockError } from './StockStates';
+import { CheckingNote, StockError } from './StockStates';
 
 /**
- * Search plus result. Opened from the screener as /?ticker=XXXX: that stock, until the user searches another.
+ * Home below the title: search, then markets and shortcuts. While checking, the
+ * markets stay; once the verdict arrives it takes their place (Stock check has
+ * no own URL yet, 04 Screen Transitions). Opened as /?ticker=XXXX from the
+ * header search or the screener: that stock, until the user searches another.
  * Needs a Suspense boundary above it (useSearchParams).
  */
 export function StockCheck() {
   const urlTicker = useSearchParams().get('ticker')?.toUpperCase() ?? '';
-  const [searched, setSearched] = useState('');
+  const [pick, setPick] = useState<SearchPick | null>(null);
   // A new ?ticker= (header search, screener link) wins over the last search on this page
   const [lastUrlTicker, setLastUrlTicker] = useState(urlTicker);
   if (urlTicker !== lastUrlTicker) {
     setLastUrlTicker(urlTicker);
-    setSearched('');
+    setPick(null);
   }
-  const ticker = searched || urlTicker;
+  const ticker = pick?.ticker || urlTicker;
   const submitted = ticker !== '';
 
   const { data, isLoading, isError, error } = useStock(ticker, submitted);
@@ -34,14 +39,19 @@ export function StockCheck() {
 
   return (
     <>
-      <div className="w-full max-w-lg">
-        <StockSearchBar onSearch={setSearched} isLoading={isLoading} />
-      </div>
-      {!submitted && <MarketDashboard />}
-      {isLoading && <AnalyzingState ticker={ticker} />}
+      <StockSearchBar onSearch={setPick} isLoading={isLoading} />
+      {isLoading && <CheckingNote name={pick?.name ?? displayTicker(ticker)} />}
       {isError && !isLoading && <StockError message={error?.message} />}
-      {data && !isLoading && <VerdictResultPanel data={data} positionSize={positionSize ?? null} />}
-      {!submitted && !isLoading && <SearchHint />}
+      {data && !isLoading ? (
+        <VerdictResultPanel data={data} positionSize={positionSize ?? null} />
+      ) : (
+        <>
+          <div className="w-full pt-4 md:pt-7">
+            <MarketDashboard />
+          </div>
+          <HomeShortcuts />
+        </>
+      )}
     </>
   );
 }
