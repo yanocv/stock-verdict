@@ -1,7 +1,8 @@
 import { cn } from '@/lib/utils';
-import { formatSignedRatio, signClass } from '@/utils/format';
+import { Change } from './Change';
 
-/** A ratio as a signed percent, green for a gain and red for a loss: +12.3% */
+/** A ratio as a signed percent (0.123 → +12.3%), coloured like Change */
 export function SignedRatio({ value, className }: { value: number | null | undefined; className?: string }) {
-  return <span className={cn(signClass(value), className)}>{formatSignedRatio(value)}</span>;
+  return <Change percent={value == null ? value : value * 100} className={cn('font-normal', className)} />;
 }
+

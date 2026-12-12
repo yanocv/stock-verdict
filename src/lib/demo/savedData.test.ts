@@ -66,7 +66,7 @@ describe('screenerUsesSavedScan', () => {
 
 describe('formatSavedDate', () => {
   it('formats an ISO date and leaves anything else as it is', () => {
-    expect(formatSavedDate('2026-12-11T06:40:00Z', 'en-US')).toContain('2026');
+    expect(formatSavedDate('2026-12-11T06:40:00Z')).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     expect(formatSavedDate('not a date')).toBe('not a date');
   });
 });
