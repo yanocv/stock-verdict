@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Newspaper } from 'lucide-react';
 import type { StockVerdictResponse } from '@/types/api';
+import { formatDate, formatSignedPercent } from '@/utils/format';
 
 /**
  * Company events found by AI research (CALCULATIONS §9), each with its source.
@@ -13,7 +14,9 @@ import type { StockVerdictResponse } from '@/types/api';
 export function KnownEventsCard({ research }: { research: StockVerdictResponse['research'] }) {
   const t = useTranslations('common');
   const { status, events, appliedTitles, summary, researchedAt } = research;
-  if (events.length === 0 && status !== 'pending' && status !== 'budget' && !summary) {return null;}
+  if (events.length === 0 && status !== 'pending' && status !== 'budget' && !summary) {
+    return null;
+  }
 
   return (
     <Card>
@@ -37,12 +40,12 @@ export function KnownEventsCard({ research }: { research: StockVerdictResponse['
                     {e.expectedYear !== null && <span className="text-muted-foreground"> · {e.expectedYear}</span>}
                     {e.earningsImpactPct !== null && (
                       <span className={e.direction === 'negative' ? 'text-red-600' : 'text-green-600'}>
-                        {' '}· {e.earningsImpactPct > 0 ? '+' : ''}{e.earningsImpactPct}%
+                        {' '}· {formatSignedPercent(e.earningsImpactPct, Number.isInteger(e.earningsImpactPct) ? 0 : 1)}
                       </span>
                     )}
                     {applied && <span className="ml-2 text-xs text-amber-600">{t('eventApplied')}</span>}
                   </div>
-                  <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 underline">
+                  <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline underline-offset-2">
                     {e.sourceTitle || e.sourceUrl}
                   </a>
                 </li>
@@ -52,7 +55,7 @@ export function KnownEventsCard({ research }: { research: StockVerdictResponse['
         )}
         <p className="text-[11px] text-muted-foreground">
           {t('researchNote')}
-          {researchedAt && ` (${researchedAt.slice(0, 10)})`}
+          {researchedAt && ` (${formatDate(researchedAt)})`}
         </p>
       </CardContent>
     </Card>

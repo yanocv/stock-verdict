@@ -87,8 +87,8 @@ The draft `docs/04-screen-transitions.md` (2026-12-10) already holds the screen 
 | `/` | `src/app/page.tsx` | Yes | Badges BUY/WAIT/AVOID · title "KabuCheck" · tagline · links (Screener, Portfolio, Track record, Simulator) · search box · language switch EN/JA/PT · market dashboard (before a search) · then the stock result (S-02) on the same page |
 | `/?ticker=7203.T` | same | Yes | Opens that stock directly (used by the screener) |
 | `/screener` | `src/app/screener/page.tsx` | Yes | Scan button, progress, basket card (BUY list), results table (verdict, score, ticker, company, price, fair value, upside) |
-| `/portfolio` | `src/app/(local)/portfolio/page.tsx` | Page loads, data 404 | Alerts list, positions table (record sale), risk card, add position form, rules editor |
-| `/track-record` | `src/app/(local)/track-record/page.tsx` | Page loads, data 404 | Summary per engine version, one card per cohort |
+| `/portfolio` | `src/app/(member)/portfolio/page.tsx` | Page loads, data 404 | Alerts list, positions table (record sale), risk card, add position form, rules editor |
+| `/track-record` | `src/app/(member)/track-record/page.tsx` | Page loads, data 404 | Summary per engine version, one card per cohort |
 | `/simulator` | `src/app/simulator/page.tsx` | Yes | Simulator card |
 
 ### B2. Stock result today (`VerdictResultPanel.tsx`)

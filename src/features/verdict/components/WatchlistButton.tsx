@@ -1,18 +1,20 @@
 'use client';
 
-import { useState } from 'react';
-import { Bookmark, BookmarkCheck, X, Tag, DollarSign } from 'lucide-react';
+import { useId, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Bookmark, BookmarkCheck, DollarSign, Tag, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useWatchlist, type WatchlistTag, type WatchlistEntry } from '@/features/verdict/hooks/useWatchlist';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { FormField } from '@/components/common/FormField';
+import { WATCHLIST_TAGS } from '../constants';
+import { useWatchlist, type WatchlistEntry, type WatchlistTag } from '../hooks/useWatchlist';
 
-interface WatchlistButtonProps {
-  ticker: string;
-  name: string;
-}
+const toPrice = (s: string) => (s ? parseFloat(s) : null);
 
-const ALL_TAGS: WatchlistTag[] = ['long-term', 'swing', 'dividend', 'JP', 'US', 'growth', 'value'];
-
-export function WatchlistButton({ ticker, name }: WatchlistButtonProps) {
+export function WatchlistButton({ ticker, name }: { ticker: string; name: string }) {
+  const t = useTranslations('common');
+  const id = useId();
   const { has, add, remove, update, entries } = useWatchlist();
   const isWatched = has(ticker);
   const entry = entries.find((e) => e.ticker === ticker);
@@ -21,145 +23,114 @@ export function WatchlistButton({ ticker, name }: WatchlistButtonProps) {
   const [notes, setNotes] = useState(entry?.notes ?? '');
   const [tags, setTags] = useState<WatchlistTag[]>(entry?.tags ?? []);
   const [buyPrice, setBuyPrice] = useState(entry?.targetBuyPrice?.toString() ?? '');
-  const [sellPrice, setTargetSellPrice] = useState(entry?.targetSellPrice?.toString() ?? '');
+  const [sellPrice, setSellPrice] = useState(entry?.targetSellPrice?.toString() ?? '');
+  const fields = { notes, tags, targetBuyPrice: toPrice(buyPrice), targetSellPrice: toPrice(sellPrice) };
 
   function handleToggle() {
     if (isWatched) {
       remove(ticker);
       setShowPanel(false);
     } else {
-      const newEntry: Omit<WatchlistEntry, 'addedAt'> = {
-        ticker,
-        name,
-        notes,
-        tags,
-        targetBuyPrice: buyPrice ? parseFloat(buyPrice) : null,
-        targetSellPrice: sellPrice ? parseFloat(sellPrice) : null,
-      };
+      const newEntry: Omit<WatchlistEntry, 'addedAt'> = { ticker, name, ...fields };
       add(newEntry);
       setShowPanel(true);
     }
   }
 
   function handleSave() {
-    update(ticker, {
-      notes,
-      tags,
-      targetBuyPrice: buyPrice ? parseFloat(buyPrice) : null,
-      targetSellPrice: sellPrice ? parseFloat(sellPrice) : null,
-    });
+    update(ticker, fields);
     setShowPanel(false);
   }
 
   function toggleTag(tag: WatchlistTag) {
-    setTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
-    );
+    setTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]));
   }
 
+  const prices = [
+    { key: 'buy', labelKey: 'wlBuyBelow', value: buyPrice, set: setBuyPrice, example: 150 },
+    { key: 'sell', labelKey: 'wlSellAbove', value: sellPrice, set: setSellPrice, example: 200 },
+  ];
+
   return (
-    <div className="relative">
-      <Button
-        variant={isWatched ? 'default' : 'outline'}
-        size="sm"
-        onClick={handleToggle}
-        className="gap-1.5"
-      >
-        {isWatched ? (
-          <BookmarkCheck className="h-4 w-4" />
-        ) : (
-          <Bookmark className="h-4 w-4" />
-        )}
-        {isWatched ? 'Watching' : 'Add to Watchlist'}
+    <div className="relative flex items-center gap-1">
+      <Button variant={isWatched ? 'default' : 'outline'} size="sm" onClick={handleToggle} className="gap-1.5">
+        {isWatched ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+        {t(isWatched ? 'wlWatching' : 'wlAdd')}
       </Button>
 
-      {/* Edit panel — shown after adding */}
+      {/* Edit icon when already watching */}
+      {isWatched && !showPanel && (
+        <Button variant="link" size="sm" className="h-auto px-1 text-[11px] text-muted-foreground" onClick={() => setShowPanel(true)}>
+          {t('wlEdit')}
+        </Button>
+      )}
+
+      {/* Edit panel, shown after adding */}
       {showPanel && isWatched && (
-        <div className="absolute right-0 top-10 z-50 w-72 rounded-xl border bg-background shadow-2xl p-4 space-y-3">
+        <div className="absolute right-0 top-10 z-50 w-72 rounded-xl border bg-popover text-popover-foreground shadow-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold">{ticker} — Watchlist</span>
-            <button onClick={() => setShowPanel(false)} className="text-muted-foreground hover:text-foreground">
+            <span className="text-sm font-semibold">{t('wlPanelTitle', { ticker })}</span>
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowPanel(false)} aria-label={t('close')}>
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
 
-          {/* Tags */}
-          <div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1.5">
-              <Tag className="h-3 w-3" /> Tags
-            </div>
+          <div role="group" aria-label={t('wlTags')}>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground mb-1.5">
+              <Tag className="h-3 w-3" /> {t('wlTags')}
+            </p>
             <div className="flex flex-wrap gap-1">
-              {ALL_TAGS.map((tag) => (
-                <button
+              {WATCHLIST_TAGS.map(({ tag, labelKey }) => (
+                <Button
                   key={tag}
+                  type="button"
+                  size="sm"
+                  variant={tags.includes(tag) ? 'default' : 'outline'}
+                  aria-pressed={tags.includes(tag)}
                   onClick={() => toggleTag(tag)}
-                  className={`text-[11px] px-2 py-0.5 rounded-full border transition-colors ${
-                    tags.includes(tag)
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-transparent text-muted-foreground border-border hover:border-primary'
-                  }`}
+                  className="h-6 rounded-full px-2 text-[11px]"
                 >
-                  {tag}
-                </button>
+                  {t(labelKey)}
+                </Button>
               ))}
             </div>
           </div>
 
-          {/* Target prices */}
           <div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1.5">
-              <DollarSign className="h-3 w-3" /> Price targets
-            </div>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground mb-1.5">
+              <DollarSign className="h-3 w-3" /> {t('wlPriceTargets')}
+            </p>
             <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] text-muted-foreground">Buy below</label>
-                <input
-                  type="number"
-                  value={buyPrice}
-                  onChange={(e) => setBuyPrice(e.target.value)}
-                  placeholder="e.g. 150"
-                  className="w-full text-xs border rounded px-2 py-1 bg-background mt-0.5"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-muted-foreground">Sell above</label>
-                <input
-                  type="number"
-                  value={sellPrice}
-                  onChange={(e) => setTargetSellPrice(e.target.value)}
-                  placeholder="e.g. 200"
-                  className="w-full text-xs border rounded px-2 py-1 bg-background mt-0.5"
-                />
-              </div>
+              {prices.map((p) => (
+                <FormField key={p.key} id={`${id}-${p.key}`} label={t(p.labelKey)} className="gap-1 [&>label]:text-[10px] [&>label]:text-muted-foreground">
+                  <Input
+                    id={`${id}-${p.key}`}
+                    type="number"
+                    value={p.value}
+                    onChange={(e) => p.set(e.target.value)}
+                    placeholder={t('wlExample', { value: p.example })}
+                    className="h-7 text-xs"
+                  />
+                </FormField>
+              ))}
             </div>
           </div>
 
-          {/* Notes */}
-          <div>
-            <label className="text-[10px] text-muted-foreground">Notes</label>
-            <textarea
+          <FormField id={`${id}-notes`} label={t('wlNotes')} className="gap-1 [&>label]:text-[10px] [&>label]:text-muted-foreground">
+            <Textarea
+              id={`${id}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Your investment thesis…"
+              placeholder={t('wlNotesPlaceholder')}
               rows={2}
-              className="w-full text-xs border rounded px-2 py-1 bg-background mt-0.5 resize-none"
+              className="min-h-0 text-xs resize-none"
             />
-          </div>
+          </FormField>
 
           <Button size="sm" className="w-full" onClick={handleSave}>
-            Save
+            {t('save')}
           </Button>
         </div>
-      )}
-
-      {/* Edit icon when already watching */}
-      {isWatched && !showPanel && (
-        <button
-          onClick={() => setShowPanel(true)}
-          className="ml-1 text-[11px] text-muted-foreground hover:text-foreground underline"
-        >
-          edit
-        </button>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { PortfolioPayload, usePortfolioActions } from '../hooks/usePortfolio';
+import { formatDateTime } from '@/utils/format';
 
 type Props = {
   data: PortfolioPayload | undefined;
@@ -13,7 +14,6 @@ type Props = {
 /** "Check now" against the user's rules, the result, and when the last check ran (CALCULATIONS §11) */
 export function CheckBar({ data, check }: Props) {
   const t = useTranslations('common');
-  const time = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,7 +39,7 @@ export function CheckBar({ data, check }: Props) {
         <p className="text-xs text-muted-foreground">
           {data.lastCheck
             ? t('pfLastChecked', {
-                time: time(data.lastCheck.checkedAt),
+                time: formatDateTime(data.lastCheck.checkedAt),
                 how: t(data.lastCheck.trigger === 'auto' ? 'pfCheckAuto' : 'pfCheckManual'),
               })
             : t('pfNeverChecked')}

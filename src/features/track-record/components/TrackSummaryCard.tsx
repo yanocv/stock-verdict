@@ -2,8 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SignedRatio } from '@/components/common/SignedRatio';
 import type { TrackSummary } from '@/lib/track/evaluate';
-import { pctClass, signedPct } from './format';
+import { cn } from '@/lib/utils';
+import { DASH, formatRatio, formatSignedRatio } from '@/utils/format';
 
 interface Props {
   title: string;
@@ -13,6 +16,15 @@ interface Props {
 }
 
 const JUDGEMENT_KEY = { preliminary: 'trPreliminary', works: 'trWorks', 'does-not-work': 'trDoesNotWork' } as const;
+
+const COLUMNS: { key: string; numeric?: boolean }[] = [
+  { key: 'trHold' },
+  { key: 'trFinished', numeric: true },
+  { key: 'trAvgVsTopix', numeric: true },
+  { key: 'trAvgNoStop', numeric: true },
+  { key: 'trBeatShare', numeric: true },
+  { key: 'trWorstDrawdown', numeric: true },
+];
 
 export function TrackSummaryCard({ title, summary, minCohorts, minBuys }: Props) {
   const t = useTranslations('common');
@@ -28,30 +40,27 @@ export function TrackSummaryCard({ title, summary, minCohorts, minBuys }: Props)
         <p className="text-xs text-muted-foreground">
           {t('trCounts', { counted: summary.counted, buys: summary.buys, empty: summary.emptyMonths })}
         </p>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted-foreground border-b">
-              <th className="py-2 pr-3">{t('trHold')}</th>
-              <th className="py-2 pr-3 text-right">{t('trFinished')}</th>
-              <th className="py-2 pr-3 text-right">{t('trAvgVsTopix')}</th>
-              <th className="py-2 pr-3 text-right">{t('trAvgNoStop')}</th>
-              <th className="py-2 pr-3 text-right">{t('trBeatShare')}</th>
-              <th className="py-2 text-right">{t('trWorstDrawdown')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map((col) => (
+                <TableHead key={col.key} className={cn(col.numeric && 'text-right')}>{t(col.key)}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {summary.horizons.map((h) => (
-              <tr key={h.months} className="border-b last:border-0">
-                <td className="py-2 pr-3">{t('trMonths', { n: h.months })}</td>
-                <td className="py-2 pr-3 text-right">{h.completeCohorts}</td>
-                <td className={`py-2 pr-3 text-right ${pctClass(h.avgExcess)}`}>{signedPct(h.avgExcess)}</td>
-                <td className={`py-2 pr-3 text-right ${pctClass(h.avgExcessNoStop)}`}>{signedPct(h.avgExcessNoStop)}</td>
-                <td className="py-2 pr-3 text-right">{h.beatShare === null ? '—' : `${Math.round(h.beatShare * 100)}%`}</td>
-                <td className="py-2 text-right">{h.worstDrawdown === null ? '—' : signedPct(-h.worstDrawdown)}</td>
-              </tr>
+              <TableRow key={h.months}>
+                <TableCell>{t('trMonths', { n: h.months })}</TableCell>
+                <TableCell className="text-right">{h.completeCohorts}</TableCell>
+                <TableCell className="text-right"><SignedRatio value={h.avgExcess} /></TableCell>
+                <TableCell className="text-right"><SignedRatio value={h.avgExcessNoStop} /></TableCell>
+                <TableCell className="text-right">{h.beatShare === null ? DASH : formatRatio(h.beatShare, 0)}</TableCell>
+                <TableCell className="text-right">{h.worstDrawdown === null ? DASH : formatSignedRatio(-h.worstDrawdown)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );

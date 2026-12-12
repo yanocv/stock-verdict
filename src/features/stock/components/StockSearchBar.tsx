@@ -5,20 +5,15 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2 } from 'lucide-react';
-import { useSearchSuggestions } from '@/features/stock/hooks/useSearchSuggestions';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useSearchSuggestions } from '../hooks/useSearchSuggestions';
+
+/** Wait this long after the last keystroke before asking for suggestions */
+const SEARCH_DEBOUNCE_MS = 280;
 
 interface StockSearchBarProps {
   onSearch: (ticker: string) => void;
   isLoading?: boolean;
-}
-
-function useDebounce<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return debounced;
 }
 
 export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarProps) {
@@ -28,7 +23,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
-  const debouncedQuery = useDebounce(query, 280);
+  const debouncedQuery = useDebounce(query, SEARCH_DEBOUNCE_MS);
   const { suggestions, isFetching } = useSearchSuggestions(debouncedQuery);
   const showDropdown = open && suggestions.length > 0;
 
@@ -45,7 +40,9 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
 
   const submit = useCallback((ticker: string) => {
     const upper = ticker.trim().toUpperCase();
-    if (!upper) {return;}
+    if (!upper) {
+      return;
+    }
     setQuery(upper);
     setOpen(false);
     onSearch(upper);
@@ -53,7 +50,9 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (!showDropdown) {
-      if (e.key === 'Enter') {submit(query);}
+      if (e.key === 'Enter') {
+        submit(query);
+      }
       return;
     }
     if (e.key === 'ArrowDown') {
@@ -114,7 +113,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
       {/* Dropdown */}
       {showDropdown && (
         <ul
-          className="absolute z-50 top-full left-0 w-full mt-1 bg-background border rounded-md shadow-lg overflow-hidden"
+          className="absolute z-50 top-full left-0 w-full mt-1 bg-popover text-popover-foreground border rounded-md shadow-lg overflow-hidden"
           role="listbox"
         >
           {suggestions.map((s, idx) => (

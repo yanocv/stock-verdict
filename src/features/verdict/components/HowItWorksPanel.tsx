@@ -1,124 +1,131 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import { AlertTriangle, Info } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Info } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { formatWeight } from '@/utils/format';
+import { lensInfo, SCORE_DIMENSIONS } from '../constants';
+import { useVerdictWord } from './VerdictBadge';
 
-// Weights come from the engine params so this table can't drift from the maths
-const w = DEFAULT_ENGINE_PARAMS.weights;
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+const { buyMin, avoidMax } = DEFAULT_ENGINE_PARAMS.verdict;
+
+/** A name in bold, then what it means */
+type NamedItem = { name: string; descKey: string };
+
+const LENSES: NamedItem[] = [
+  { name: lensInfo('buffett').short, descKey: 'howLensBuffett' },
+  { name: lensInfo('graham').short, descKey: 'howLensGraham' },
+  { name: lensInfo('lynch').short, descKey: 'howLensLynch' },
+];
+
+const MACRO_SIGNALS: NamedItem[] = [
+  { name: 'VIX', descKey: 'howMacroVix' },
+  { name: 'S&P 500', descKey: 'howMacroSp' },
+  { name: 'USD/JPY', descKey: 'howMacroFx' },
+];
+
+/** Fair value models: the name is translated too (グレアム数 …) */
+const MODELS: { nameKey: string; descKey: string }[] = [
+  { nameKey: 'howModelDcfName', descKey: 'howModelDcf' },
+  { nameKey: 'howModelGrahamName', descKey: 'howModelGraham' },
+  { nameKey: 'howModelLynchName', descKey: 'howModelLynch' },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="font-semibold mb-1">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function NamedList({ items }: { items: { name: string; desc: string }[] }) {
+  return (
+    <ul className="space-y-1.5 text-muted-foreground">
+      {items.map((i) => (
+        <li key={i.name}>
+          <span className="font-medium text-foreground">{i.name}</span> — {i.desc}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function HowItWorksPanel() {
+  const t = useTranslations('common');
+  const word = useVerdictWord();
+  const named = (items: NamedItem[]) => items.map((i) => ({ name: i.name, desc: t(i.descKey) }));
+
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Info className="h-4 w-4" />
-          How the Verdict Works
+          {t('howTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-5 text-sm">
+        <Section title={t('howOverallTitle')}>
+          <p className="text-muted-foreground">{t('howOverallIntro', { n: SCORE_DIMENSIONS.length })}</p>
+          <Table className="mt-2 text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('howColDimension')}</TableHead>
+                <TableHead className="text-right">{t('howColWeight')}</TableHead>
+                <TableHead>{t('howColMeasures')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-muted-foreground">
+              {SCORE_DIMENSIONS.map((d) => (
+                <TableRow key={d.key}>
+                  <TableCell className="font-medium text-foreground">{t(d.labelKey)}</TableCell>
+                  <TableCell className="text-right font-semibold">{formatWeight(d.weight)}</TableCell>
+                  <TableCell>{t(d.descKey)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Section>
 
-        {/* Overall score */}
-        <section>
-          <h3 className="font-semibold mb-1">Overall Score (0–10)</h3>
-          <p className="text-muted-foreground">
-            The verdict is driven by a weighted composite score across 6 dimensions:
-          </p>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left py-1 pr-4 font-medium text-muted-foreground">Dimension</th>
-                  <th className="text-right py-1 px-3 font-medium text-muted-foreground">Weight</th>
-                  <th className="text-left py-1 pl-3 font-medium text-muted-foreground">What it measures</th>
-                </tr>
-              </thead>
-              <tbody className="text-muted-foreground">
-                {[
-                  ['Valuation', pct(w.valuation), 'P/E, P/S, PEG vs sector, and margin of safety to fair value'],
-                  ['Financials', pct(w.financials), 'ROE, profit margins, free cash flow'],
-                  ['Health', pct(w.health), 'Current ratio, debt/equity — balance sheet strength'],
-                  ['Technical', pct(w.technical), 'RSI, price vs 50- and 200-day averages, 52-week position'],
-                  ['Macro', pct(w.macro), 'VIX, S&P 500 and Nikkei trend, USD/JPY'],
-                  ['News', pct(w.news), 'Headline tone (keyword based)'],
-                ].map(([dim, wt, desc]) => (
-                  <tr key={dim} className="border-b border-border/40">
-                    <td className="py-1 pr-4 font-medium text-foreground">{dim}</td>
-                    <td className="text-right py-1 px-3 font-semibold">{wt}</td>
-                    <td className="py-1 pl-3">{desc}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Score thresholds */}
-        <section>
-          <h3 className="font-semibold mb-1">Score → Verdict</h3>
+        <Section title={t('howThresholdsTitle')}>
           <div className="flex gap-4 flex-wrap">
-            <span className="px-3 py-1 rounded-md bg-green-100 text-green-800 text-xs font-semibold">BUY &gt; 7.0</span>
-            <span className="px-3 py-1 rounded-md bg-yellow-100 text-yellow-800 text-xs font-semibold">WAIT 4.0–7.0</span>
-            <span className="px-3 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold">AVOID &lt; 4.0</span>
+            <Badge variant="buy">{word('BUY')} &gt; {buyMin.toFixed(1)}</Badge>
+            <Badge variant="wait">{word('WAIT')} {avoidMax.toFixed(1)}–{buyMin.toFixed(1)}</Badge>
+            <Badge variant="avoid">{word('AVOID')} &lt; {avoidMax.toFixed(1)}</Badge>
           </div>
-        </section>
+        </Section>
 
-        {/* Investor lenses */}
-        <section>
-          <h3 className="font-semibold mb-1">Investor Lenses</h3>
-          <p className="text-muted-foreground mb-2">
-            Three independent rule-based checklists view each stock through a different philosophy:
-          </p>
-          <ul className="space-y-2 text-muted-foreground">
-            <li><span className="font-medium text-foreground">Buffett</span> — Moat, ROE &gt; 15%, low debt, positive FCF, DCF undervaluation</li>
-            <li><span className="font-medium text-foreground">Graham</span> — Deep value: P/E &lt; 15, P/B &lt; 1.5, current ratio &gt; 2, price below Graham Number</li>
-            <li><span className="font-medium text-foreground">Lynch</span> — Growth at a reasonable price: PEG &lt; 1, revenue growth, Lynch fair value</li>
-          </ul>
-        </section>
+        <Section title={t('howLensesTitle')}>
+          <p className="text-muted-foreground mb-2">{t('howLensesIntro')}</p>
+          <NamedList items={named(LENSES)} />
+        </Section>
 
-        {/* Valuation models */}
-        <section>
-          <h3 className="font-semibold mb-2">Fair Value Models</h3>
-          <ul className="space-y-1 text-muted-foreground">
-            <li><span className="font-medium text-foreground">DCF</span> — Discounts projected free cash flow over 10 years at 9% + 3% terminal growth</li>
-            <li><span className="font-medium text-foreground">Graham Number</span> — √(22.5 × EPS × Book Value per Share)</li>
-            <li><span className="font-medium text-foreground">Lynch Fair Value</span> — EPS × EPS Growth Rate</li>
-          </ul>
-        </section>
+        <Section title={t('howModelsTitle')}>
+          <NamedList items={MODELS.map((m) => ({ name: t(m.nameKey), desc: t(m.descKey) }))} />
+        </Section>
 
-        {/* Macro scoring */}
-        <section>
-          <h3 className="font-semibold mb-1">Macro Score</h3>
-          <p className="text-muted-foreground">
-            Based on three real-time Yahoo Finance signals:
-          </p>
-          <ul className="mt-1 space-y-0.5 text-muted-foreground">
-            <li>• <span className="font-medium text-foreground">VIX</span> (double weight) — &lt;15 calm (8.5), 15–20 normal (6.5), 20–30 fear (4), &gt;30 crisis (2)</li>
-            <li>• <span className="font-medium text-foreground">S&amp;P 500</span> — level used as market regime proxy (&gt;5000 = 7, &gt;4000 = 6, etc.)</li>
-            <li>• <span className="font-medium text-foreground">USD/JPY</span> — extreme weakness &gt;160 (3), &gt;150 (5), normal 130–150 (6.5), strong &lt;130 (7)</li>
-          </ul>
-        </section>
+        <Section title={t('howMacroTitle')}>
+          <p className="text-muted-foreground mb-1">{t('howMacroIntro')}</p>
+          <NamedList items={named(MACRO_SIGNALS)} />
+        </Section>
 
-        {/* News scoring */}
-        <section>
-          <h3 className="font-semibold mb-1">News Sentiment Score</h3>
-          <p className="text-muted-foreground">
-            News headlines from Yahoo Finance are scored using keyword matching.
-            Bullish words (buy, upgrade, beat, growth…) add positive weight; bearish words
-            (sell, downgrade, miss, lawsuit…) subtract. The average sentiment maps to a 0–10 score.
-          </p>
-        </section>
+        <Section title={t('howNewsTitle')}>
+          <p className="text-muted-foreground">{t('howNewsBody')}</p>
+        </Section>
 
-        {/* Disclaimer */}
         <section className="border-t pt-3">
-          <p className="text-xs text-muted-foreground">
-            ⚠️ <span className="font-medium">Disclaimer:</span> This app is for informational purposes only.
-            Scores and verdicts are generated by a rule-based algorithm and do not constitute financial advice.
-            Always do your own research before making investment decisions.
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning" aria-hidden />
+            <span>
+              <span className="font-medium">{t('howDisclaimerLabel')}</span> {t('howDisclaimerBody')}
+            </span>
           </p>
         </section>
-
       </CardContent>
     </Card>
   );

@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { PortfolioRisk } from '@/lib/portfolio/risk';
 import type { UserRules } from '@/lib/portfolio/dailyCheck';
-import { money } from './format';
+import { FormField } from '@/components/common/FormField';
+import { Stat } from '@/components/common/Stat';
+import { formatMoney, formatRatio } from '@/utils/format';
 
 interface Props {
   risk: PortfolioRisk;
@@ -18,8 +20,8 @@ interface Props {
   onSaveCash: (cashJpy: number) => void;
 }
 
-const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(1)}%`);
-const yen = (v: number | null) => money(v, 'JPY');
+const pct = (v: number | null) => formatRatio(v);
+const yen = (v: number | null) => formatMoney(v, 'JPY');
 
 /** Portfolio value and risk against the user's own limits (5c step 1). Levels, not advice. */
 export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props) {
@@ -48,28 +50,16 @@ export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">{t('riskTotal')}</p>
-            <p className="font-semibold">{yen(risk.totalJpy)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">{t('riskInvested')}</p>
-            <p className="font-semibold">{yen(risk.investedJpy)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">{t('riskCash')}</p>
-            <p className="font-semibold">{yen(risk.cashJpy)} <span className="text-xs font-normal text-muted-foreground">({pct(risk.cashWeight)})</span></p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">{t('riskAllStops')}</p>
-            <p className="font-semibold">{yen(risk.lossIfAllStopsJpy)} <span className="text-xs font-normal text-muted-foreground">({pct(risk.lossIfAllStopsPct)})</span></p>
-          </div>
+          <Stat label={t('riskTotal')} value={yen(risk.totalJpy)} />
+          <Stat label={t('riskInvested')} value={yen(risk.investedJpy)} />
+          <Stat label={t('riskCash')} value={yen(risk.cashJpy)} note={`(${pct(risk.cashWeight)})`} />
+          <Stat label={t('riskAllStops')} value={yen(risk.lossIfAllStopsJpy)} note={`(${pct(risk.lossIfAllStopsPct)})`} />
         </div>
 
         {warnings.length > 0 && (
-          <ul className="text-sm text-amber-600 dark:text-amber-400 space-y-1">
+          <ul className="list-disc pl-5 text-sm text-warning space-y-1">
             {warnings.map((w) => (
-              <li key={w}>• {w}</li>
+              <li key={w}>{w}</li>
             ))}
           </ul>
         )}
@@ -99,10 +89,9 @@ export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props
             if (cashValue >= 0) {onSaveCash(cashValue);}
           }}
         >
-          <label className="text-xs space-y-1">
-            <span>{t('riskCashInput')}</span>
-            <Input type="number" min={0} step={1} value={cash} onChange={(e) => setCash(e.target.value)} className="w-40" />
-          </label>
+          <FormField id="risk-cash" label={t('riskCashInput')}>
+            <Input id="risk-cash" type="number" min={0} step={1} value={cash} onChange={(e) => setCash(e.target.value)} className="w-40" />
+          </FormField>
           <Button type="submit" size="sm" disabled={!(cashValue >= 0) || cash === '' || cashPending}>
             {t('pfSave')}
           </Button>

@@ -5,9 +5,12 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/common/FormField';
+import { ErrorText } from '@/components/common/StatusMessage';
 import type { NewPositionInput } from '@/features/portfolio/hooks/usePortfolio';
 import type { Account } from '@/lib/db/portfolioStore';
-import { today } from './format';
+import { todayIso } from '@/utils/format';
+import { AccountSelect } from './AccountSelect';
 
 interface Props {
   pending: boolean;
@@ -15,13 +18,15 @@ interface Props {
   onAdd: (p: NewPositionInput) => void;
 }
 
+const TICKER_EXAMPLE = '7203 / AAPL';
+
 export function AddPositionForm({ pending, error, onAdd }: Props) {
   const t = useTranslations('common');
   const [ticker, setTicker] = useState('');
   const [account, setAccount] = useState<Account>('nisa');
   const [buyPrice, setBuyPrice] = useState('');
   const [shares, setShares] = useState('100');
-  const [boughtOn, setBoughtOn] = useState(today());
+  const [boughtOn, setBoughtOn] = useState(todayIso());
   const [notes, setNotes] = useState('');
   const price = Number(buyPrice);
   const n = Number(shares);
@@ -44,42 +49,29 @@ export function AddPositionForm({ pending, error, onAdd }: Props) {
             setNotes('');
           }}
         >
-          <label className="text-xs space-y-1">
-            <span>{t('pfTicker')}</span>
-            <Input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder="7203 / AAPL" className="w-28" />
-          </label>
-          <label className="text-xs space-y-1">
-            <span>{t('pfColAccount')}</span>
-            <select
-              value={account}
-              onChange={(e) => setAccount(e.target.value as Account)}
-              className="flex h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-            >
-              <option value="nisa">{t('pfNisa')}</option>
-              <option value="taxable">{t('pfTaxable')}</option>
-            </select>
-          </label>
-          <label className="text-xs space-y-1">
-            <span>{t('pfColBuy')}</span>
-            <Input type="number" min={0} step="any" value={buyPrice} onChange={(e) => setBuyPrice(e.target.value)} className="w-28" />
-          </label>
-          <label className="text-xs space-y-1">
-            <span>{t('pfColShares')}</span>
-            <Input type="number" min={1} step={1} value={shares} onChange={(e) => setShares(e.target.value)} className="w-24" />
-          </label>
-          <label className="text-xs space-y-1">
-            <span>{t('pfBoughtOn')}</span>
-            <Input type="date" value={boughtOn} onChange={(e) => setBoughtOn(e.target.value)} className="w-36" />
-          </label>
-          <label className="text-xs space-y-1 grow">
-            <span>{t('pfNotes')}</span>
-            <Input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
-          </label>
+          <FormField id="add-ticker" label={t('pfTicker')}>
+            <Input id="add-ticker" value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder={TICKER_EXAMPLE} className="w-28" />
+          </FormField>
+          <FormField id="add-account" label={t('pfColAccount')}>
+            <AccountSelect id="add-account" value={account} onChange={setAccount} />
+          </FormField>
+          <FormField id="add-price" label={t('pfColBuy')}>
+            <Input id="add-price" type="number" min={0} step="any" value={buyPrice} onChange={(e) => setBuyPrice(e.target.value)} className="w-28" />
+          </FormField>
+          <FormField id="add-shares" label={t('pfColShares')}>
+            <Input id="add-shares" type="number" min={1} step={1} value={shares} onChange={(e) => setShares(e.target.value)} className="w-24" />
+          </FormField>
+          <FormField id="add-date" label={t('pfBoughtOn')}>
+            <Input id="add-date" type="date" value={boughtOn} onChange={(e) => setBoughtOn(e.target.value)} className="w-36" />
+          </FormField>
+          <FormField id="add-notes" label={t('pfNotes')} className="grow">
+            <Input id="add-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+          </FormField>
           <Button type="submit" disabled={!valid || pending}>
             {t('pfAdd')}
           </Button>
         </form>
-        {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
+        {error && <div className="mt-2"><ErrorText>{error}</ErrorText></div>}
       </CardContent>
     </Card>
   );

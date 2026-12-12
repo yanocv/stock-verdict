@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorText } from '@/components/common/StatusMessage';
 import { formatSavedDate } from '@/lib/demo/savedDate';
 import type { ScreenerScan } from '../hooks/useScreenerScan';
+import { formatDateTime } from '@/utils/format';
 
 /** Start / stop button, progress bar and when the list on screen was made */
 export function ScanControls({ scan, total }: { scan: ScreenerScan; total: number }) {
@@ -37,7 +38,7 @@ export function ScanControls({ scan, total }: { scan: ScreenerScan; total: numbe
       {scannedAt && !savedAsOf && (
         <p className="text-xs text-muted-foreground">
           {t(scanning ? 'scanStartedAt' : 'scannedAt', {
-            time: scannedAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+            time: formatDateTime(scannedAt),
           })}
         </p>
       )}
