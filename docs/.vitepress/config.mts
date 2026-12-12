@@ -17,7 +17,13 @@ const sidebarEn: DefaultTheme.SidebarItem[] = [
       { text: 'How the verdict works', link: '/verdict-engine' },
     ],
   },
-  { text: 'Design', items: [{ text: 'Screen Transitions', link: '/04-screen-transitions' }] },
+  {
+    text: 'Design',
+    items: [
+      { text: 'Screen Transitions', link: '/04-screen-transitions' },
+      { text: 'Design (Figma)', link: '/05-design' },
+    ],
+  },
   { text: 'Engineering', items: [{ text: 'Tech Stack', link: '/02-tech-stack' }] },
   {
     text: 'Project',
@@ -29,7 +35,6 @@ const sidebarEn: DefaultTheme.SidebarItem[] = [
   },
   { text: 'Try it', items: [{ text: 'Live demo', link: '/demo' }] },
   // Add sections as documents are approved:
-  // Design: 04 Screen Transitions, 05 Design
   // Verdict engine: 06 Specification Rules, 07 Calculation Rules
   // Engineering: 02 Tech Stack, 08 ER Diagram, 09 Table Definitions,
   //              10 Field List, 11 API Specification, 12 Error Handling
@@ -44,7 +49,13 @@ const sidebarJa: DefaultTheme.SidebarItem[] = [
       { text: '判定のしくみ', link: '/ja/verdict-engine' },
     ],
   },
-  { text: 'デザイン', items: [{ text: '画面遷移図', link: '/ja/04-screen-transitions' }] },
+  {
+    text: 'デザイン',
+    items: [
+      { text: '画面遷移図', link: '/ja/04-screen-transitions' },
+      { text: 'デザイン（Figma）', link: '/ja/05-design' },
+    ],
+  },
   { text: '技術', items: [{ text: '技術選定書', link: '/ja/02-tech-stack' }] },
   {
     text: 'プロジェクト',
@@ -66,7 +77,13 @@ const sidebarPt: DefaultTheme.SidebarItem[] = [
       { text: 'Como funciona o veredito', link: '/pt/verdict-engine' },
     ],
   },
-  { text: 'Design', items: [{ text: 'Transição de Telas', link: '/pt/04-screen-transitions' }] },
+  {
+    text: 'Design',
+    items: [
+      { text: 'Transição de Telas', link: '/pt/04-screen-transitions' },
+      { text: 'Design (Figma)', link: '/pt/05-design' },
+    ],
+  },
   { text: 'Engenharia', items: [{ text: 'Stack Tecnológica', link: '/pt/02-tech-stack' }] },
   {
     text: 'Projeto',

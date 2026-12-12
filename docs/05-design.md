@@ -1,0 +1,102 @@
+# Design
+
+| Item | Value |
+| --- | --- |
+| Document | 05 Design |
+| Version | 1.0 |
+| Updated | 2026-12-12 |
+| Owner | Hayato Yano (PM) |
+| Based on | [01 Requirements Definition](./01-requirements.md), [04 Screen Transitions](./04-screen-transitions.md) |
+
+The detailed design of every KabuCheck screen, made in Figma. Developers build from it screen by screen, in the order in section 4.
+
+<a class="demo-open" href="https://www.figma.com/design/IXTsSLYcYgY8vC7BAqTlh6" target="_blank" rel="noopener">Open the design in Figma ↗</a>
+
+::: tip How to read the file
+Each screen is one row. Its states run left to right in the order a user meets them (empty → typing → error → success). The next screen in the flow is in the row below. Every frame has a caption: what triggers it and where it goes next.
+:::
+
+## 1. Pages in the file
+
+| Page | What it holds |
+| --- | --- |
+| 00 Common | Foundations (colours, type, spacing), Parts (components), Rules of behaviour, Screen index |
+| 01 Open to everyone | Home, Stock check, Screener, How it works, Simulator, Track record, Terms and privacy, error pages, mobile |
+| 02 Members | Sign up and log in (email and Google), emails, My Page, Watchlist, Portfolio, Alerts, Investment rules, Verdict history, Analysis settings, Account, mobile |
+
+## 2. Foundations
+
+Colours, text styles, spacing and radius are Figma variables and styles. Their names match the CSS variables in code, for example `color/bg/primary` → `var(--color-bg-primary)`.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Primary | `#1D4ED8` | Main buttons, links, selected items |
+| Text | `#111827` / `#4B5563` | Body text / secondary text |
+| Page and borders | `#F6F7F9` / `#E4E7EC` | Page background / card borders |
+| Up and down | `#047857` / `#B91C1C` | Price up, checks passed / price down, errors |
+| BUY | `#D1FAE5` on `#065F46` | Verdict pill |
+| WAIT | `#FEF3C7` on `#92400E` | Verdict pill |
+| AVOID | `#FEE2E2` on `#991B1B` | Verdict pill |
+
+- **Type:** Inter for Latin text, Noto Sans JP for Japanese. Title 24, heading 18, body 14, caption 12. Numbers use tabular figures.
+- **Layout:** desktop frames are 1440 wide and use the full width with 32 px side padding; mobile frames are 390 wide with 16 px padding; the layout switches at 768 px.
+
+## 3. Components
+
+Every screen is built only from these parts. Variant names match the props in code.
+
+| Group | Parts |
+| --- | --- |
+| Buttons | Button (Primary, Secondary, Ghost, Danger; sizes L, M, S; Default, Hover, Disabled, Loading), Icon button, Text link, Google button |
+| Inputs | Input, Field (label + input + help or error), Select, Menu, Menu item |
+| Choices | Checkbox, Radio, Toggle, Segmented control, Slider |
+| Status | Verdict pill, Tag, Change, Avatar, Tooltip, Skeleton, Progress bar, Data badge (Saved, Sample, Your settings) |
+| Messages | Alert (Info, Success, Warning, Error), Toast, Dialog, Overlay, Empty state, Error state |
+| Navigation | Header (logged out, member), Mobile header, Footer, Tabs, Pagination, Side menu item, Logo |
+| Data display | Card, Stat tile, Key-value row, Check row, Table cell, Price-value bar, Score row, Step |
+
+Icons come from Lucide, the same set the app uses, at 16 px.
+
+## 4. Screens, in build order
+
+| Order | Screen | Who | States drawn |
+| --- | --- | --- | --- |
+| 1 | Home | Everyone | Default, typing with suggestions, invalid input, checking |
+| 2 | Stock check | Everyone | Loading; BUY, WAIT, AVOID; not enough data, not found, live data down, AI summary failed; the four tabs; watchlist, add holding and add alert with their results; member view; US stock |
+| 3 | Screener | Everyone | Saved scan, scanning, filter, no results, partly failed, member list picker |
+| 4 | How it works | Everyone | Simple, with formulas |
+| 5 | Simulator | Everyone | Empty, error, result |
+| 6 | Track record | Everyone | Building up, with results |
+| 7 | Terms and privacy | Everyone | Terms of use, privacy policy |
+| 8 | Sign up | Not logged in | Empty, errors, email already registered, sending, check your email, confirmed; with Google |
+| 9 | Log in | Not logged in | Empty, wrong format, wrong password, locked, logging in, after a reset; with Google |
+| 10 | Reset password | Not logged in | Request, error, sent, new password, errors, link expired; three emails |
+| 11 | My Page | Member | First visit, with data, account menu, logged out |
+| 12 | Watchlist | Member | Empty, list, removed with undo, add stock |
+| 13 | Portfolio | Member | Empty, holdings, record a sale, delete, deleted with undo, edit holding |
+| 14 | Alerts | Member | Empty, active, edit, reached |
+| 15 | Investment rules | Member | Default, edited, error, leave without saving, saved |
+| 16 | Verdict history | Member | Empty, list |
+| 17 | Analysis settings | Member | Default, edited with preview, error, saved, your formulas, formula error |
+| 18 | Account | Member | Default, password errors, delete account, deleted |
+
+Plus eight full-page errors (404, 401, 403, 429, 500, 503, 504, offline) and eight mobile screens.
+
+## 5. Rules of behaviour
+
+A frame shows one moment; these rules cover the rest. The full list is on page 00 Common.
+
+- **Input errors:** in red under the field. Format is checked when leaving the field, missing fields on submit, and focus moves to the first error.
+- **Server errors:** at the top of the card before login, as a red toast after login. One failed card never breaks the rest of the page.
+- **Loading:** a thin bar under the header and skeletons in the content. The header never reloads.
+- **Toasts:** bottom left, closed after 4 seconds. Errors stay until closed. Deletes offer Undo for 6 seconds.
+- **Numbers:** ¥1,291 and $231.40, percent with one decimal, + in green and − in red, dates as YYYY-MM-DD.
+- **Verdicts** always show the word, never colour alone. Saved data is always labelled as saved.
+- **Alerts** describe the member's own rule ("Your 10% trailing stop was reached"), never "sell now".
+
+## 6. Not drawn on purpose
+
+- **Japanese and Portuguese copies of every frame:** the texts come from the translation files. Portuguese is the longest and was used to check that key screens fit.
+- **Mobile versions of every screen:** they follow the mobile frames and the layout rules.
+- **Hover and focus states on every screen:** they come from the components.
+- **Google's own sign-in window:** it is Google's page.

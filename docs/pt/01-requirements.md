@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 01 Definição de Requisitos |
-| Versão | 1.1 |
+| Versão | 1.2 |
 | Atualizado | 2026-12-12 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.1](../01-requirements.md) |
+| Original | Tradução da [versão em inglês v1.2](../01-requirements.md) |
 
 ## 1. Visão geral
 
@@ -140,6 +140,7 @@ Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login
 | Requisito | Perfil | Fase |
 |---|---|---|
 | O usuário pode simular uma operação em ienes: quantidade, preço de compra e venda, dividendos, taxas, NISA ou conta tributável e, para ações dos EUA, o câmbio; o resultado mostra impostos e o preço de equilíbrio | Todos | 1 |
+| Qualquer pessoa pode ler como o veredito funciona, em palavras simples, com um exemplo de uma ação real e, se quiser, as fórmulas | Todos | 1 |
 | Qualquer pessoa pode ver como os vereditos COMPRAR passados se saíram contra o TOPIX, julgados por regras fixadas antes | Todos | 3 |
 | O usuário pode ler os termos de uso e a política de privacidade, e precisa aceitá-los ao se cadastrar | Todos | 2 |
 

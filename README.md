@@ -2,6 +2,12 @@
 
 > AI-powered stock analysis tool that gives you **BUY / WAIT / AVOID** verdicts backed by financial formulas, valuation models, and macro context.
 
+## Links
+
+- **Docs site** (English, Japanese, Portuguese): https://yanocv.github.io/stock-verdict/
+- **Live demo:** https://kabucheck-three.vercel.app
+- **Design (Figma):** https://www.figma.com/design/IXTsSLYcYgY8vC7BAqTlh6
+
 ---
 
 ## Tech Stack
