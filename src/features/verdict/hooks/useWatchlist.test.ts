@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useWatchlist, useWatchlistStore } from '../useWatchlist';
+import { useWatchlist, useWatchlistStore } from './useWatchlist';
 
 // ── localStorage mock ──────────────────────────────────────────────────────────
 const storage: Record<string, string> = {};

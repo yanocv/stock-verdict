@@ -1,6 +1,6 @@
 'use client';
 
-import { useMarket } from '@/hooks/useMarket';
+import { useMarket } from '@/features/market/hooks/useMarket';
 import type { MarketIndex } from '@/app/api/market/route';
 import { TrendingUp, TrendingDown, Minus, RefreshCw } from 'lucide-react';
 

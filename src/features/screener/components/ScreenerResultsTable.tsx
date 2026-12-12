@@ -1,6 +1,6 @@
 'use client';
 
-import { VerdictBadge } from '@/components/verdict/VerdictBadge';
+import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Minus, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';

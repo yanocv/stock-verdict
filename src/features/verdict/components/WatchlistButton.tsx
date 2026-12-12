@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Bookmark, BookmarkCheck, X, Tag, DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useWatchlist, type WatchlistTag, type WatchlistEntry } from '@/hooks/useWatchlist';
+import { useWatchlist, type WatchlistTag, type WatchlistEntry } from '@/features/verdict/hooks/useWatchlist';
 
 interface WatchlistButtonProps {
   ticker: string;

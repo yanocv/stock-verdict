@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { usePortfolio, usePortfolioActions } from '@/hooks/usePortfolio';
-import { PositionsTable } from '@/components/portfolio/PositionsTable';
-import { AddPositionForm } from '@/components/portfolio/AddPositionForm';
-import { AlertList } from '@/components/portfolio/AlertList';
-import { RulesEditor } from '@/components/portfolio/RulesEditor';
-import { RiskCard } from '@/components/portfolio/RiskCard';
+import { usePortfolio, usePortfolioActions } from '@/features/portfolio/hooks/usePortfolio';
+import { PositionsTable } from '@/features/portfolio/components/PositionsTable';
+import { AddPositionForm } from '@/features/portfolio/components/AddPositionForm';
+import { AlertList } from '@/features/portfolio/components/AlertList';
+import { RulesEditor } from '@/features/portfolio/components/RulesEditor';
+import { RiskCard } from '@/features/portfolio/components/RiskCard';
 
 /** Portfolio page (ENGINE_SPEC 5b step 2, CALCULATIONS §11): fetches, then cards render. */
 export default function PortfolioPage() {

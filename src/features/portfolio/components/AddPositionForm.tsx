@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { NewPositionInput } from '@/hooks/usePortfolio';
+import type { NewPositionInput } from '@/features/portfolio/hooks/usePortfolio';
 import type { Account } from '@/lib/db/portfolioStore';
 import { today } from './format';
 

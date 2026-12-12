@@ -3,8 +3,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ScreenerResultsTable } from '@/components/screener/ScreenerResultsTable';
-import { BasketCard } from '@/components/screener/BasketCard';
+import { ScreenerResultsTable } from '@/features/screener/components/ScreenerResultsTable';
+import { BasketCard } from '@/features/screener/components/BasketCard';
 import { ScanLine, Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';

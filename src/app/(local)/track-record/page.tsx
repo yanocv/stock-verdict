@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { useTrackRecord } from '@/hooks/useTrackRecord';
-import { TrackSummaryCard } from '@/components/track/TrackSummaryCard';
-import { CohortCard } from '@/components/track/CohortCard';
+import { useTrackRecord } from '@/features/track-record/hooks/useTrackRecord';
+import { TrackSummaryCard } from '@/features/track-record/components/TrackSummaryCard';
+import { CohortCard } from '@/features/track-record/components/CohortCard';
 import { TRACK_RULES } from '@/lib/track/evaluate';
 
 /** TOPIX track record (CALCULATIONS §12): fetched and judged on the server; cards render. */

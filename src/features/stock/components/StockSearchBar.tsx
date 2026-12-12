@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2 } from 'lucide-react';
-import { useSearchSuggestions } from '@/hooks/useSearchSuggestions';
+import { useSearchSuggestions } from '@/features/stock/hooks/useSearchSuggestions';
 
 interface StockSearchBarProps {
   onSearch: (ticker: string) => void;

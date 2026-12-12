@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { SimulatorCard, type SimulatorDefaults } from '@/components/simulator/SimulatorCard';
+import { SimulatorCard, type SimulatorDefaults } from '@/features/simulator/components/SimulatorCard';
 
 /** Prefill from the verdict card's link: ?ticker=8253.T&currency=JPY&buy=4819&sell=5600&shares=100 */
 function Simulator() {
