@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MarketDashboard } from '@/features/market/components/MarketDashboard';
 import { usePositionSize } from '@/features/portfolio/hooks/usePositionSize';
 import { VerdictResultPanel } from '@/features/verdict/components/VerdictResultPanel';
 import { useStock } from '../hooks/useStock';
 import { StockSearchBar } from './StockSearchBar';
-import { AnalyzingState, EmptyState, StockError } from './StockStates';
+import { AnalyzingState, SearchHint, StockError } from './StockStates';
 
 /**
  * Search plus result. Opened from the screener as /?ticker=XXXX: that stock, until the user searches another.
@@ -17,6 +16,12 @@ import { AnalyzingState, EmptyState, StockError } from './StockStates';
 export function StockCheck() {
   const urlTicker = useSearchParams().get('ticker')?.toUpperCase() ?? '';
   const [searched, setSearched] = useState('');
+  // A new ?ticker= (header search, screener link) wins over the last search on this page
+  const [lastUrlTicker, setLastUrlTicker] = useState(urlTicker);
+  if (urlTicker !== lastUrlTicker) {
+    setLastUrlTicker(urlTicker);
+    setSearched('');
+  }
   const ticker = searched || urlTicker;
   const submitted = ticker !== '';
 
@@ -32,12 +37,11 @@ export function StockCheck() {
       <div className="w-full max-w-lg">
         <StockSearchBar onSearch={setSearched} isLoading={isLoading} />
       </div>
-      <LanguageSwitcher />
       {!submitted && <MarketDashboard />}
       {isLoading && <AnalyzingState ticker={ticker} />}
       {isError && !isLoading && <StockError message={error?.message} />}
       {data && !isLoading && <VerdictResultPanel data={data} positionSize={positionSize ?? null} />}
-      {!submitted && !isLoading && <EmptyState />}
+      {!submitted && !isLoading && <SearchHint />}
     </>
   );
 }

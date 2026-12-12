@@ -1,0 +1,100 @@
+'use client';
+
+import { useState, type ComponentProps } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Menu, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
+import { LOCAL_FEATURES } from '@/lib/localFeatures';
+import { cn } from '@/lib/utils';
+import { HeaderSearch } from './HeaderSearch';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { Logo } from './Logo';
+import { LinkPendingBar } from './ProgressBar';
+
+const items = NAV_ITEMS.filter((i) => LOCAL_FEATURES || !i.localOnly);
+
+/** Figma part "Nav link": muted, darker on hover, blue and bold on the current page */
+function NavLink({ item, className, ...rest }: { item: NavItem } & Omit<ComponentProps<'a'>, 'href'>) {
+  const t = useTranslations('common');
+  const pathname = usePathname();
+  const active = !item.external && pathname === item.href;
+  const classes = cn(
+    'whitespace-nowrap rounded-sm py-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground',
+    active && 'font-semibold text-link hover:text-link',
+    className,
+  );
+  if (item.external) {
+    return (
+      <a {...rest} href={item.href} target="_blank" rel="noopener noreferrer" className={classes}>
+        {t(item.labelKey)}
+      </a>
+    );
+  }
+  return (
+    <Link {...rest} href={item.href} aria-current={active ? 'page' : undefined} className={classes}>
+      {t(item.labelKey)}
+      <LinkPendingBar />
+    </Link>
+  );
+}
+
+/**
+ * Figma parts "Header" (desktop, 64 high) and "Mobile header" (56 high, under
+ * 768 px): logo, search, links, language. The same on every page; it never
+ * reloads. Log in / Sign up and the member version come with accounts.
+ */
+export function SiteHeader() {
+  const t = useTranslations('common');
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b bg-card">
+      {/* Desktop */}
+      <div className="hidden h-header items-center gap-6 px-page md:flex">
+        <Logo label={t('logoHome')} />
+        <HeaderSearch className="w-full max-w-[400px]" />
+        <nav aria-label={t('navMain')} className="flex items-center gap-5">
+          {items.map((item) => <NavLink key={item.href} item={item} />)}
+        </nav>
+        <div className="flex-1" />
+        <LanguageSwitcher />
+      </div>
+
+      {/* Mobile */}
+      <div className="flex h-header-mobile items-center gap-2 px-page-mobile md:hidden">
+        <Logo label={t('logoHome')} />
+        <div className="flex-1" />
+        <Button variant="ghost" size="icon" aria-label={t('navSearch')} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
+          <Search />
+        </Button>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={t('navMenu')}>
+              <Menu />
+            </Button>
+          </SheetTrigger>
+          <SheetContent closeLabel={t('close')} aria-describedby={undefined}>
+            <SheetTitle className="text-subheading">{t('navMenu')}</SheetTitle>
+            <nav aria-label={t('navMain')} className="flex flex-col">
+              {items.map((item) => (
+                <SheetClose asChild key={item.href}>
+                  <NavLink item={item} className="py-2.5" />
+                </SheetClose>
+              ))}
+            </nav>
+            <LanguageSwitcher />
+          </SheetContent>
+        </Sheet>
+      </div>
+      {searchOpen && (
+        <div className="border-t px-page-mobile py-2 md:hidden">
+          <HeaderSearch autoFocus onDone={() => setSearchOpen(false)} />
+        </div>
+      )}
+    </header>
+  );
+}
