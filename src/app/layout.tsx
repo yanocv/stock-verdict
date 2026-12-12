@@ -4,8 +4,9 @@ import Providers from "./providers";
 import { bodyClassName } from "./fonts";
 import { LocaleHtmlLang } from "@/components/common/LocaleHtmlLang";
 
+// Page titles are English for now: the language is chosen in the browser, the server doesn't know it
 export const metadata: Metadata = {
-  title: "KabuCheck",
+  title: { default: "KabuCheck", template: "%s | KabuCheck" },
   description: "A clear stock verdict, explained.",
 };
 
