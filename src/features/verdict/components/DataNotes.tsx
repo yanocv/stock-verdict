@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { StockVerdictResponse } from '@/types';
+import { Alert } from '@/components/ui/alert';
 import { formatMoney } from '@/utils/format';
 import { dataWarningMessage } from '../utils';
 
@@ -18,15 +19,14 @@ export function DataNotes({ data }: { data: StockVerdictResponse }) {
         <p className="mt-1 text-xs text-muted-foreground">{t('missingData', { fields: verdict.missingData.join(', ') })}</p>
       )}
       {verdict.dataWarnings && verdict.dataWarnings.length > 0 && (
-        <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-          <p className="font-medium">{t('dataWarningsTitle')}</p>
-          <ul className="mt-1 list-disc pl-4">
+        <Alert variant="warning" title={t('dataWarningsTitle')} className="mt-2 text-note">
+          <ul className="list-disc pl-4">
             {verdict.dataWarnings.map((w) => {
               const m = dataWarningMessage(w);
               return <li key={w.code}>{t(m.key, m.values)}</li>;
             })}
           </ul>
-        </div>
+        </Alert>
       )}
       {filingCorrections && first && (
         <div className="mt-2 rounded-md border bg-background p-2 text-xs text-muted-foreground">

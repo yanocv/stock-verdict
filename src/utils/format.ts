@@ -66,12 +66,21 @@ export function formatPercent(value: number | null | undefined, digits = 1): str
   return missing(value) ? DASH : `${value.toFixed(digits)}%`;
 }
 
-/** A change already in percent, always signed: +1.23% / −1.23% */
-export function formatSignedPercent(value: number | null | undefined, digits = 2): string {
+/** A change already in percent: +0.8% / −0.8% (real minus sign), 0.0% when flat */
+export function formatSignedPercent(value: number | null | undefined, digits = 1): string {
   if (missing(value)) {
     return DASH;
   }
-  return `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(digits)}%`;
+  const abs = Math.abs(value).toFixed(digits);
+  if (Number(abs) === 0) {
+    return `${abs}%`;
+  }
+  return `${value > 0 ? '+' : '−'}${abs}%`;
+}
+
+/** A score out of 10 with one decimal: 6.7/10 */
+export function formatScore(value: number | null | undefined): string {
+  return missing(value) ? DASH : `${value.toFixed(1)}/10`;
 }
 
 /** A ratio shown as percent: 0.123 → 12.3% */
@@ -94,32 +103,68 @@ export function signClass(value: number | null | undefined): string {
   if (missing(value)) {
     return '';
   }
-  return value >= 0 ? 'text-green-600' : 'text-red-500';
+  if (value === 0) {
+    return 'text-muted-foreground';
+  }
+  return value > 0 ? 'text-up' : 'text-down';
 }
 
 const toDate = (d: Date | string | number) => (d instanceof Date ? d : new Date(d));
 
-/** 11 Dec 2026, 14:30 */
-export function formatDateTime(d: Date | string | number): string {
-  return toDate(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+/** Market time zones for "HH:mm JST" / "HH:mm ET" (05 Design, numbers and dates) */
+export const MARKET_ZONE = {
+  JST: 'Asia/Tokyo',
+  ET: 'America/New_York',
+} as const;
+export type MarketZone = keyof typeof MARKET_ZONE;
+
+/** Year, month, day, hour, minute of a date, in a time zone or the browser's */
+function parts(date: Date, zone?: MarketZone): Record<'year' | 'month' | 'day' | 'hour' | 'minute', string> {
+  const out = { year: '', month: '', day: '', hour: '', minute: '' };
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    ...(zone ? { timeZone: MARKET_ZONE[zone] } : {}),
+  });
+  for (const p of fmt.formatToParts(date)) {
+    if (p.type in out) {
+      out[p.type as keyof typeof out] = p.value;
+    }
+  }
+  return out;
 }
 
-/** 11 Dec 2026 */
-export function formatDate(d: Date | string | number | null | undefined): string {
+const valid = (d: Date) => !Number.isNaN(d.getTime());
+
+/** 2026-12-11 (local date, or the market's date when a zone is given) */
+export function formatDate(d: Date | string | number | null | undefined, zone?: MarketZone): string {
   if (d == null || d === '') {
     return DASH;
   }
   const date = toDate(d);
-  return Number.isNaN(date.getTime()) ? String(d) : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  if (!valid(date)) {
+    return String(d);
+  }
+  const p = parts(date, zone);
+  return `${p.year}-${p.month}-${p.day}`;
 }
 
-/** 14:30 */
-export function formatTime(d: Date | string | number): string {
-  return toDate(d).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+/** 14:30, or 14:30 JST with a market zone */
+export function formatTime(d: Date | string | number, zone?: MarketZone): string {
+  const date = toDate(d);
+  if (!valid(date)) {
+    return String(d);
+  }
+  const p = parts(date, zone);
+  return `${p.hour}:${p.minute}${zone ? ` ${zone}` : ''}`;
+}
+
+/** 2026-12-11 14:30, or 2026-12-11 14:30 JST with a market zone */
+export function formatDateTime(d: Date | string | number, zone?: MarketZone): string {
+  const date = toDate(d);
+  return valid(date) ? `${formatDate(date, zone)} ${formatTime(date, zone)}` : String(d);
 }
 
 /** Today as YYYY-MM-DD in local time (form defaults) */
 export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return formatDate(new Date());
 }

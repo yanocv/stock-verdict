@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Trade simulator' };
 /** Simulator (ENGINE_SPEC 5q, CALCULATIONS §11.3): no server data; the arithmetic runs in the browser from `src/lib` */
 export default function SimulatorPage() {
   return (
-    <PageShell width="md">
+    <PageShell>
       <SimulatorHeader />
       <Suspense>
         <SimulatorFromUrl />

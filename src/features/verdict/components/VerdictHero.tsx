@@ -5,8 +5,9 @@ import { Building2 } from 'lucide-react';
 import type { StockVerdictResponse } from '@/types';
 import type { PositionSize } from '@/lib/portfolio/positionSize';
 import { formatSavedDate } from '@/lib/demo/savedDate';
+import { DataBadge } from '@/components/common/DataBadge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatMoney } from '@/utils/format';
+import { formatMoney, formatScore } from '@/utils/format';
 import { LYNCH_CATEGORY_KEY } from '../constants';
 import { DataNotes } from './DataNotes';
 import { DividendLine } from './DividendLine';
@@ -38,9 +39,7 @@ export function VerdictHero({ data, positionSize }: { data: StockVerdictResponse
 
           <div className="text-right flex flex-col items-end gap-2">
             {data.savedAsOf && (
-              <span className="text-xs font-medium rounded-full bg-info text-primary px-2.5 py-0.5">
-                {t('savedDataAsOf', { date: formatSavedDate(data.savedAsOf) })}
-              </span>
+              <DataBadge type="saved">{t('savedDataBadge', { date: formatSavedDate(data.savedAsOf) })}</DataBadge>
             )}
             <div className="text-3xl font-bold">{formatMoney(overview.currentPrice, currency)}</div>
             <div className="text-xs text-muted-foreground">
@@ -58,12 +57,12 @@ export function VerdictHero({ data, positionSize }: { data: StockVerdictResponse
 
       <CardContent>
         <div className="flex flex-wrap items-center gap-4 p-4 rounded-lg bg-muted/50">
-          <VerdictBadge recommendation={verdict.recommendation} className="text-lg px-4 py-1" />
+          <VerdictBadge recommendation={verdict.recommendation} size="lg" />
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-4 text-sm">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <span>
-                {t('score')}: <span className="font-bold text-base">{verdict.scores.overall}/10</span>
+                {t('score')}: <span className="font-bold text-base">{formatScore(verdict.scores.overall)}</span>
               </span>
               <span>
                 {t('confidence')}: <span className="font-bold text-base">{verdict.confidence}%</span>

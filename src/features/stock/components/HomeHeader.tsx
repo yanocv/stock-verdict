@@ -28,7 +28,7 @@ export function HomeHeader() {
       <VerdictLegend />
       <h1 className="text-4xl font-bold tracking-tight">{t('appTitle')}</h1>
       <p className="text-muted-foreground text-base">{t('appSubtitle')}</p>
-      <nav className="flex flex-wrap justify-center gap-2">
+      <nav className="flex w-full flex-wrap justify-center gap-2">
         {links.map(({ href, icon: Icon, labelKey }) => (
           <Link
             key={href}

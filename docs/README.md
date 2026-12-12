@@ -1,7 +1,6 @@
 # KabuCheck documentation
 
-> **Docs-first phase** (owner decision, 2026-11-19): coding is paused. Every document below is written and approved first; the code is then revisited and built against them.
-> Exception (owner, 2026-11-23): targeted verdict fixes resumed because BUY verdicts were practically impossible; each is documented in `CALCULATIONS.md` and `ENGINE_SPEC.md` as usual.
+> **Docs and code in parallel** (owner decision, 2026-12-12): the docs-first phase (2026-11-19 to 2026-12-12) has ended. Code work resumes and is built against documents 1–5; screens follow 4 Screen Transitions and 5 Design (Figma). Documents 6–11 are still written in order alongside the code, and every rule is still documented in the same change.
 > Website: the numbered documents are published at https://yanocv.github.io/stock-verdict/ (VitePress; `npm run docs:dev` to preview; config in `.vitepress/`). Working notes (`CALCULATIONS.md`, `ENGINE_SPEC.md` and others) stay in the repo and are not published.
 > Language: **English**. Format: **Markdown** in this folder (diagrams in Mermaid), plus **Excel** (`.xlsx`) for the table-heavy documents.
 

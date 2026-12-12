@@ -1,5 +1,6 @@
-/** Date and time saved data was taken, in the reader's locale (client-safe: no file access) */
-export function formatSavedDate(iso: string, locale?: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+import { formatDateTime } from '@/utils/format';
+
+/** Date and time saved data was taken: 2026-12-10 16:05 (client-safe: no file access) */
+export function formatSavedDate(iso: string): string {
+  return formatDateTime(iso);
 }

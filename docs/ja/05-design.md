@@ -27,7 +27,7 @@ KabuCheck のすべての画面の詳細デザイン（Figma）です。開発�
 
 ## 2. ファンデーション
 
-色、文字スタイル、余白、角丸は Figma の変数とスタイルで定義しています。名前はコードの CSS 変数と同じです（例：`color/bg/primary` → `var(--color-bg-primary)`）。
+色、文字スタイル、余白、角丸は Figma の変数とスタイルで定義しています。コードでは `src/app/globals.css` のテーマ変数に対応します（例：`color/bg/primary` → `--primary`、`color/verdict/buy` → `--buy`）。
 
 | トークン | 値 | 用途 |
 | --- | --- | --- |
@@ -42,9 +42,31 @@ KabuCheck のすべての画面の詳細デザイン（Figma）です。開発�
 - **文字：** 欧文は Inter、日本語は Noto Sans JP。タイトル 24、見出し 18、本文 14、注記 12。数字は等幅数字。
 - **レイアウト：** デスクトップは幅 1440、左右 32 px の余白で全幅を使う。モバイルは幅 390、余白 16 px。768 px で切り替える。
 
+Figma の変数と CSS 変数の対応（Tailwind のクラス名は `--` を外した名前：`bg-primary`、`text-up`、`h-control-m`、`shadow-card`、`text-body` など）：
+
+| Figma の変数 | CSS 変数 |
+| --- | --- |
+| `color/bg/page` · `surface` · `subtle` · `hover` · `disabled` | `--background` · `--card` (`--popover`) · `--subtle` (`--muted`, `--secondary`) · `--hover` · `--disabled` |
+| `color/bg/primary` · `primary-hover` · `danger` · `inverse` | `--primary` · `--primary-hover` · `--destructive` · `--inverse` |
+| `color/bg/skeleton` · `changed` | `--skeleton` · `--changed` |
+| `color/bg/info` · `success` · `warning` · `error` | `--info` · `--success` · `--warning-bg` · `--error` |
+| `color/text/default` · `muted` · `subtle` · `placeholder` | `--foreground` · `--muted-foreground` · `--subtle-foreground` · `--placeholder` |
+| `color/text/on-primary` · `link` · `up` · `down` · `warning` | `--primary-foreground` · `--link` · `--up` · `--down` · `--warning` |
+| `color/text/on-info` · `on-success` · `on-warning` · `on-error` | `--info-foreground` · `--success-foreground` · `--warning-foreground` · `--error-foreground` |
+| `color/border/default` · `strong` · `focus` · `focus-ring` · `error` | `--border` · `--border-strong` (`--input`) · `--ring` · `--focus-ring` · `--border-error` |
+| `color/border/info` · `success` · `warning` · `error-soft` | `--info-border` · `--success-border` · `--warning-border` · `--error-border` |
+| `color/verdict/buy` · `wait` · `avoid` (塗り / 文字) | `--buy` / `--buy-foreground` · `--wait` / `--wait-foreground` · `--avoid` / `--avoid-foreground` |
+| `color/chart/range` · `accent` | `--chart-range` · `--chart-accent` |
+| `radius/sm` · `md` · `lg` · `xl` · `full` | `--radius-sm` 6 · `--radius-md` 8 · `--radius-lg` 12 · `--radius-xl` 14 · `rounded-full` |
+| `size/control-l` · `control-m` · `control-s` · `input` | `--spacing-control-l` 44 · `--spacing-control-m` 36 · `--spacing-control-s` 32 · `--spacing-input` 40 |
+| `size/header` · `page-padding` (モバイル 56 / 16) | `--size-header` (`--spacing-header`, `-mobile`) · `--size-page-padding` (`--spacing-page`, `-mobile`) |
+| エフェクト Card · Popover · Dialog · Focus ring | `--shadow-card` · `--shadow-popover` · `--shadow-dialog` · 3 px `--focus-ring`（`:focus-visible` 時） |
+| 文字スタイル Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
+| 文字スタイル Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` （サイズ、行の高さ、字間、太さをまとめて指定） |
+
 ## 3. コンポーネント
 
-すべての画面はこのパーツだけで作ります。バリアント名はコードの props と同じです。
+すべての画面はこのパーツだけで作ります。各パーツは shadcn のコンポーネント（`src/components/ui`）または共通コンポーネント（`src/components/common`）に対応します。
 
 | グループ | パーツ |
 | --- | --- |

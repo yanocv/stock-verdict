@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-sm border px-2 py-0.5 text-caption font-semibold transition-colors",
   {
     variants: {
       variant: {
@@ -15,6 +15,8 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
+        /** Figma part "Tag": neutral label (try-tickers, account type, sector) */
+        tag: "border-border bg-background font-normal text-muted-foreground",
         buy: "rounded-full border-transparent bg-buy text-buy-foreground",
         wait: "rounded-full border-transparent bg-wait text-wait-foreground",
         avoid: "rounded-full border-transparent bg-avoid text-avoid-foreground",

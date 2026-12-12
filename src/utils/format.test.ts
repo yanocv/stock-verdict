@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DASH, formatBigMoney, formatDate, formatMoney, formatNumber, formatPercent, formatPerShare, formatRatio,
-  formatSignedPercent, formatSignedRatio, formatWeight, signClass,
+  formatDateTime, formatScore, formatSignedPercent, formatSignedRatio, formatTime, formatWeight, signClass,
 } from './format';
 
 describe('formatMoney', () => {
@@ -36,8 +36,11 @@ describe('formatBigMoney', () => {
 describe('percent formats', () => {
   it('formats values already in percent', () => {
     expect(formatPercent(12.345)).toBe('12.3%');
-    expect(formatSignedPercent(1.234)).toBe('+1.23%');
-    expect(formatSignedPercent(-1.234)).toBe('−1.23%');
+    expect(formatSignedPercent(1.234)).toBe('+1.2%');
+    expect(formatSignedPercent(-1.234)).toBe('−1.2%');
+    expect(formatSignedPercent(1.234, 2)).toBe('+1.23%');
+    expect(formatSignedPercent(0)).toBe('0.0%');
+    expect(formatSignedPercent(-0.04)).toBe('0.0%');
   });
 
   it('formats ratios', () => {
@@ -56,8 +59,9 @@ describe('percent formats', () => {
 
 describe('signClass', () => {
   it('colours gains and losses', () => {
-    expect(signClass(0.1)).toBe('text-green-600');
-    expect(signClass(-0.1)).toBe('text-red-500');
+    expect(signClass(0.1)).toBe('text-up');
+    expect(signClass(-0.1)).toBe('text-down');
+    expect(signClass(0)).toBe('text-muted-foreground');
     expect(signClass(null)).toBe('');
   });
 });
@@ -66,5 +70,32 @@ describe('formatDate', () => {
   it('shows a dash when there is no date and the raw text when it cannot be read', () => {
     expect(formatDate(null)).toBe(DASH);
     expect(formatDate('soon')).toBe('soon');
+  });
+});
+
+describe('dates and times (05 Design: YYYY-MM-DD, HH:mm with the market zone)', () => {
+  const iso = '2026-12-11T05:42:00Z';
+
+  it('shows the date as YYYY-MM-DD', () => {
+    expect(formatDate(iso, 'JST')).toBe('2026-12-11');
+    expect(formatDate(iso, 'ET')).toBe('2026-12-11');
+    expect(formatDate('2026-12-31T20:00:00Z', 'JST')).toBe('2027-01-01');
+  });
+
+  it('shows the time as HH:mm with the zone name', () => {
+    expect(formatTime(iso, 'JST')).toBe('14:42 JST');
+    expect(formatTime(iso, 'ET')).toBe('00:42 ET');
+    expect(formatDateTime(iso, 'JST')).toBe('2026-12-11 14:42 JST');
+  });
+
+  it('uses the browser zone without a market', () => {
+    expect(formatDateTime(iso)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+  });
+});
+
+describe('formatScore', () => {
+  it('shows one decimal out of 10', () => {
+    expect(formatScore(6.66)).toBe('6.7/10');
+    expect(formatScore(null)).toBe(DASH);
   });
 });

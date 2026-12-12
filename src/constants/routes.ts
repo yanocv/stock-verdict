@@ -7,6 +7,12 @@ export const ROUTES = {
   TRACK_RECORD: '/track-record',
 } as const;
 
+/** Pages outside the app: the docs site (How it works is a docs page for now, 04 Screen Transitions) */
+export const EXTERNAL_LINKS = {
+  DOCS: 'https://yanocv.github.io/stock-verdict/',
+  HOW_IT_WORKS: 'https://yanocv.github.io/stock-verdict/verdict-engine',
+} as const;
+
 /** Home with one stock opened (the screener's links use this) */
 export function stockHref(ticker: string): string {
   return `${ROUTES.HOME}?${new URLSearchParams({ ticker }).toString()}`;

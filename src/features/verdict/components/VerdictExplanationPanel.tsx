@@ -100,7 +100,7 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
         <CardContent className="pt-4 pb-4">
           <div className="flex flex-wrap items-start gap-4">
             <div className="flex items-center gap-3">
-              <VerdictBadge recommendation={recommendation} className="text-base px-4 py-1" />
+              <VerdictBadge recommendation={recommendation} size="lg" />
               <div>
                 <span className="text-2xl font-bold tabular-nums">{scores.overall.toFixed(1)}</span>
                 <span className="text-muted-foreground text-sm">/10</span>

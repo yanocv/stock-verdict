@@ -4,6 +4,7 @@ import { Loader2, ScanLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { ErrorText } from '@/components/common/StatusMessage';
+import { DataBadge } from '@/components/common/DataBadge';
 import { formatSavedDate } from '@/lib/demo/savedDate';
 import type { ScreenerScan } from '../hooks/useScreenerScan';
 import { formatDateTime } from '@/utils/format';
@@ -30,9 +31,7 @@ export function ScanControls({ scan, total }: { scan: ScreenerScan; total: numbe
       {(scanning || (done && processed > 0)) && <ScanProgress scanning={scanning} processed={processed} total={total} />}
 
       {savedAsOf && (
-        <span className="text-xs font-medium rounded-full bg-info text-primary px-2.5 py-0.5">
-          {t('savedDataAsOf', { date: formatSavedDate(savedAsOf) })}
-        </span>
+        <DataBadge type="sample">{t('sampleDataScan', { date: formatSavedDate(savedAsOf) })}</DataBadge>
       )}
 
       {scannedAt && !savedAsOf && (

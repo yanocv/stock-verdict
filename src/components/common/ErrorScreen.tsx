@@ -1,33 +1,36 @@
 'use client';
 
-import { RotateCcw } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { ROUTES } from '@/constants/routes';
 import { useReportError } from '@/hooks/useReportError';
-import { FullPageMessage } from './PageMessage';
+import { ErrorState } from './ErrorState';
 
 type Props = {
   error: Error & { digest?: string };
   retry: () => void;
 };
 
-/** Full-screen error with Retry; shared by app/error.tsx and app/global-error.tsx */
+/** Whole page that couldn't load, with Try again; shared by app/error.tsx and app/global-error.tsx */
 export function ErrorScreen({ error, retry }: Props) {
   const t = useTranslations('common');
   useReportError(error);
-  // Server errors reach the browser without details; the digest matches the server log
-  const lines = [t('errorPageBody'), ...(error.digest ? [t('errorPageId', { id: error.digest })] : [])];
-
   return (
-    <FullPageMessage
-      type="error"
+    <ErrorState
+      tone="error"
+      code={t('errorPageCode')}
       title={t('errorPageTitle')}
-      lines={lines}
-      action={
-        <Button onClick={retry} className="gap-2">
-          <RotateCcw className="w-4 h-4" />
-          {t('errorPageRetry')}
-        </Button>
+      body={t('errorPageBody')}
+      // Server errors reach the browser without details; the digest matches the server log
+      detail={error.digest ? t('errorPageId', { id: error.digest }) : undefined}
+      actions={
+        <>
+          <Button onClick={retry}>{t('errorPageRetry')}</Button>
+          <Button variant="outline" asChild>
+            <Link href={ROUTES.HOME}>{t('goHome')}</Link>
+          </Button>
+        </>
       }
     />
   );
