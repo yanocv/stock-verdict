@@ -18,7 +18,7 @@ export function AnalyzingState({ ticker }: { ticker: string }) {
 export function StockError({ message }: { message?: string }) {
   const t = useTranslations('common');
   return (
-    <div className="flex items-start gap-3 p-4 rounded-lg border border-red-200 bg-red-50 text-red-800 w-full max-w-lg">
+    <div className="flex items-start gap-3 p-4 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive w-full max-w-lg">
       <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
       <div>
         <p className="font-semibold text-sm">{t('errorTitle')}</p>
