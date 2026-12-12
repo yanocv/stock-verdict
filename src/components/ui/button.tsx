@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Figma part "Button" (00 Common): Primary, Secondary, Ghost, Danger; sizes
- * L 44, M 36, S 32; grey when disabled; `loading` = spinner + disabled, label stays.
+ * L 44, M 36, S 32; grey when disabled; `loading` = spinner + disabled, label and colour stay.
  * shadcn names are kept: default = Primary, outline = Secondary, destructive = Danger.
  */
 const buttonVariants = cva(
@@ -16,9 +16,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-disabled disabled:text-placeholder",
+          "bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-disabled disabled:text-placeholder aria-busy:disabled:bg-primary aria-busy:disabled:text-primary-foreground",
         outline:
-          "border border-border-strong bg-card text-foreground hover:bg-hover disabled:border-border disabled:text-placeholder",
+          "border border-border-strong bg-card text-foreground hover:bg-hover disabled:border-border disabled:text-placeholder aria-busy:disabled:border-border-strong aria-busy:disabled:text-foreground",
         ghost:
           "text-link hover:bg-info disabled:text-placeholder",
         destructive:
@@ -29,6 +29,9 @@ const buttonVariants = cva(
         /** One option of a Segmented control; aria-pressed marks the chosen one */
         segment:
           "rounded-sm text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-card",
+        /** Figma part "Tag" when clickable (try-tickers on Home): page grey, hover bg/hover */
+        tag:
+          "rounded-sm border border-border bg-background font-normal text-muted-foreground hover:bg-hover hover:text-foreground",
       },
       size: {
         lg: "h-control-l px-[18px] text-body",
@@ -37,6 +40,7 @@ const buttonVariants = cva(
         icon: "size-control-m",
         "icon-sm": "size-control-s",
         segment: "h-7 px-3 text-note",
+        tag: "h-[22px] gap-1 px-2 text-caption",
       },
     },
     compoundVariants: [
