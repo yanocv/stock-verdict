@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter, Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-import { LocaleHtmlLang } from "@/components/LocaleHtmlLang";
+import { LocaleHtmlLang } from "@/components/common/LocaleHtmlLang";
 
 // Inter for Latin text, Noto Sans JP for Japanese (stopgap until 05 Design)
 const inter = Inter({

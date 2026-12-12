@@ -342,5 +342,14 @@
   "drvWhyStaffCosts": "人件費が上がる",
   "drvWhyIngredients": "原材料・包装材が高くなる",
   "drvWhyHighDebt": "借入が自己資本を上回り、利払いが増える",
-  "savedDataAsOf": "{date} 時点の保存データ"
+  "savedDataAsOf": "{date} 時点の保存データ",
+  "scrTitle": "日経平均スクリーナー",
+  "scrSubtitle": "日経平均の全{total}銘柄を、個別銘柄の検索と同じ分析で調べ、スコア順に並べます。全件のスキャンは2〜3分ほどかかり、結果は届いた順に表示されます。",
+  "scrRun": "BUY銘柄を探す",
+  "scrRunAgain": "もう一度スキャン",
+  "scrStop": "スキャンを停止",
+  "scrScanning": "スキャン中…",
+  "scrComplete": "完了",
+  "scrError": "エラー: {message}",
+  "scrFootnote": "スコアは個別銘柄の検索と同じ判定エンジンで計算しています。投資助言ではありません。"
 }

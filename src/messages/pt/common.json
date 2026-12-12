@@ -342,5 +342,14 @@
   "drvWhyStaffCosts": "os custos com funcionários sobem",
   "drvWhyIngredients": "ingredientes e embalagens ficam mais caros",
   "drvWhyHighDebt": "a dívida é maior que o patrimônio, então os juros pesam mais",
-  "savedDataAsOf": "Dados salvos em {date}"
+  "savedDataAsOf": "Dados salvos em {date}",
+  "scrTitle": "Screener do Nikkei",
+  "scrSubtitle": "Analisa as {total} ações do Nikkei 225 com a mesma análise da busca individual e as ordena pela pontuação. Uma varredura completa leva cerca de 2–3 minutos; os resultados aparecem à medida que chegam.",
+  "scrRun": "Encontrar ações BUY",
+  "scrRunAgain": "Analisar de novo",
+  "scrStop": "Parar varredura",
+  "scrScanning": "Analisando…",
+  "scrComplete": "Concluído",
+  "scrError": "Erro: {message}",
+  "scrFootnote": "As pontuações vêm do mesmo motor de veredito da busca individual. Não é recomendação de investimento."
 }

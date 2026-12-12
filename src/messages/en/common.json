@@ -342,5 +342,14 @@
   "drvWhyStaffCosts": "staff costs rise",
   "drvWhyIngredients": "ingredients and packaging cost more",
   "drvWhyHighDebt": "debt is more than equity, so interest costs rise",
-  "savedDataAsOf": "Saved data as of {date}"
+  "savedDataAsOf": "Saved data as of {date}",
+  "scrTitle": "Nikkei Stock Screener",
+  "scrSubtitle": "Scans all {total} Nikkei 225 stocks with the same analysis as a single-stock search and ranks them by score. A full scan takes about 2–3 minutes; results appear as they come in.",
+  "scrRun": "Find BUY stocks",
+  "scrRunAgain": "Run again",
+  "scrStop": "Stop scan",
+  "scrScanning": "Scanning…",
+  "scrComplete": "Complete",
+  "scrError": "Error: {message}",
+  "scrFootnote": "Scores come from the same verdict engine as a single-stock search. Not financial advice."
 }
