@@ -1,20 +1,18 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { useLangStore } from '@/state/langStore';
+import { useTranslations } from 'next-intl';
+import { ChoiceGroup } from '@/components/common/ChoiceGroup';
+import { useLangStore, type Locale } from '@/state/langStore';
 
-const LANGUAGES = ['en', 'ja', 'pt'] as const;
+const LANGUAGES: { value: Locale; label: string }[] = [
+  { value: 'en', label: 'EN' },
+  { value: 'ja', label: 'JA' },
+  { value: 'pt', label: 'PT' },
+];
 
 /** EN / JA / PT buttons; the choice is saved in the browser (langStore) */
 export function LanguageSwitcher() {
+  const t = useTranslations('common');
   const { locale, setLocale } = useLangStore();
-  return (
-    <div className="flex gap-2">
-      {LANGUAGES.map((lang) => (
-        <Button key={lang} variant={locale === lang ? 'default' : 'outline'} size="sm" onClick={() => setLocale(lang)}>
-          {lang.toUpperCase()}
-        </Button>
-      ))}
-    </div>
-  );
+  return <ChoiceGroup label={t('switchLanguage')} options={LANGUAGES} value={locale} onChange={setLocale} />;
 }
