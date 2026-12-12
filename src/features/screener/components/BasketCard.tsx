@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { ShoppingBasket } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import { formatPercent } from '@/utils/format';
 
 interface Props {
   results: ScreenerResult[];
@@ -42,7 +43,7 @@ export function BasketCard({ results, done }: Props) {
                   {b.ticker}
                 </Link>{' '}
                 <span className="text-muted-foreground">{b.name}</span>{' '}
-                <span className="text-xs">{weight.toFixed(1)}%</span>
+                <span className="text-xs">{formatPercent(weight)}</span>
               </li>
             ))}
           </ul>

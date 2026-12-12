@@ -1,88 +1,83 @@
 'use client';
 
-import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
-import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown, Minus, ExternalLink, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
+import { AlertTriangle, ExternalLink, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import { stockHref } from '@/constants/routes';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import { cn } from '@/lib/utils';
+import { DASH, formatMoney, formatSignedPercent } from '@/utils/format';
+import { SCORE_TEXT_CLASS, scoreTone } from '@/utils/score';
+import { countByVerdict, sortResults } from '../utils';
 
 interface Props {
   results: ScreenerResult[];
 }
 
-function scoreColor(score: number): string {
-  if (score > 7) {return 'text-green-600 dark:text-green-400';}
-  if (score >= 4) {return 'text-yellow-600 dark:text-yellow-400';}
-  return 'text-red-600 dark:text-red-400';
-}
+/** Column headings; `wide` columns only show on larger screens */
+const COLUMNS: { key: string; numeric?: boolean; wide?: 'sm' | 'md' }[] = [
+  { key: 'scrColVerdict' },
+  { key: 'scrColScore' },
+  { key: 'scrColTicker' },
+  { key: 'scrColCompany', wide: 'sm' },
+  { key: 'scrColPrice', numeric: true },
+  { key: 'scrColFairValue', numeric: true, wide: 'md' },
+  { key: 'scrColUpside', numeric: true, wide: 'md' },
+];
 
-function upsideIcon(upside: number | null) {
-  if (upside === null) {return <Minus className="w-3 h-3 text-muted-foreground" />;}
-  if (upside > 5)  {return <TrendingUp  className="w-3 h-3 text-green-500" />;}
-  if (upside < -5) {return <TrendingDown className="w-3 h-3 text-red-500" />;}
+const WIDE_CLASS = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell' } as const;
+
+/** Upside of more than ±5% gets an arrow; smaller moves count as flat */
+function UpsideIcon({ upside }: { upside: number }) {
+  if (upside > 5) {
+    return <TrendingUp className="w-3 h-3 text-green-500" />;
+  }
+  if (upside < -5) {
+    return <TrendingDown className="w-3 h-3 text-red-500" />;
+  }
   return <Minus className="w-3 h-3 text-muted-foreground" />;
 }
 
 export function ScreenerResultsTable({ results }: Props) {
   const t = useTranslations('common');
-  // Sort: BUY first (score desc), then WAIT, then AVOID — errors last
-  const sorted = [...results].sort((a, b) => {
-    const order = { BUY: 0, WAIT: 1, AVOID: 2 };
-    const oa = a.error ? 3 : (order[a.recommendation] ?? 2);
-    const ob = b.error ? 3 : (order[b.recommendation] ?? 2);
-    if (oa !== ob) {return oa - ob;}
-    return b.score - a.score;
-  });
-
-  if (sorted.length === 0) {return null;}
-
-  const buys  = sorted.filter((r) => !r.error && r.recommendation === 'BUY').length;
-  const waits = sorted.filter((r) => !r.error && r.recommendation === 'WAIT').length;
-  const avoids = sorted.filter((r) => !r.error && r.recommendation === 'AVOID').length;
+  const sorted = sortResults(results);
+  if (sorted.length === 0) {
+    return null;
+  }
+  const counts = countByVerdict(sorted);
 
   return (
     <div className="w-full space-y-4">
-      {/* Summary chips */}
       <div className="flex gap-3 flex-wrap text-sm">
-        <span className="px-2.5 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
-          {buys} BUY
-        </span>
-        <span className="px-2.5 py-1 rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 font-medium">
-          {waits} WAIT
-        </span>
-        <span className="px-2.5 py-1 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-medium">
-          {avoids} AVOID
-        </span>
+        {(['BUY', 'WAIT', 'AVOID'] as const).map((v) => (
+          <span key={v} className="inline-flex items-center gap-1.5 font-medium">
+            <span className="tabular-nums">{counts[v]}</span>
+            <VerdictBadge recommendation={v} />
+          </span>
+        ))}
       </div>
 
-      {/* Table */}
-      <div className="rounded-lg border overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-              <th className="text-left p-3 font-medium">Verdict</th>
-              <th className="text-left p-3 font-medium">Score</th>
-              <th className="text-left p-3 font-medium">Ticker</th>
-              <th className="text-left p-3 font-medium hidden sm:table-cell">Company</th>
-              <th className="text-right p-3 font-medium">Price</th>
-              <th className="text-right p-3 font-medium hidden md:table-cell">Fair Value</th>
-              <th className="text-right p-3 font-medium hidden md:table-cell">Upside</th>
-              <th className="p-3" />
-            </tr>
-          </thead>
-          <tbody>
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40">
+              {COLUMNS.map((col) => (
+                <TableHead key={col.key} className={cn('uppercase tracking-wide', col.numeric && 'text-right', col.wide && WIDE_CLASS[col.wide])}>
+                  {t(col.key)}
+                </TableHead>
+              ))}
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sorted.map((r) => (
-              <tr
-                key={r.ticker}
-                className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${
-                  r.error ? 'opacity-40' : ''
-                }`}
-              >
-                <td className="p-3">
+              <TableRow key={r.ticker} className={cn(r.error && 'opacity-40')}>
+                <TableCell>
                   {r.error ? (
-                    <span className="text-xs text-muted-foreground">—</span>
+                    <span className="text-xs text-muted-foreground">{DASH}</span>
                   ) : (
                     <span className="inline-flex items-center gap-1">
                       <VerdictBadge recommendation={r.recommendation} />
@@ -93,31 +88,27 @@ export function ScreenerResultsTable({ results }: Props) {
                       )}
                     </span>
                   )}
-                </td>
-                <td className="p-3">
-                  <span className={`font-semibold tabular-nums ${scoreColor(r.score)}`}>
-                    {r.error ? '—' : r.score.toFixed(1)}
+                </TableCell>
+                <TableCell>
+                  <span className={cn('font-semibold tabular-nums', SCORE_TEXT_CLASS[scoreTone(r.score)])}>
+                    {r.error ? DASH : r.score.toFixed(1)}
                   </span>
-                </td>
-                <td className="p-3 font-mono font-medium">{r.ticker.replace('.T', '')}</td>
-                <td className="p-3 text-muted-foreground hidden sm:table-cell">{r.name}</td>
-                <td className="p-3 text-right tabular-nums">
-                  {r.currentPrice > 0
-                    ? `¥${r.currentPrice.toLocaleString()}`
-                    : '—'}
-                </td>
-                <td className="p-3 text-right tabular-nums hidden md:table-cell text-muted-foreground">
-                  {r.fairValue !== null ? `¥${Math.round(r.fairValue).toLocaleString()}` : '—'}
-                </td>
-                <td className="p-3 text-right hidden md:table-cell">
+                </TableCell>
+                <TableCell className="font-mono font-medium">{r.ticker.replace('.T', '')}</TableCell>
+                <TableCell className={cn('text-muted-foreground', WIDE_CLASS.sm)}>{r.name}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.currentPrice > 0 ? formatMoney(r.currentPrice, r.currency) : DASH}</TableCell>
+                <TableCell className={cn('text-right tabular-nums text-muted-foreground', WIDE_CLASS.md)}>
+                  {formatMoney(r.fairValue, r.currency, { max: 0 })}
+                </TableCell>
+                <TableCell className={cn('text-right', WIDE_CLASS.md)}>
                   {r.upside !== null ? (
-                    <span className={`flex items-center justify-end gap-1 ${r.upside > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
-                      {upsideIcon(r.upside)}
-                      <span className="tabular-nums">{r.upside > 0 ? '+' : ''}{r.upside}%</span>
+                    <span className={cn('flex items-center justify-end gap-1', r.upside > 0 ? 'text-green-600' : 'text-red-500')}>
+                      <UpsideIcon upside={r.upside} />
+                      <span className="tabular-nums">{formatSignedPercent(r.upside, 0)}</span>
                     </span>
-                  ) : '—'}
-                </td>
-                <td className="p-3 text-right">
+                  ) : DASH}
+                </TableCell>
+                <TableCell className="text-right">
                   {!r.error && (
                     <Button asChild variant="outline" size="sm" className="gap-1 text-xs">
                       <Link href={stockHref(r.ticker)}>
@@ -126,11 +117,11 @@ export function ScreenerResultsTable({ results }: Props) {
                       </Link>
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
