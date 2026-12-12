@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 01 Definição de Requisitos |
-| Versão | 1.0 |
-| Atualizado | 2026-12-10 |
+| Versão | 1.1 |
+| Atualizado | 2026-12-12 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.0](../01-requirements.md) |
+| Original | Tradução da [versão em inglês v1.1](../01-requirements.md) |
 
 ## 1. Visão geral
 
@@ -45,103 +45,103 @@ O KabuCheck tem dois tipos de usuário: quem não fez login e os membros. A aná
 
 ## 3. Requisitos funcionais
 
-Os requisitos estão agrupados por área. Cada um tem um ID, usado nos documentos de design e nos tickets, e a fase de lançamento a que pertence (seção 7).
+Os requisitos estão agrupados por área. Cada um mostra quem pode usá-lo e a fase de lançamento a que pertence (seção 7).
 
 ### 3-1. Conta
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-ACC-01 | O usuário pode se cadastrar com e-mail e senha ou com uma conta Google | Sem login | 2 |
-| F-ACC-02 | O usuário confirma o e-mail antes do primeiro login | Sem login | 2 |
-| F-ACC-03 | O usuário pode fazer login e logout | Todos | 2 |
-| F-ACC-04 | O usuário pode redefinir a senha esquecida por e-mail | Sem login | 2 |
-| F-ACC-05 | O membro pode alterar perfil, e-mail, senha e idioma | Membro | 2 |
-| F-ACC-06 | O membro pode excluir a conta e todos os seus dados | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O usuário pode se cadastrar com e-mail e senha ou com uma conta Google | Sem login | 2 |
+| O usuário confirma o e-mail antes do primeiro login | Sem login | 2 |
+| O usuário pode fazer login e logout | Todos | 2 |
+| O usuário pode redefinir a senha esquecida por e-mail | Sem login | 2 |
+| O membro pode alterar perfil, e-mail, senha e idioma | Membro | 2 |
+| O membro pode excluir a conta e todos os seus dados | Membro | 2 |
 
 ### 3-2. Minha página
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-MYP-01 | Após o login, o membro vai para Minha página | Membro | 2 |
-| F-MYP-02 | Minha página mostra um resumo da carteira: valor total, resultado e o veredito de cada posição | Membro | 2 |
-| F-MYP-03 | Minha página lista as ações da lista cujo veredito mudou desde a última visita | Membro | 2 |
-| F-MYP-04 | Minha página mostra os alertas disparados e as próximas datas de resultados das ações acompanhadas | Membro | 2 |
-| F-MYP-05 | Minha página mostra as ações analisadas recentemente | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| Após o login, o membro vai para Minha página | Membro | 2 |
+| Minha página mostra um resumo da carteira: valor total, resultado e o veredito de cada posição | Membro | 2 |
+| Minha página lista as ações da lista cujo veredito mudou desde a última visita | Membro | 2 |
+| Minha página mostra os alertas disparados e as próximas datas de resultados das ações acompanhadas | Membro | 2 |
+| Minha página mostra as ações analisadas recentemente | Membro | 2 |
 
 ### 3-3. Análise da ação
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-CHK-01 | O usuário pode buscar por código ou nome da empresa, com sugestões durante a digitação | Todos | 1 |
-| F-CHK-02 | O sistema mostra um veredito (COMPRAR, AGUARDAR ou EVITAR), uma nota de 0 a 10 e um nível de confiança | Todos | 1 |
-| F-CHK-03 | O sistema mostra os motivos do veredito em linguagem simples, positivos e negativos | Todos | 1 |
-| F-CHK-04 | O sistema mostra o valor justo estimado, um preço de compra sugerido e níveis de saída | Todos | 1 |
-| F-CHK-05 | O sistema mostra como três estilos de investimento (Buffett, Graham, Lynch) avaliam a ação | Todos | 1 |
-| F-CHK-06 | O sistema mostra o gráfico de preços, os demonstrativos financeiros, notícias e próximos eventos | Todos | 1 |
-| F-CHK-07 | O sistema explica como cada nota é calculada | Todos | 1 |
-| F-CHK-08 | O sistema mostra um resumo escrito por IA no idioma do usuário | Todos | 1 |
-| F-CHK-09 | O sistema avisa quando faltam dados, a confiança é baixa ou o preço está caindo forte | Todos | 1 |
-| F-CHK-10 | O membro vê avisos quando uma ação viola uma de suas regras de investimento | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O usuário pode buscar por código ou nome da empresa, com sugestões durante a digitação | Todos | 1 |
+| O sistema mostra um veredito (COMPRAR, AGUARDAR ou EVITAR), uma nota de 0 a 10 e um nível de confiança | Todos | 1 |
+| O sistema mostra os motivos do veredito em linguagem simples, positivos e negativos | Todos | 1 |
+| O sistema mostra o valor justo estimado, um preço de compra sugerido e níveis de saída | Todos | 1 |
+| O sistema mostra como três estilos de investimento (Buffett, Graham, Lynch) avaliam a ação | Todos | 1 |
+| O sistema mostra o gráfico de preços, os demonstrativos financeiros, notícias e próximos eventos | Todos | 1 |
+| O sistema explica como cada nota é calculada | Todos | 1 |
+| O sistema mostra um resumo escrito por IA no idioma do usuário | Todos | 1 |
+| O sistema avisa quando faltam dados, a confiança é baixa ou o preço está caindo forte | Todos | 1 |
+| O membro vê avisos quando uma ação viola uma de suas regras de investimento | Membro | 2 |
 
 ### 3-4. Panorama do mercado
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-MKT-01 | O sistema mostra os principais índices (Nikkei 225, TOPIX, S&P 500, Nasdaq), a volatilidade e o USD/JPY | Todos | 1 |
-| F-MKT-02 | O sistema mostra a condição do mercado (favorável, neutra, desfavorável) e como ela afeta os vereditos | Todos | 1 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O sistema mostra os principais índices (Nikkei 225, TOPIX, S&P 500, Nasdaq), a volatilidade e o USD/JPY | Todos | 1 |
+| O sistema mostra a condição do mercado (favorável, neutra, desfavorável) e como ela afeta os vereditos | Todos | 1 |
 
 ### 3-5. Screener
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-SCR-01 | O usuário pode analisar de uma vez uma lista de ações líquidas do Nikkei 225, com COMPRAR no topo | Todos | 1 |
-| F-SCR-02 | O membro pode analisar a própria lista de acompanhamento | Membro | 2 |
-| F-SCR-03 | O membro pode editar a lista de ações do seu screener | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O usuário pode analisar de uma vez uma lista de ações líquidas do Nikkei 225, com COMPRAR no topo | Todos | 1 |
+| O membro pode analisar a própria lista de acompanhamento | Membro | 2 |
+| O membro pode editar a lista de ações do seu screener | Membro | 2 |
 
 ### 3-6. Lista de acompanhamento e carteira
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-WAT-01 | O membro pode adicionar e remover ações da lista e ver o veredito atual de cada uma | Membro | 2 |
-| F-POR-01 | O membro pode registrar posições (preço de compra, quantidade, data) e editá-las ou excluí-las | Membro | 2 |
-| F-POR-02 | O sistema mostra o resultado e o veredito atual de cada posição | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O membro pode adicionar e remover ações da lista e ver o veredito atual de cada uma | Membro | 2 |
+| O membro pode registrar posições (preço de compra, quantidade, data) e editá-las ou excluí-las | Membro | 2 |
+| O sistema mostra o resultado e o veredito atual de cada posição | Membro | 2 |
 
 ### 3-7. Alertas
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-ALT-01 | O membro pode criar alertas de preço (acima ou abaixo de um nível), mudança de veredito e data de resultados | Membro | 2 |
-| F-ALT-02 | O membro pode ver, editar e excluir todos os seus alertas em um só lugar | Membro | 2 |
-| F-ALT-03 | Os alertas disparados aparecem no app | Membro | 2 |
-| F-ALT-04 | Os alertas disparados também são enviados por e-mail | Membro | 3 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O membro pode criar alertas de preço (acima ou abaixo de um nível), mudança de veredito e data de resultados | Membro | 2 |
+| O membro pode ver, editar e excluir todos os seus alertas em um só lugar | Membro | 2 |
+| Os alertas disparados aparecem no app | Membro | 2 |
+| Os alertas disparados também são enviados por e-mail | Membro | 3 |
 
 ### 3-8. Configurações de análise
 
 Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login e os novos membros usam as configurações padrão definidas na Lista de Regras de Especificação.
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-SET-01 | O membro pode alterar o peso de cada dimensão da nota (valuation, finanças, saúde, técnica, macro, notícias) | Membro | 2 |
-| F-SET-02 | O membro pode alterar os limites do veredito e os valores dos critérios, por exemplo a nota para COMPRAR ou a margem de segurança mínima | Membro | 2 |
-| F-SET-03 | O membro pode criar fórmulas próprias com as métricas disponíveis e incluí-las na nota | Membro | 2 |
-| F-SET-04 | O membro pode ver, antes de salvar, como uma mudança afeta o veredito de uma ação escolhida | Membro | 2 |
-| F-SET-05 | O membro pode restaurar o padrão de uma configuração ou de todas | Membro | 2 |
-| F-SET-06 | Cada veredito mostra quais configurações diferem do padrão | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O membro pode alterar o peso de cada dimensão da nota (valuation, finanças, saúde, técnica, macro, notícias) | Membro | 2 |
+| O membro pode alterar os limites do veredito e os valores dos critérios, por exemplo a nota para COMPRAR ou a margem de segurança mínima | Membro | 2 |
+| O membro pode criar fórmulas próprias com as métricas disponíveis e incluí-las na nota | Membro | 2 |
+| O membro pode ver, antes de salvar, como uma mudança afeta o veredito de uma ação escolhida | Membro | 2 |
+| O membro pode restaurar o padrão de uma configuração ou de todas | Membro | 2 |
+| Cada veredito mostra quais configurações diferem do padrão | Membro | 2 |
 
 ### 3-9. Regras de investimento e histórico
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-RUL-01 | O membro pode definir regras próprias, por exemplo o tamanho máximo de uma posição ou a margem de segurança mínima | Membro | 2 |
-| F-HIS-01 | O sistema guarda os vereditos passados de cada membro com data, preço e configurações usadas, para revisão posterior | Membro | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O membro pode definir regras próprias, por exemplo o tamanho máximo de uma posição ou a margem de segurança mínima | Membro | 2 |
+| O sistema guarda os vereditos passados de cada membro com data, preço e configurações usadas, para revisão posterior | Membro | 2 |
 
 ### 3-10. Ferramentas, transparência e aspectos legais
 
-| ID | Requisito | Perfil | Fase |
-| --- | --- | --- | --- |
-| F-SIM-01 | O usuário pode simular uma operação em ienes: quantidade, preço de compra e venda, dividendos, taxas, NISA ou conta tributável e, para ações dos EUA, o câmbio; o resultado mostra impostos e o preço de equilíbrio | Todos | 1 |
-| F-TRK-01 | Qualquer pessoa pode ver como os vereditos COMPRAR passados se saíram contra o TOPIX, julgados por regras fixadas antes | Todos | 3 |
-| F-LEG-01 | O usuário pode ler os termos de uso e a política de privacidade, e precisa aceitá-los ao se cadastrar | Todos | 2 |
+| Requisito | Perfil | Fase |
+|---|---|---|
+| O usuário pode simular uma operação em ienes: quantidade, preço de compra e venda, dividendos, taxas, NISA ou conta tributável e, para ações dos EUA, o câmbio; o resultado mostra impostos e o preço de equilíbrio | Todos | 1 |
+| Qualquer pessoa pode ver como os vereditos COMPRAR passados se saíram contra o TOPIX, julgados por regras fixadas antes | Todos | 3 |
+| O usuário pode ler os termos de uso e a política de privacidade, e precisa aceitá-los ao se cadastrar | Todos | 2 |
 
 ## 4. Dados gerenciados
 
@@ -217,8 +217,8 @@ Este documento define o que o serviço deve fazer. Os documentos abaixo definem 
 | 03 | [Fluxo de Negócio](./03-business-flow.md) | Como o usuário vai de encontrar uma ação a decidir, manter e revisar |
 | 04 | [Transição de Telas](./04-screen-transitions.md) | Lista de telas, transições e wireframes |
 | 05 | Design | Cores, tipografia, componentes e telas |
-| 06 | Lista de Regras de Especificação | Todas as regras com ID: critérios do veredito, alertas, configurações |
-| 07 | Regras de Cálculo | Notas, pesos, limites e fórmulas, com os mesmos IDs |
+| 06 | Lista de Regras de Especificação | Todas as regras: critérios do veredito, alertas, configurações |
+| 07 | Regras de Cálculo | Notas, pesos, limites e fórmulas |
 | 08 | Diagrama ER | Entidades e relacionamentos |
 | 09 | Definição de Tabelas | Colunas, tipos e chaves de cada tabela |
 | 10 | Lista de Campos | Cada campo de cada tela: tipo, limites, obrigatoriedade |
