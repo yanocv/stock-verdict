@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Compass, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, Compass, TrendingDown, TrendingUp } from 'lucide-react';
 import type { StockVerdictResponse } from '@/types/api';
 
 /**
@@ -32,7 +32,7 @@ export function CompanyDriversCard({ drivers }: { drivers: StockVerdictResponse[
               )}
               <span>
                 <span className="font-medium">
-                  {t(`drvFactor_${d.factor}`)} → {t(d.effect === 'helps' ? 'drvHelps' : 'drvHurts')}
+                  {t(`drvFactor_${d.factor}`)} <ArrowRight className="inline h-3 w-3" aria-hidden /> {t(d.effect === 'helps' ? 'drvHelps' : 'drvHurts')}
                 </span>
                 <span className="text-muted-foreground">: {t(d.why)}</span>
               </span>

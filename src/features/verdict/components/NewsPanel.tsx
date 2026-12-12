@@ -1,52 +1,49 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { ArrowDown, ArrowRight, ArrowUp, ExternalLink, Newspaper, type LucideIcon } from 'lucide-react';
 import type { NewsArticle } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Newspaper, ExternalLink } from 'lucide-react';
+import { formatDateTime } from '@/utils/format';
 
-interface NewsPanelProps {
-  articles: NewsArticle[];
-}
+type Sentiment = NonNullable<NewsArticle['sentiment']>;
 
-function sentimentBadge(sentiment: NewsArticle['sentiment']) {
-  if (sentiment === 'positive') {return <Badge variant="buy" className="text-xs">Positive</Badge>;}
-  if (sentiment === 'negative') {return <Badge variant="avoid" className="text-xs">Negative</Badge>;}
-  return <Badge variant="wait" className="text-xs">Neutral</Badge>;
-}
+/** Headlines without a mood count as neutral */
+const moodOf = (a: NewsArticle): Sentiment => a.sentiment ?? 'neutral';
 
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
+/** Badge, count icon and colour per headline mood */
+const SENTIMENT: Record<Sentiment, { labelKey: string; badge: 'buy' | 'wait' | 'avoid'; icon: LucideIcon; className: string }> = {
+  positive: { labelKey: 'newsPositive', badge: 'buy', icon: ArrowUp, className: 'text-green-600' },
+  negative: { labelKey: 'newsNegative', badge: 'avoid', icon: ArrowDown, className: 'text-red-500' },
+  neutral: { labelKey: 'newsNeutral', badge: 'wait', icon: ArrowRight, className: '' },
+};
 
-export function NewsPanel({ articles }: NewsPanelProps) {
+export function NewsPanel({ articles }: { articles: NewsArticle[] }) {
+  const t = useTranslations('common');
   if (articles.length === 0) {
     return null;
   }
-
-  const positive = articles.filter((a) => a.sentiment === 'positive').length;
-  const negative = articles.filter((a) => a.sentiment === 'negative').length;
-  const neutral = articles.length - positive - negative;
+  const counts = (Object.keys(SENTIMENT) as Sentiment[])
+    .map((s) => ({ s, n: articles.filter((a) => moodOf(a) === s).length }))
+    .filter(({ n }) => n > 0);
 
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Newspaper className="h-4 w-4" />
-          Recent News
-          <span className="text-xs font-normal text-muted-foreground ml-1">
-            {positive > 0 && <span className="text-green-600">{positive}↑ </span>}
-            {negative > 0 && <span className="text-red-500">{negative}↓ </span>}
-            {neutral > 0 && <span>{neutral}→</span>}
+          {t('newsTitle')}
+          <span className="ml-1 flex items-center gap-2 text-xs font-normal text-muted-foreground">
+            {counts.map(({ s, n }) => {
+              const Icon = SENTIMENT[s].icon;
+              return (
+                <span key={s} className={`inline-flex items-center ${SENTIMENT[s].className}`} title={t(SENTIMENT[s].labelKey)}>
+                  {n}
+                  <Icon className="h-3 w-3" aria-label={t(SENTIMENT[s].labelKey)} />
+                </span>
+              );
+            })}
           </span>
         </CardTitle>
       </CardHeader>
@@ -54,28 +51,17 @@ export function NewsPanel({ articles }: NewsPanelProps) {
         {articles.map((article) => (
           <div key={article.url} className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <a
-                href={article.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-medium hover:underline flex items-start gap-1 group"
-              >
+              <a href={article.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline flex items-start gap-1 group">
                 <span className="leading-snug">{article.title}</span>
                 <ExternalLink className="h-3 w-3 shrink-0 mt-0.5 opacity-0 group-hover:opacity-60 transition-opacity" />
               </a>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs text-muted-foreground">{article.source}</span>
-                <span className="text-xs text-muted-foreground">·</span>
-                <span className="text-xs text-muted-foreground">
-                  {formatDate(
-                    typeof article.publishedAt === 'string'
-                      ? article.publishedAt
-                      : (article.publishedAt as Date).toISOString()
-                  )}
-                </span>
-              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {article.source} · {formatDateTime(article.publishedAt)}
+              </p>
             </div>
-            <div className="shrink-0">{sentimentBadge(article.sentiment)}</div>
+            <Badge variant={SENTIMENT[moodOf(article)].badge} className="shrink-0 text-xs">
+              {t(SENTIMENT[moodOf(article)].labelKey)}
+            </Badge>
           </div>
         ))}
       </CardContent>
