@@ -6,15 +6,16 @@ import { Briefcase, Calculator, LineChart, ScanLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { VerdictLegend } from '@/features/verdict/components/VerdictLegend';
 import { LOCAL_FEATURES } from '@/lib/localFeatures';
+import { ROUTES } from '@/constants/routes';
 
 type PageLink = { href: string; icon: LucideIcon; labelKey: string; localOnly?: boolean };
 
 /** Portfolio and track record are hidden on the live site (CALCULATIONS §1.2) */
 const PAGE_LINKS: PageLink[] = [
-  { href: '/screener', icon: ScanLine, labelKey: 'screenerLink' },
-  { href: '/portfolio', icon: Briefcase, labelKey: 'portfolioLink', localOnly: true },
-  { href: '/track-record', icon: LineChart, labelKey: 'trackRecordLink', localOnly: true },
-  { href: '/simulator', icon: Calculator, labelKey: 'simulatorLink' },
+  { href: ROUTES.SCREENER, icon: ScanLine, labelKey: 'screenerLink' },
+  { href: ROUTES.PORTFOLIO, icon: Briefcase, labelKey: 'portfolioLink', localOnly: true },
+  { href: ROUTES.TRACK_RECORD, icon: LineChart, labelKey: 'trackRecordLink', localOnly: true },
+  { href: ROUTES.SIMULATOR, icon: Calculator, labelKey: 'simulatorLink' },
 ];
 
 /** App name, tagline and links to the other pages */

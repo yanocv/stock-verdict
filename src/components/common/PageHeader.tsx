@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { ROUTES } from '@/constants/routes';
 
 type Props = {
   title: string;
@@ -23,7 +24,7 @@ export function PageHeader({ title, subtitle, eyebrow, children }: Props) {
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {subtitle && <p className="text-muted-foreground text-sm max-w-2xl">{subtitle}</p>}
       {children}
-      <Link href="/" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+      <Link href={ROUTES.HOME} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="w-3.5 h-3.5" />
         {t('pfBack')}
       </Link>

@@ -351,5 +351,6 @@
   "scrScanning": "スキャン中…",
   "scrComplete": "完了",
   "scrError": "エラー: {message}",
-  "scrFootnote": "スコアは個別銘柄の検索と同じ判定エンジンで計算しています。投資助言ではありません。"
+  "scrFootnote": "スコアは個別銘柄の検索と同じ判定エンジンで計算しています。投資助言ではありません。",
+  "scrAnalyze": "分析する"
 }

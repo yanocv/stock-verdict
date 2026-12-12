@@ -3,7 +3,9 @@
 import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Minus, ExternalLink, AlertTriangle } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { stockHref } from '@/constants/routes';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
 
 interface Props {
@@ -117,12 +119,12 @@ export function ScreenerResultsTable({ results }: Props) {
                 </td>
                 <td className="p-3 text-right">
                   {!r.error && (
-                    <a href={`/?ticker=${r.ticker}`}>
-                      <Button variant="outline" size="sm" className="gap-1 text-xs">
-                        Analyze
+                    <Button asChild variant="outline" size="sm" className="gap-1 text-xs">
+                      <Link href={stockHref(r.ticker)}>
+                        {t('scrAnalyze')}
                         <ExternalLink className="w-3 h-3" />
-                      </Button>
-                    </a>
+                      </Link>
+                    </Button>
                   )}
                 </td>
               </tr>

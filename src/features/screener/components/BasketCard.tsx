@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { LOCAL_FEATURES } from '@/lib/localFeatures';
+import { ROUTES, stockHref } from '@/constants/routes';
 import { useTranslations } from 'next-intl';
 import { ShoppingBasket } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +38,7 @@ export function BasketCard({ results, done }: Props) {
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {buys.map((b) => (
               <li key={b.ticker}>
-                <Link href={`/?ticker=${encodeURIComponent(b.ticker)}`} className="font-medium hover:underline">
+                <Link href={stockHref(b.ticker)} className="font-medium hover:underline">
                   {b.ticker}
                 </Link>{' '}
                 <span className="text-muted-foreground">{b.name}</span>{' '}
@@ -51,7 +52,7 @@ export function BasketCard({ results, done }: Props) {
           {LOCAL_FEATURES && (
             <>
               {' '}
-              <Link href="/track-record" className="underline">
+              <Link href={ROUTES.TRACK_RECORD} className="underline">
                 {t('trackRecordLink')}
               </Link>
             </>

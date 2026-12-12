@@ -351,5 +351,6 @@
   "scrScanning": "Scanning…",
   "scrComplete": "Complete",
   "scrError": "Error: {message}",
-  "scrFootnote": "Scores come from the same verdict engine as a single-stock search. Not financial advice."
+  "scrFootnote": "Scores come from the same verdict engine as a single-stock search. Not financial advice.",
+  "scrAnalyze": "Analyze"
 }

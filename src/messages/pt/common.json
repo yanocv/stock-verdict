@@ -351,5 +351,6 @@
   "scrScanning": "Analisando…",
   "scrComplete": "Concluído",
   "scrError": "Erro: {message}",
-  "scrFootnote": "As pontuações vêm do mesmo motor de veredito da busca individual. Não é recomendação de investimento."
+  "scrFootnote": "As pontuações vêm do mesmo motor de veredito da busca individual. Não é recomendação de investimento.",
+  "scrAnalyze": "Analisar"
 }

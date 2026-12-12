@@ -27,6 +27,7 @@ import type { DataWarning, ExitLevels } from '@/types';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
 import type { PositionSize } from '@/lib/portfolio/positionSize';
+import { simulatorHref } from '@/constants/routes';
 import {
   TrendingUp,
   TrendingDown,
@@ -367,13 +368,13 @@ export function VerdictResultPanel({ data, positionSize = null }: VerdictResultP
                 )}
                 {positionSize && verdict.recommendation === 'BUY' && <PositionSizeLine size={positionSize} currency={currency} t={t} />}
                 <Link
-                  href={`/simulator?${new URLSearchParams({
+                  href={simulatorHref({
                     ticker: overview.ticker,
                     currency: currency === 'USD' ? 'USD' : 'JPY',
                     buy: String(overview.currentPrice),
                     ...(verdict.exitLevels ? { sell: String(Math.round(verdict.exitLevels.takeProfit1 * 100) / 100) } : {}),
                     ...(positionSize?.status === 'ok' && positionSize.shares > 0 ? { shares: String(positionSize.shares) } : {}),
-                  }).toString()}`}
+                  })}
                   className="mt-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                 >
                   {t('simCardLink')}
