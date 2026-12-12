@@ -33,10 +33,10 @@ const WIDE_CLASS = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell' } as
 /** Upside of more than ±5% gets an arrow; smaller moves count as flat */
 function UpsideIcon({ upside }: { upside: number }) {
   if (upside > 5) {
-    return <TrendingUp className="w-3 h-3 text-green-500" />;
+    return <TrendingUp className="w-3 h-3 text-up" />;
   }
   if (upside < -5) {
-    return <TrendingDown className="w-3 h-3 text-red-500" />;
+    return <TrendingDown className="w-3 h-3 text-down" />;
   }
   return <Minus className="w-3 h-3 text-muted-foreground" />;
 }
@@ -83,7 +83,7 @@ export function ScreenerResultsTable({ results }: Props) {
                       <VerdictBadge recommendation={r.recommendation} />
                       {r.dataWarnings > 0 && (
                         <span title={t('dataWarningsShort', { count: r.dataWarnings })} aria-label={t('dataWarningsShort', { count: r.dataWarnings })}>
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                          <AlertTriangle className="w-3.5 h-3.5 text-warning" />
                         </span>
                       )}
                     </span>
@@ -102,7 +102,7 @@ export function ScreenerResultsTable({ results }: Props) {
                 </TableCell>
                 <TableCell className={cn('text-right', WIDE_CLASS.md)}>
                   {r.upside !== null ? (
-                    <span className={cn('flex items-center justify-end gap-1', r.upside > 0 ? 'text-green-600' : 'text-red-500')}>
+                    <span className={cn('flex items-center justify-end gap-1', r.upside > 0 ? 'text-up' : 'text-down')}>
                       <UpsideIcon upside={r.upside} />
                       <span className="tabular-nums">{formatSignedPercent(r.upside, 0)}</span>
                     </span>
@@ -110,10 +110,11 @@ export function ScreenerResultsTable({ results }: Props) {
                 </TableCell>
                 <TableCell className="text-right">
                   {!r.error && (
-                    <Button asChild variant="outline" size="sm" className="gap-1 text-xs">
+                    <Button asChild variant="outline" size="sm" className="gap-1 px-2 text-xs sm:px-3">
                       <Link href={stockHref(r.ticker)}>
-                        {t('scrAnalyze')}
-                        <ExternalLink className="w-3 h-3" />
+                        {/* Icon only on phones so the row fits at 390 px; the word stays as the link's name */}
+                        <span className="sr-only sm:not-sr-only">{t('scrAnalyze')}</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden />
                       </Link>
                     </Button>
                   )}
