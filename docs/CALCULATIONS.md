@@ -226,6 +226,8 @@ Sum ≥ 2 → **risk-on**, ≤ −2 → **risk-off**, otherwise **neutral**.
 
 Extra margin of safety a BUY needs *(param `regime.mosBonus`)*: risk-on +0%, neutral +5%, risk-off +10%. How it is applied: §6.2 and §6.5.
 
+**Shown on Home** ([`api/market`](../src/app/api/market/route.ts), display only, no effect on any verdict): the same `determineMacroRegime` on the same `fetchMacroData()` as a stock check, so Home shows the extra discount a BUY needs right now. Titles: risk-on "Favourable", neutral "Neutral", risk-off "Unfavourable"; the message gives the Nikkei 225 against its 200-day average and its distance from the 52-week high (§3.1, rounded to a whole %), then "A BUY needs an extra N% discount" (or "no extra discount" for risk-on). When the macro data takes longer than 10 s or fails, Home shows the index tiles without the condition. The tiles are live Yahoo quotes: Nikkei 225 (`^N225`), TOPIX ETF (`1306.T`; Yahoo has no quote for the TOPIX index, the same stand-in as for beta and the track record), S&P 500, Nasdaq, Dow, VIX, USD/JPY, refreshed every 5 minutes.
+
 ### 3.4 Macro score 0–10 ([`scoring/macroScore.ts`](../src/lib/scoring/macroScore.ts))
 Average of factor scores, VIX counted twice:
 - VIX: < 15 → 8.5 · < 20 → 6.5 · < 30 → 4 · else 2
