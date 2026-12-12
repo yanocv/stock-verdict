@@ -3,11 +3,26 @@
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SignedRatio } from '@/components/common/SignedRatio';
 import type { CohortResult, ExitReason } from '@/lib/track/evaluate';
-import { pctClass, signedPct } from './format';
+import { cn } from '@/lib/utils';
+import { DASH, formatDateTime, formatSignedRatio } from '@/utils/format';
+import { BENCHMARK_NAME } from './constants';
 
 const STATUS_KEY = { complete: 'trStatusComplete', 'in-progress': 'trStatusInProgress', 'not-started': 'trStatusNotStarted' } as const;
 const EXIT_KEY: Record<ExitReason, string> = { held: 'trExitHeld', stop: 'trExitStop', delisted: 'trExitDelisted', 'to-date': 'trExitToDate' };
+
+/** Column headings; `label` is used as is (the index name), `key` is translated */
+const COLUMNS: { key?: string; label?: string; numeric?: boolean }[] = [
+  { key: 'trHold' },
+  { key: 'trStatus' },
+  { key: 'trBasket', numeric: true },
+  { key: 'trBasketNoStop', numeric: true },
+  { label: BENCHMARK_NAME, numeric: true },
+  { key: 'trVsTopix', numeric: true },
+  { key: 'trDrawdown', numeric: true },
+];
 
 export function CohortCard({ result }: { result: CohortResult }) {
   const t = useTranslations('common');
@@ -28,51 +43,49 @@ export function CohortCard({ result }: { result: CohortResult }) {
         </CardTitle>
         <p className="text-xs text-muted-foreground">
           {t('trRunEntry', {
-            run: new Date(c.runAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+            run: formatDateTime(c.runAt),
             entry: result.entryDate ?? t('trEntryPending'),
           })}
           {c.engineVersionId !== null && ` · ${t('trEngine', { v: c.engineVersionId })}`}
         </p>
       </CardHeader>
-      <CardContent className="space-y-3 text-sm overflow-x-auto">
+      <CardContent className="space-y-3 text-sm">
         {c.tickers.length === 0 ? (
           <p className="text-muted-foreground">{t('trNoBuy')}</p>
         ) : (
           <>
-            <table className="w-full">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground border-b">
-                  <th className="py-2 pr-3">{t('trHold')}</th>
-                  <th className="py-2 pr-3">{t('trStatus')}</th>
-                  <th className="py-2 pr-3 text-right">{t('trBasket')}</th>
-                  <th className="py-2 pr-3 text-right">{t('trBasketNoStop')}</th>
-                  <th className="py-2 pr-3 text-right">TOPIX</th>
-                  <th className="py-2 pr-3 text-right">{t('trVsTopix')}</th>
-                  <th className="py-2 text-right">{t('trDrawdown')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {COLUMNS.map((col) => (
+                    <TableHead key={col.key ?? col.label} className={cn(col.numeric && 'text-right')}>
+                      {col.key ? t(col.key) : col.label}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {result.horizons.map((h) => (
-                  <tr key={h.months} className="border-b last:border-0">
-                    <td className="py-2 pr-3">{t('trMonths', { n: h.months })}</td>
-                    <td className="py-2 pr-3 text-xs">
+                  <TableRow key={h.months}>
+                    <TableCell>{t('trMonths', { n: h.months })}</TableCell>
+                    <TableCell className="text-xs">
                       {t(STATUS_KEY[h.status])}
                       {h.endDate && <span className="text-muted-foreground"> ({h.endDate})</span>}
-                    </td>
-                    <td className={`py-2 pr-3 text-right ${pctClass(h.basket)}`}>{signedPct(h.basket)}</td>
-                    <td className={`py-2 pr-3 text-right ${pctClass(h.basketNoStop)}`}>{signedPct(h.basketNoStop)}</td>
-                    <td className={`py-2 pr-3 text-right ${pctClass(h.benchmark)}`}>{signedPct(h.benchmark)}</td>
-                    <td className={`py-2 pr-3 text-right font-medium ${pctClass(h.excess)}`}>{signedPct(h.excess)}</td>
-                    <td className="py-2 text-right">{h.maxDrawdown === null ? '—' : signedPct(-h.maxDrawdown)}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-right"><SignedRatio value={h.basket} /></TableCell>
+                    <TableCell className="text-right"><SignedRatio value={h.basketNoStop} /></TableCell>
+                    <TableCell className="text-right"><SignedRatio value={h.benchmark} /></TableCell>
+                    <TableCell className="text-right font-medium"><SignedRatio value={h.excess} /></TableCell>
+                    <TableCell className="text-right">{h.maxDrawdown === null ? DASH : formatSignedRatio(-h.maxDrawdown)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {last.stocks.map((s) => (
                 <span key={s.ticker}>
                   <span className="font-medium">{s.ticker}</span>{' '}
-                  <span className={pctClass(s.ret)}>{signedPct(s.ret)}</span>
+                  <SignedRatio value={s.ret} />
                   {s.exitReason && (s.exitReason === 'stop' || s.exitReason === 'delisted') && (
                     <span className="text-muted-foreground"> ({t(EXIT_KEY[s.exitReason])} {s.exitDate})</span>
                   )}

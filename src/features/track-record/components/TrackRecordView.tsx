@@ -8,6 +8,7 @@ import { TRACK_RULES } from '@/lib/track/evaluate';
 import { useTrackRecord } from '../hooks/useTrackRecord';
 import { TrackSummaryCard } from './TrackSummaryCard';
 import { CohortCard } from './CohortCard';
+import { formatDateTime } from '@/utils/format';
 
 const LIMITS = { minCohorts: TRACK_RULES.minCompleteCohorts, minBuys: TRACK_RULES.minBuys };
 
@@ -25,7 +26,7 @@ export function TrackRecordView() {
         </Button>
         {data && (
           <span className="text-xs text-muted-foreground">
-            {t('trUpdated', { time: new Date(data.generatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) })}
+            {t('trUpdated', { time: formatDateTime(data.generatedAt) })}
           </span>
         )}
       </div>
