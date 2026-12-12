@@ -1,23 +1,14 @@
-import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, Globe, Minus, TrendingDown, TrendingUp } from 'lucide-react';
-import type { MarketIndex } from '@/app/api/market/route';
-import type { Direction } from './utils';
+import type { MacroRegime } from '@/lib/scoring/macroRegime';
 
-/** The market overview's sections, in screen order */
-export const REGIONS: { region: MarketIndex['region']; labelKey: string; icon: LucideIcon }[] = [
-  { region: 'US', labelKey: 'mktUs', icon: Globe },
-  { region: 'JP', labelKey: 'mktJp', icon: Globe },
-  { region: 'FX', labelKey: 'mktFx', icon: ArrowLeftRight },
-];
+/** Tiles shown on phones too (Figma 01 Home, mobile: two rows of two); the rest only from 768 px */
+export const MOBILE_TILES: ReadonlySet<string> = new Set(['^N225', '1306.T', '^GSPC', 'JPY=X']);
 
-export const DIRECTION_ICON: Record<Direction, LucideIcon> = {
-  up: TrendingUp,
-  down: TrendingDown,
-  flat: Minus,
+/** Market condition title per regime (CALCULATIONS §3.3): risk-on favourable, risk-off unfavourable */
+export const CONDITION_KEY: Record<MacroRegime, string> = {
+  'risk-on': 'mktConditionFavourable',
+  neutral: 'mktConditionNeutral',
+  'risk-off': 'mktConditionUnfavourable',
 };
 
-export const DIRECTION_CLASS: Record<Direction, string> = {
-  up: 'text-green-600',
-  down: 'text-red-500',
-  flat: 'text-muted-foreground',
-};
+/** How many index tiles the skeleton shows while the quotes load */
+export const TILE_COUNT = 7;

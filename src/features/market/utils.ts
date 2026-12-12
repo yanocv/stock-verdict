@@ -1,4 +1,4 @@
-import type { MarketIndex } from '@/app/api/market/route';
+import type { IndexTrend } from '@/types/macro';
 
 /** Index level or exchange rate: FX to 2–4 decimals, indices over 1,000 without decimals */
 export function formatIndexPrice(price: number, symbol: string): string {
@@ -9,15 +9,13 @@ export function formatIndexPrice(price: number, symbol: string): string {
   return price.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-export type Direction = 'up' | 'down' | 'flat';
-
-export function directionOf(changePct: number): Direction {
-  if (changePct > 0) {
-    return 'up';
-  }
-  return changePct < 0 ? 'down' : 'flat';
-}
-
-export function byRegion(indices: MarketIndex[], region: MarketIndex['region']): MarketIndex[] {
-  return indices.filter((i) => i.region === region);
+/**
+ * Values for the "Nikkei 225 is above its 200-day average and 4% off its high"
+ * line under the market condition; `offHigh` is rounded to a whole percent.
+ */
+export function nikkeiTrendValues(trend: IndexTrend): { side: 'above' | 'below'; offHigh: number } {
+  return {
+    side: trend.vsSma200Pct >= 0 ? 'above' : 'below',
+    offHigh: Math.round(trend.drawdownPct),
+  };
 }

@@ -1,41 +1,59 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { formatTime } from '@/utils/format';
+import { Alert } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/utils/format';
 import { useMarket } from '../hooks/useMarket';
-import { REGIONS } from '../constants';
-import { byRegion } from '../utils';
-import { MarketSection } from './MarketSection';
+import { CONDITION_KEY, MOBILE_TILES, TILE_COUNT } from '../constants';
+import { nikkeiTrendValues } from '../utils';
+import { IndexCard } from './IndexCard';
 
-/** Market overview on the home page: US and Japanese indices and exchange rates */
+/** Phones: two per row; tablets: four; desktop: all in one row, however many quotes came back (Figma 01 Home) */
+const GRID = 'grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none';
+
+/**
+ * "Markets" on Home: the market condition every verdict uses today and what it
+ * means for a BUY, then the index tiles. Market data is extra: when it fails
+ * the block disappears instead of showing an error.
+ */
 export function MarketDashboard() {
   const t = useTranslations('common');
   const { data, isLoading, isError, dataUpdatedAt } = useMarket();
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 text-muted-foreground text-xs py-3">
-        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-        {t('mktLoading')}
-      </div>
-    );
-  }
-
-  // Market data is extra: on failure show nothing rather than an error
-  if (isError || !data || data.indices.length === 0) {
+  if (isError || (!isLoading && (!data || data.indices.length === 0))) {
     return null;
   }
 
+  const condition = data?.condition ?? null;
+  const trend = condition?.nikkeiTrend ? nikkeiTrendValues(condition.nikkeiTrend) : null;
+
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-3">
-      {REGIONS.map(({ region, labelKey, icon }) => {
-        const indices = byRegion(data.indices, region);
-        return indices.length > 0 && <MarketSection key={region} label={t(labelKey)} icon={icon} indices={indices} />;
-      })}
-      {dataUpdatedAt > 0 && (
-        <p className="text-[10px] text-muted-foreground text-right">{t('mktUpdated', { time: formatTime(dataUpdatedAt) })}</p>
+    <section className="flex w-full flex-col gap-3" aria-labelledby="markets-title" aria-busy={isLoading}>
+      <div className="flex items-end gap-2">
+        <h2 id="markets-title" className="flex-1 text-heading">{t('mktTitle')}</h2>
+        {dataUpdatedAt > 0 && (
+          <p className="text-caption text-subtle-foreground">{t('mktUpdated', { time: formatDateTime(dataUpdatedAt) })}</p>
+        )}
+      </div>
+
+      {condition && (
+        <Alert variant="info" title={t(CONDITION_KEY[condition.regime])}>
+          {trend && <span className="hidden md:inline">{t('mktNikkeiTrend', trend)} </span>}
+          {condition.mosBonus > 0 ? t('mktBuyDiscount', { pct: condition.mosBonus }) : t('mktBuyNoDiscount')}
+        </Alert>
       )}
-    </div>
+
+      <div className={GRID}>
+        {isLoading || !data
+          ? Array.from({ length: TILE_COUNT }, (_, i) => (
+            <Skeleton key={i} className={cn('h-[99px] rounded-lg', i >= 4 && 'hidden md:block')} />
+          ))
+          : data.indices.map((idx) => (
+            <IndexCard key={idx.symbol} idx={idx} className={MOBILE_TILES.has(idx.symbol) ? undefined : 'hidden md:flex'} />
+          ))}
+      </div>
+    </section>
   );
 }
