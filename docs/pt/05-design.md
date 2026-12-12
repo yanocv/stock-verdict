@@ -42,6 +42,28 @@ Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figm
 - **Tipografia:** Inter para texto latino, Noto Sans JP para japonês. Título 24, subtítulo 18, texto 14, legenda 12. Números com algarismos tabulares.
 - **Layout:** no computador os quadros têm 1440 de largura e usam toda a largura com 32 px nas laterais; no celular, 390 de largura e 16 px; a troca acontece em 768 px.
 
+Cada variável do Figma e sua variável CSS (classe Tailwind = o nome sem `--`, por exemplo `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
+
+| Variável do Figma | Variável CSS |
+| --- | --- |
+| `color/bg/page` · `surface` · `subtle` · `hover` · `disabled` | `--background` · `--card` (`--popover`) · `--subtle` (`--muted`, `--secondary`) · `--hover` · `--disabled` |
+| `color/bg/primary` · `primary-hover` · `danger` · `inverse` | `--primary` · `--primary-hover` · `--destructive` · `--inverse` |
+| `color/bg/skeleton` · `changed` | `--skeleton` · `--changed` |
+| `color/bg/info` · `success` · `warning` · `error` | `--info` · `--success` · `--warning-bg` · `--error` |
+| `color/text/default` · `muted` · `subtle` · `placeholder` | `--foreground` · `--muted-foreground` · `--subtle-foreground` · `--placeholder` |
+| `color/text/on-primary` · `link` · `up` · `down` · `warning` | `--primary-foreground` · `--link` · `--up` · `--down` · `--warning` |
+| `color/text/on-info` · `on-success` · `on-warning` · `on-error` | `--info-foreground` · `--success-foreground` · `--warning-foreground` · `--error-foreground` |
+| `color/border/default` · `strong` · `focus` · `focus-ring` · `error` | `--border` · `--border-strong` (`--input`) · `--ring` · `--focus-ring` · `--border-error` |
+| `color/border/info` · `success` · `warning` · `error-soft` | `--info-border` · `--success-border` · `--warning-border` · `--error-border` |
+| `color/verdict/buy` · `wait` · `avoid` (fundo / texto) | `--buy` / `--buy-foreground` · `--wait` / `--wait-foreground` · `--avoid` / `--avoid-foreground` |
+| `color/chart/range` · `accent` | `--chart-range` · `--chart-accent` |
+| `radius/sm` · `md` · `lg` · `xl` · `full` | `--radius-sm` 6 · `--radius-md` 8 · `--radius-lg` 12 · `--radius-xl` 14 · `rounded-full` |
+| `size/control-l` · `control-m` · `control-s` · `input` | `--spacing-control-l` 44 · `--spacing-control-m` 36 · `--spacing-control-s` 32 · `--spacing-input` 40 |
+| `size/header` · `page-padding` (celular 56 / 16) | `--size-header` (`--spacing-header`, `-mobile`) · `--size-page-padding` (`--spacing-page`, `-mobile`) |
+| Efeitos Card · Popover · Dialog · Focus ring | `--shadow-card` · `--shadow-popover` · `--shadow-dialog` · 3 px `--focus-ring` em `:focus-visible` |
+| Texto Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
+| Texto Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` (tamanho, altura da linha, espaçamento e peso juntos) |
+
 ## 3. Componentes
 
 Todas as telas são feitas só com estas peças. Cada peça corresponde a um componente shadcn (`src/components/ui`) ou a um componente compartilhado (`src/components/common`).
