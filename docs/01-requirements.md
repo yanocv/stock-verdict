@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | 01 Requirements Definition |
-| Version | 1.1 |
+| Version | 1.2 |
 | Updated | 2026-12-12 |
 | Owner | Hayato Yano (PM) |
 
@@ -139,6 +139,7 @@ Each member can tune how KabuCheck judges stocks. People who are not logged in, 
 | Requirement | Role | Phase |
 |---|---|---|
 | Users can simulate a trade in yen: shares, buy and sale price, dividends, fees, NISA or taxable account, and for US stocks the exchange rate; the result shows tax and the break-even price | All | 1 |
+| Anyone can read how the verdict works in plain words, with a worked example on a real stock and, on request, the formulas | All | 1 |
 | Anyone can see how past BUY verdicts performed against TOPIX, judged by rules fixed in advance | All | 3 |
 | Users can read the terms of use and the privacy policy, and must accept them when signing up | All | 2 |
 

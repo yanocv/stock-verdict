@@ -11,11 +11,11 @@ Written in this order; each builds on the ones above it.
 
 | # | Document | File | Status |
 |---|---|---|---|
-| 1 | Requirements Definition | `01-requirements.md` | Draft 2026-12-10 |
+| 1 | Requirements Definition | `01-requirements.md` | Draft 2026-12-12 (v1.2) |
 | 2 | Tech Stack | `02-tech-stack.md` | Draft 2026-12-11 |
 | 3 | Business Flow | `03-business-flow.md` | Draft 2026-12-10 |
-| 4 | Screen Transitions | `04-screen-transitions.md` | Draft 2026-12-11 |
-| 5 | Figma design (updated to the requirements) | Figma + `05-design.md` (links and notes) | Not started |
+| 4 | Screen Transitions | `04-screen-transitions.md` | Draft 2026-12-12 (v1.2) |
+| 5 | Figma design (updated to the requirements) | Figma + `05-design.md` (links and notes) | Draft 2026-12-12 |
 | 6 | Specification Rules List (every rule with an ID) | `06-specification-rules.xlsx` | Not started |
 | 7 | Calculation Rules (same rule IDs) | `07-calculation-rules.md` (from `CALCULATIONS.md`) | Not started |
 | 8 | ER Diagram | `08-er-diagram.md` (from `DATABASE.md`) | Not started |

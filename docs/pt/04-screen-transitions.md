@@ -7,10 +7,10 @@ aside: false
 | Item | Valor |
 | --- | --- |
 | Documento | 04 Transição de Telas |
-| Versão | 1.1 |
+| Versão | 1.2 |
 | Atualizado | 2026-12-12 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.1](../04-screen-transitions.md) |
+| Original | Tradução da [versão em inglês v1.2](../04-screen-transitions.md) |
 | Base | [01 Definição de Requisitos](./01-requirements.md), [03 Fluxo de Negócio](./03-business-flow.md) |
 
 Este documento lista todas as telas do KabuCheck, como o usuário se move entre elas e o que cada tela mostra, em ordem. É a base dos wireframes e do Figma do 05 Design. O que cada tela deve fazer está na [01 Definição de Requisitos](./01-requirements.md).
@@ -37,6 +37,7 @@ Este documento lista todas as telas do KabuCheck, como o usuário se move entre 
 | Configurações da conta | `/settings/account` | Membro | 2 | Não feita |
 | Histórico contra o TOPIX | `/track-record` | Todos | 3 | Pronta, só local |
 | Simulador de resultado | `/simulator` | Todos | 1 | Pronta |
+| Como funciona | `/how-it-works` | Todos | 1 | Hoje é uma página do site de documentação, não do app |
 | Termos de uso e política de privacidade | `/legal` | Todos | 2 | Não feita |
 
 ### Diálogos
@@ -60,7 +61,7 @@ As mensagens curtas após uma ação (salvo, excluído, falhou) estão na 12 Lis
 
 O diagrama mostra os caminhos principais. Os links do cabeçalho e do rodapé, presentes em toda tela, estão listados abaixo em vez de desenhados.
 
-- **Cabeçalho em toda tela:** logo (para Início, ou Minha página para membros), caixa de busca (para Análise da ação), Screener, Histórico, Simulador; para membros também Minha página, Lista, Carteira, Alertas e o menu da conta (Histórico de vereditos, Configurações de análise, Configurações da conta, sair); sem login, Login e Cadastro. Troca de idioma EN / JA / PT.
+- **Cabeçalho em toda tela:** logo (para Início, ou Minha página para membros), caixa de busca (para Análise da ação), Screener, Como funciona, Histórico, Simulador; para membros também Minha página, Lista, Carteira, Alertas e o menu da conta (Histórico de vereditos, Configurações de análise, Configurações da conta, sair); sem login, Login e Cadastro. Troca de idioma EN / JA / PT.
 - **Rodapé em toda tela:** "O KabuCheck fornece informações, não recomendações de investimento." (01 §6) e um link para a Termos de uso e política de privacidade.
 - **Alguém sem login tenta usar um recurso de membro** (lista, posição, alerta): Login, depois volta para a mesma ação com a operação concluída (03 Fluxo de Negócio, "Cadastro e login").
 - **Links de ações** em qualquer lugar (linhas do screener, lista, posições, alertas, histórico) abrem a Análise da ação daquela ação. A Análise da ação ganha URL própria, para que um veredito possa ser salvo e compartilhado.
@@ -177,6 +178,10 @@ Perfil, e-mail, senha, idioma; excluir a conta e todos os dados.
 ### Simulador de resultado
 
 Entradas: ação japonesa ou americana, NISA ou conta tributável, quantidade, preço de compra e de venda, dividendo, taxas e, para ações dos EUA, o câmbio USD/JPY na compra e na venda. Resultado em ienes: custo, valor da venda, taxas, ganho, dividendos, retenção nos EUA (10%), imposto japonês (20,315%, isento no NISA), resultado líquido e o preço de venda de equilíbrio. Aberto pela Análise da ação com a ação preenchida.
+
+### Como funciona
+
+O veredito explicado passo a passo: dados usados, as seis notas, as condições para COMPRAR, valor justo, plano de saída, confiança, as visões de investidores e as configurações do próprio membro. Cada passo tem ao lado um exemplo com uma ação real, e uma chave mostra as fórmulas. Um aviso no topo diz que as fórmulas estão em revisão, com link para o histórico de mudanças. Aberta pelo cabeçalho, pela aba "Como funciona" da Análise da ação e pelas Configurações de análise.
 
 ### Termos de uso e política de privacidade
 

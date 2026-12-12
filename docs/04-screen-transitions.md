@@ -7,7 +7,7 @@ aside: false
 | Item | Value |
 | --- | --- |
 | Document | 04 Screen Transitions |
-| Version | 1.1 |
+| Version | 1.2 |
 | Updated | 2026-12-12 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md), [03 Business Flow](./03-business-flow.md) |
@@ -36,6 +36,7 @@ This document lists every screen of KabuCheck, how users move between them, and 
 | Account settings | `/settings/account` | Member | 2 | Not built |
 | Track record vs TOPIX | `/track-record` | All | 3 | Built, local only |
 | Profit simulator | `/simulator` | All | 1 | Built |
+| How it works | `/how-it-works` | All | 1 | A page on the docs site today, not in the app |
 | Terms of use and privacy policy | `/legal` | All | 2 | Not built |
 
 ### Dialogs
@@ -59,7 +60,7 @@ Short messages after an action (saved, deleted, failed) are listed in 12 Error H
 
 The diagram shows the main paths. Header and footer links, available on every screen, are listed below instead of drawn.
 
-- **Header on every screen:** logo (to Home, or My Page for members), search box (to Stock check), Screener, Track record, Simulator; for members also My Page, Watchlist, Portfolio, Alerts and the account menu (Verdict history, Analysis settings, Account settings, log out); when not logged in, Log in and Sign up. Language switch EN / JA / PT.
+- **Header on every screen:** logo (to Home, or My Page for members), search box (to Stock check), Screener, How it works, Track record, Simulator; for members also My Page, Watchlist, Portfolio, Alerts and the account menu (Verdict history, Analysis settings, Account settings, log out); when not logged in, Log in and Sign up. Language switch EN / JA / PT.
 - **Footer on every screen:** "KabuCheck provides information, not financial advice." (01 §6) and a link to Terms of use and privacy policy.
 - **Someone not logged in tries a member feature** (watchlist, holding, alert): Log in, then back to the same stock with the action done (03 Business Flow, "Sign-up and login").
 - **Stock links** anywhere (screener rows, watchlist, holdings, alerts, history) open Stock check for that ticker. Stock check gets its own URL so a verdict can be bookmarked and shared.
@@ -176,6 +177,10 @@ Profile, email, password, language; delete account and all data.
 ### Profit simulator
 
 Inputs: Japanese or US stock, NISA or taxable account, shares, buy and sale price, dividend, fees, and for US stocks the USD/JPY rate at purchase and at sale. Result in yen: cost, proceeds, fees, gain, dividends, US withholding (10%), Japanese tax (20.315%, none in NISA), net result and the break-even sale price. Opened from Stock check with the stock filled in.
+
+### How it works
+
+The verdict explained step by step: data used, the six scores, the BUY conditions, fair value, exit plan, confidence, the investor lenses and the member's own settings. Each step has a worked example on a real stock next to it, and a switch shows the formulas. A notice at the top says the formulas are under review and links to the change log. Linked from the header, the "How it works" tab of Stock check and Analysis settings.
 
 ### Terms of use and privacy policy
 
