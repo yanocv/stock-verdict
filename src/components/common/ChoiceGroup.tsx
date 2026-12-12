@@ -14,16 +14,19 @@ type Props<T extends string> = {
   className?: string;
 };
 
-/** A row of buttons where one is chosen (account type, market, language, chart range) */
+/**
+ * Figma part "Segmented control": one option chosen out of a few
+ * (language, chart range, account type, market, statement period).
+ */
 export function ChoiceGroup<T extends string>({ options, value, onChange, label, className }: Props<T>) {
   return (
-    <div role="group" aria-label={label} className={cn('flex flex-wrap gap-2', className)}>
+    <div role="group" aria-label={label} className={cn('inline-flex w-fit flex-wrap gap-0.5 rounded-md bg-subtle p-[3px]', className)}>
       {options.map((o) => (
         <Button
           key={o.value}
           type="button"
-          size="sm"
-          variant={o.value === value ? 'default' : 'outline'}
+          variant="segment"
+          size="segment"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
         >
