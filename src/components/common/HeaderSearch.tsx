@@ -8,8 +8,14 @@ import { Input } from '@/components/ui/input';
 import { stockHref } from '@/constants/routes';
 import { cn } from '@/lib/utils';
 
-/** Search box in the header: Enter runs the check for that ticker */
-export function HeaderSearch({ className, autoFocus, onDone }: { className?: string; autoFocus?: boolean; onDone?: () => void }) {
+/** Search box in the header (and How it works' menu): Enter runs the check for that ticker */
+export function HeaderSearch({ className, autoFocus, onDone, placeholder }: {
+  className?: string;
+  autoFocus?: boolean;
+  onDone?: () => void;
+  /** Overrides the header's placeholder, e.g. a ticker in a narrow box */
+  placeholder?: string;
+}) {
   const t = useTranslations('common');
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -33,7 +39,7 @@ export function HeaderSearch({ className, autoFocus, onDone }: { className?: str
       <Input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('headerSearchPlaceholder')}
+        placeholder={placeholder ?? t('headerSearchPlaceholder')}
         aria-label={t('navSearch')}
         className="pl-9"
         autoComplete="off"
