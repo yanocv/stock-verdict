@@ -23,8 +23,8 @@ export function FallingPlan({ sma50, sma200, size, currency }: {
   const oneLot = steps !== null && steps.length === 1;
 
   return (
-    <div className="mt-1 max-w-md text-xs">
-      <p className="font-medium text-amber-600">{t('fallingKnife')}</p>
+    <div className="flex flex-col gap-0.5 rounded-md bg-warning-bg p-3 text-caption">
+      <p className="font-semibold text-warning-foreground">{t('fallingKnife')}</p>
       {oneLot ? (
         <p className="text-muted-foreground">{t('fallingOneLot', { shares: steps[0]!.toLocaleString() })}</p>
       ) : (
