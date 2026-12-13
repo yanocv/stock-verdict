@@ -2,11 +2,15 @@
 
 import { useCallback, useRef, useState } from 'react';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import type { SavedScan } from '@/lib/demo/savedData';
+import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { splitScreenerEvents } from './screenerStream';
 
 export type ScreenerScan = {
   results: ScreenerResult[];
   processed: number;
+  /** Stocks in this scan (225 for a live scan, the saved scan's own count otherwise) */
+  total: number;
   scanning: boolean;
   done: boolean;
   fatalError: string | null;
@@ -16,25 +20,31 @@ export type ScreenerScan = {
   savedAsOf: string | null;
   start: () => Promise<void>;
   stop: () => void;
+  /** Show the saved scan again (instant, no network); stops a running scan */
+  loadSaved: () => void;
 };
 
 /**
  * Runs the Nikkei scan through /api/screener and collects rows as they stream in.
  * A stream, not a TanStack query: rows arrive one by one over 2–3 minutes and the user can stop it.
+ * Starts on the saved scan when there is one (read on the server), so the page is never empty.
  */
-export function useScreenerScan(): ScreenerScan {
-  const [results, setResults] = useState<ScreenerResult[]>([]);
-  const [processed, setProcessed] = useState(0);
+export function useScreenerScan(saved: SavedScan | null = null): ScreenerScan {
+  const [results, setResults] = useState<ScreenerResult[]>(saved?.results ?? []);
+  const [processed, setProcessed] = useState(saved?.results.length ?? 0);
+  const [total, setTotal] = useState(saved?.results.length ?? NIKKEI_UNIVERSE.length);
   const [scanning, setScanning] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(saved !== null);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [scannedAt, setScannedAt] = useState<Date | null>(null);
-  const [savedAsOf, setSavedAsOf] = useState<string | null>(null);
+  const [savedAsOf, setSavedAsOf] = useState<string | null>(saved?.takenAt ?? null);
   const abortRef = useRef<AbortController | null>(null);
 
   const start = useCallback(async () => {
+    abortRef.current?.abort();
     setResults([]);
     setProcessed(0);
+    setTotal(NIKKEI_UNIVERSE.length);
     setDone(false);
     setFatalError(null);
     setScannedAt(new Date());
@@ -61,6 +71,7 @@ export function useScreenerScan(): ScreenerScan {
         for (const event of events) {
           if (event.type === 'saved') {
             setSavedAsOf(event.savedAsOf);
+            setTotal(event.total ?? NIKKEI_UNIVERSE.length);
           } else if (event.type === 'done') {
             setDone(true);
             setFatalError(event.fatalError);
@@ -84,5 +95,20 @@ export function useScreenerScan(): ScreenerScan {
     setScanning(false);
   }, []);
 
-  return { results, processed, scanning, done, fatalError, scannedAt, savedAsOf, start, stop };
+  const loadSaved = useCallback(() => {
+    if (!saved) {
+      return;
+    }
+    abortRef.current?.abort();
+    setScanning(false);
+    setResults(saved.results);
+    setProcessed(saved.results.length);
+    setTotal(saved.results.length);
+    setDone(true);
+    setFatalError(null);
+    setScannedAt(null);
+    setSavedAsOf(saved.takenAt);
+  }, [saved]);
+
+  return { results, processed, total, scanning, done, fatalError, scannedAt, savedAsOf, start, stop, loadSaved };
 }
