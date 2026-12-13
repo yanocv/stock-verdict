@@ -100,7 +100,7 @@ export function StockCheckView({ data, positionSize, onRetry }: StockCheckViewPr
         </TabsContent>
 
         <TabsContent value="how" className="mt-0">
-          <HowItWorksPanel />
+          <HowItWorksPanel data={data} />
         </TabsContent>
       </Tabs>
     </StockCheckLayout>

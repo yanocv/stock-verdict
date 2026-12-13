@@ -2,11 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/card';
-import { EXTERNAL_LINKS } from '@/constants/routes';
+import { ROUTES } from '@/constants/routes';
 import { VERDICT_STEPS } from '../constants';
 import { HomeSection } from './HomeSection';
 
-/** "How a verdict is made" on Home: the four steps, and a link to How it works (docs site) */
+/** "How a verdict is made" on Home: the four steps, and a link to How it works */
 export function VerdictSteps() {
   const t = useTranslations('common');
   return (
@@ -14,7 +14,7 @@ export function VerdictSteps() {
       id="steps-title"
       title={t('homeStepsTitle')}
       lead={t('homeStepsLead')}
-      link={{ href: EXTERNAL_LINKS.HOW_IT_WORKS, label: t('homeStepsLink'), external: true }}
+      link={{ href: ROUTES.HOW_IT_WORKS, label: t('homeStepsLink') }}
     >
       <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {VERDICT_STEPS.map(({ icon: Icon, titleKey, bodyKey }, i) => (

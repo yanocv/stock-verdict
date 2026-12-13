@@ -12,8 +12,8 @@ import type { ScreenerResult } from '@/lib/screener/screenerRow';
  */
 export const DEMO_DIR = path.join(process.cwd(), 'data', 'demo');
 
-/** Stocks whose full analysis is saved */
-export const DEMO_TICKERS = ['7203.T', '6762.T', '4751.T', 'AAPL'] as const;
+/** Stocks whose full analysis is saved (7011.T is the worked example on How it works) */
+export const DEMO_TICKERS = ['7203.T', '6762.T', '4751.T', 'AAPL', '7011.T'] as const;
 
 /** Live Yahoo data slower than this counts as failed, and the saved data is used */
 export const LIVE_TIMEOUT_MS = 10_000;

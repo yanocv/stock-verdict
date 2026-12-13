@@ -11,6 +11,10 @@
  * - `data/demo/stocks/<ticker>.json`: the full analysis of DEMO_TICKERS, used
  *   by the live site when Yahoo fails or is too slow
  *
+ * `DEMO_ONLY=7011.T npm run demo-snapshot` analyses only the named stocks
+ * (comma-separated) and writes only their files: no scan, `screener.json`
+ * and the other stocks are left as they are.
+ *
  * Nothing is written when more than 10% of the stocks fail (a Yahoo outage
  * must not replace good saved data). About 2–3 minutes. Run from the path
  * with an uppercase drive letter on Windows (CLAUDE.md).
@@ -42,9 +46,28 @@ async function analyze(ticker: string, sector: string, market: MarketInputs): Pr
   }
 }
 
+function writeStock(ticker: string, analysis: StockAnalysis, savedAt: string) {
+  const saved: SavedStock = { savedAt, analysis };
+  writeFileSync(path.join(DEMO_DIR, 'stocks', demoStockFile(ticker)!), `${JSON.stringify(saved)}\n`);
+}
+
 it('demo snapshot', async () => {
   const [macroData, indexPrices] = await Promise.all([fetchMacroData(), fetchIndexPrices()]);
   const market = marketInputs(macroData, indexPrices);
+
+  const only = (process.env.DEMO_ONLY ?? '').split(',').map((t) => t.trim().toUpperCase()).filter(Boolean);
+  if (only.length > 0) {
+    const sectorOf = new Map(NIKKEI_UNIVERSE.map((u) => [u.ticker, u.sector]));
+    const takenAt = new Date().toISOString();
+    mkdirSync(path.join(DEMO_DIR, 'stocks'), { recursive: true });
+    for (const ticker of only) {
+      if (!demoStockFile(ticker)) {throw new Error(`Not a ticker: ${ticker}`);}
+      writeStock(ticker, await analyze(ticker, sectorOf.get(ticker) ?? '', market), takenAt);
+    }
+    console.warn(`Demo data saved ${takenAt}: ${only.join(', ')} only`);
+    return;
+  }
+
   const wanted = new Set<string>(DEMO_TICKERS);
   const full = new Map<string, StockAnalysis>();
   const results: ScreenerResult[] = [];
@@ -79,9 +102,6 @@ it('demo snapshot', async () => {
   mkdirSync(path.join(DEMO_DIR, 'stocks'), { recursive: true });
   const scan: SavedScan = { takenAt, results };
   writeFileSync(path.join(DEMO_DIR, 'screener.json'), `${JSON.stringify(scan, null, 1)}\n`);
-  for (const [ticker, analysis] of full) {
-    const saved: SavedStock = { savedAt: takenAt, analysis };
-    writeFileSync(path.join(DEMO_DIR, 'stocks', demoStockFile(ticker)!), `${JSON.stringify(saved)}\n`);
-  }
+  for (const [ticker, analysis] of full) {writeStock(ticker, analysis, takenAt);}
   console.warn(`Demo data saved ${takenAt}: ${results.length} stocks (${failed} failed), ${full.size} full analyses`);
 }, 30 * 60_000);

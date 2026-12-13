@@ -1,131 +1,72 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { AlertTriangle, Info } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowRight, Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ROUTES } from '@/constants/routes';
+import { BuyChecksList } from '@/features/how-it-works/components/BuyChecksList';
+import { buyCheckFacts, buyChecks, gatesMatchVerdict } from '@/lib/explain/buyChecks';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
-import { formatWeight } from '@/utils/format';
-import { lensInfo, SCORE_DIMENSIONS } from '../constants';
-import { useVerdictWord } from './VerdictBadge';
+import type { StockVerdictResponse } from '@/types';
+import { useVerdictWord, VerdictBadge } from './VerdictBadge';
 
-const { buyMin, avoidMax } = DEFAULT_ENGINE_PARAMS.verdict;
+const { weakQualityMax } = DEFAULT_ENGINE_PARAMS.verdict.gates;
 
-/** A name in bold, then what it means */
-type NamedItem = { name: string; descKey: string };
-
-const LENSES: NamedItem[] = [
-  { name: lensInfo('buffett').short, descKey: 'howLensBuffett' },
-  { name: lensInfo('graham').short, descKey: 'howLensGraham' },
-  { name: lensInfo('lynch').short, descKey: 'howLensLynch' },
-];
-
-const MACRO_SIGNALS: NamedItem[] = [
-  { name: 'VIX', descKey: 'howMacroVix' },
-  { name: 'S&P 500', descKey: 'howMacroSp' },
-  { name: 'USD/JPY', descKey: 'howMacroFx' },
-];
-
-/** Fair value models: the name is translated too (グレアム数 …) */
-const MODELS: { nameKey: string; descKey: string }[] = [
-  { nameKey: 'howModelDcfName', descKey: 'howModelDcf' },
-  { nameKey: 'howModelGrahamName', descKey: 'howModelGraham' },
-  { nameKey: 'howModelLynchName', descKey: 'howModelLynch' },
-];
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h3 className="font-semibold mb-1">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function NamedList({ items }: { items: { name: string; desc: string }[] }) {
-  return (
-    <ul className="space-y-1.5 text-muted-foreground">
-      {items.map((i) => (
-        <li key={i.name}>
-          <span className="font-medium text-foreground">{i.name}</span> — {i.desc}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function HowItWorksPanel() {
+/**
+ * The stock check's "How it works" tab: the BUY checks from the engine
+ * params, with this stock's pass or fail (CALCULATIONS §6.4, read back by
+ * `buyChecks`), and a link to the full page. The checks are shown only when
+ * they agree with the verdict (they always do while the split model is off).
+ */
+export function HowItWorksPanel({ data }: { data: StockVerdictResponse }) {
   const t = useTranslations('common');
   const word = useVerdictWord();
-  const named = (items: NamedItem[]) => items.map((i) => ({ name: i.name, desc: t(i.descKey) }));
+  const facts = buyCheckFacts(data);
+  const gates = buyChecks(facts);
+  const { recommendation } = data.verdict;
+  const showChecks = gatesMatchVerdict({ recommendation, quality: facts.quality, gates });
+  const failed = gates.filter((g) => !g.passed).length;
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Info className="h-4 w-4" />
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Info className="size-4" aria-hidden />
           {t('howTitle')}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5 text-sm">
-        <Section title={t('howOverallTitle')}>
-          <p className="text-muted-foreground">{t('howOverallIntro', { n: SCORE_DIMENSIONS.length })}</p>
-          <Table className="mt-2 text-xs">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('howColDimension')}</TableHead>
-                <TableHead className="text-right">{t('howColWeight')}</TableHead>
-                <TableHead>{t('howColMeasures')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="text-muted-foreground">
-              {SCORE_DIMENSIONS.map((d) => (
-                <TableRow key={d.key}>
-                  <TableCell className="font-medium text-foreground">{t(d.labelKey)}</TableCell>
-                  <TableCell className="text-right font-semibold">{formatWeight(d.weight)}</TableCell>
-                  <TableCell>{t(d.descKey)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Section>
+      <CardContent className="flex flex-col gap-4 text-sm">
+        <p className="text-muted-foreground">
+          {t('howSummaryIntro', { buy: word('BUY'), avoid: word('AVOID'), wait: word('WAIT'), weak: weakQualityMax })}
+        </p>
 
-        <Section title={t('howThresholdsTitle')}>
-          <div className="flex gap-4 flex-wrap">
-            <Badge variant="buy">{word('BUY')} &gt; {buyMin.toFixed(1)}</Badge>
-            <Badge variant="wait">{word('WAIT')} {avoidMax.toFixed(1)}–{buyMin.toFixed(1)}</Badge>
-            <Badge variant="avoid">{word('AVOID')} &lt; {avoidMax.toFixed(1)}</Badge>
-          </div>
-        </Section>
+        {showChecks && (
+          <>
+            <dl className="flex flex-col">
+              <BuyChecksList facts={facts} gates={gates} currency={data.overview.currency} />
+            </dl>
+            <div className="flex items-center gap-3">
+              <VerdictBadge recommendation={recommendation} />
+              <p className="text-note text-muted-foreground">{t('howSummaryResult', { n: failed })}</p>
+            </div>
+          </>
+        )}
 
-        <Section title={t('howLensesTitle')}>
-          <p className="text-muted-foreground mb-2">{t('howLensesIntro')}</p>
-          <NamedList items={named(LENSES)} />
-        </Section>
+        <Button asChild variant="outline" className="self-start">
+          <Link href={ROUTES.HOW_IT_WORKS}>
+            {t('howReadFull')}
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
 
-        <Section title={t('howModelsTitle')}>
-          <NamedList items={MODELS.map((m) => ({ name: t(m.nameKey), desc: t(m.descKey) }))} />
-        </Section>
-
-        <Section title={t('howMacroTitle')}>
-          <p className="text-muted-foreground mb-1">{t('howMacroIntro')}</p>
-          <NamedList items={named(MACRO_SIGNALS)} />
-        </Section>
-
-        <Section title={t('howNewsTitle')}>
-          <p className="text-muted-foreground">{t('howNewsBody')}</p>
-        </Section>
-
-        <section className="border-t pt-3">
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning" aria-hidden />
-            <span>
-              <span className="font-medium">{t('howDisclaimerLabel')}</span> {t('howDisclaimerBody')}
-            </span>
-          </p>
-        </section>
+        <p className="flex items-start gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+          <span>
+            <span className="font-medium">{t('howDisclaimerLabel')}</span> {t('howDisclaimerBody')}
+          </span>
+        </p>
       </CardContent>
     </Card>
   );

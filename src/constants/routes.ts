@@ -5,12 +5,13 @@ export const ROUTES = {
   SIMULATOR: '/simulator',
   PORTFOLIO: '/portfolio',
   TRACK_RECORD: '/track-record',
+  HOW_IT_WORKS: '/how-it-works',
 } as const;
 
-/** Pages outside the app: the docs site (How it works is a docs page for now, 04 Screen Transitions) */
+/** Pages outside the app: the docs site, and its dated decisions (the change log How it works links to) */
 export const EXTERNAL_LINKS = {
   DOCS: 'https://yanocv.github.io/stock-verdict/',
-  HOW_IT_WORKS: 'https://yanocv.github.io/stock-verdict/verdict-engine',
+  CHANGE_LOG: 'https://yanocv.github.io/stock-verdict/project/decisions',
 } as const;
 
 /** Home with one stock opened (the screener's links use this) */
