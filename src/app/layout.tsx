@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/common/SiteHeader";
 import { SiteFooter } from "@/components/common/SiteFooter";
 import { LoadingBar } from "@/components/common/ProgressBar";
 import { Toaster } from "@/components/common/Toaster";
+import { THEME_SCRIPT } from "@/constants/theme";
 
 // Page titles are English for now: the language is chosen in the browser, the server doesn't know it
 export const metadata: Metadata = {
@@ -20,7 +21,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: THEME_SCRIPT may add the .dark class before React hydrates (this element only)
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className={`${bodyClassName} flex min-h-screen flex-col`}>
         <Providers>
           <LocaleHtmlLang />
