@@ -16,6 +16,7 @@ import { HeaderSearch } from './HeaderSearch';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Logo } from './Logo';
 import { LinkPendingBar } from './ProgressBar';
+import { ThemeToggle } from './ThemeToggle';
 
 const items = NAV_ITEMS.filter((i) => LOCAL_FEATURES || !i.localOnly);
 
@@ -67,7 +68,10 @@ export function SiteHeader() {
           {items.map((item) => <NavLink key={item.href} item={item} />)}
         </nav>
         {showSearch && <div className="flex-1" />}
-        <LanguageSwitcher />
+        <div className="flex items-center gap-3">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
       </div>
 
       {/* Mobile */}
@@ -94,7 +98,10 @@ export function SiteHeader() {
                 </SheetClose>
               ))}
             </nav>
-            <LanguageSwitcher />
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
           </SheetContent>
         </Sheet>
       </div>

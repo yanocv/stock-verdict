@@ -805,5 +805,6 @@
   "trRuleVerdictValue": "only after {cohorts} finished cohorts and {buys} BUYs",
   "trRulesDates": "Rules fixed on {fixed}, before any data. The stop changed on {stop}, before the first counted cohort.",
   "trWhyTitle": "Why a track record",
-  "trWhyBody": "A verdict is only useful if BUYs do better than simply buying the index. This page checks that in public, month by month, including the months with no BUY."
+  "trWhyBody": "A verdict is only useful if BUYs do better than simply buying the index. This page checks that in public, month by month, including the months with no BUY.",
+  "themeDark": "Dark theme"
 }
