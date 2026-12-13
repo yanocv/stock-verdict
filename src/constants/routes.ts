@@ -8,6 +8,9 @@ export const ROUTES = {
   HOW_IT_WORKS: '/how-it-works',
 } as const;
 
+/** Log in page: null until accounts exist (#32); the 401 screen shows Log in only once it is set */
+export const LOGIN_HREF: string | null = null;
+
 /** Pages outside the app: the docs site, and its dated decisions (the change log How it works links to) */
 export const EXTERNAL_LINKS = {
   DOCS: 'https://yanocv.github.io/stock-verdict/',
