@@ -14,7 +14,8 @@ import { DASH, formatMoney, formatSignedPercent } from '@/utils/format';
 import { SCORE_BAR_CLASS, scoreTone } from '@/utils/score';
 import { displayTicker } from '@/features/stock/utils';
 import { SKELETON_ROWS } from '../constants';
-import { upsideBar } from '../utils';
+import { useIndustryLabel } from '../hooks/useIndustryLabel';
+import { industryGroupOf, upsideBar } from '../utils';
 
 /**
  * Columns hidden where the table is narrow: phones (390 px), and 1,024–1,279 px
@@ -54,6 +55,7 @@ function UpsideCell({ upside }: { upside: number }) {
  */
 export function ScreenerResultsTable({ rows, loading }: { rows: ScreenerResult[]; loading: boolean }) {
   const t = useTranslations('common');
+  const industryLabel = useIndustryLabel();
   const columns = [
     { key: 'scrColVerdict' },
     { key: 'scrColScore', className: HIDE.sm },
@@ -96,7 +98,7 @@ export function ScreenerResultsTable({ rows, loading }: { rows: ScreenerResult[]
               <span className="block text-caption text-subtle-foreground">
                 {/* Phones have no score column: the score goes under the name (Figma 01, Mobile · Screener) */}
                 {!r.error && <span className="sm:hidden">{t('scrScoreShort', { score: r.score.toFixed(1) })} · </span>}
-                {r.error ? t('scrRowFailed') : r.sector}
+                {r.error ? t('scrRowFailed') : industryLabel(industryGroupOf(r))}
               </span>
             </TableCell>
             <TableCell className="text-right font-semibold tabular-nums">{r.currentPrice > 0 ? formatMoney(r.currentPrice, r.currency) : DASH}</TableCell>

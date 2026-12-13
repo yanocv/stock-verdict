@@ -13,7 +13,7 @@ import type { SavedScan } from '@/lib/demo/savedData';
 import { formatSavedDate } from '@/lib/demo/savedDate';
 import { useScreenerScan } from '../hooks/useScreenerScan';
 import { PAGE_SIZE } from '../constants';
-import { countByVerdict, failedCount, filterResults, isFiltered, NO_FILTER, pageOf, sectorsOf, sortResults, type ScreenerFilter } from '../utils';
+import { countByVerdict, failedCount, filterResults, isFiltered, NO_FILTER, pageOf, industryGroupsOf, sortResults, type ScreenerFilter } from '../utils';
 import { BasketCard } from './BasketCard';
 import { HowToReadCard } from './HowToReadCard';
 import { ScanPanel } from './ScanPanel';
@@ -84,7 +84,7 @@ export function ScreenerView({ saved, canRunLive }: Props) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <ScreenerFilters filter={filter} onChange={changeFilter} counts={counts} checked={sorted.length - failed} sectors={sectorsOf(sorted)} />
+          <ScreenerFilters filter={filter} onChange={changeFilter} counts={counts} checked={sorted.length - failed} industries={industryGroupsOf(sorted)} />
 
           {scan.fatalError && (
             <Alert
