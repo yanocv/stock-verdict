@@ -5,30 +5,27 @@ import { DEFAULT_USER_RULES } from '@/lib/portfolio/dailyCheck';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { DEFAULT_ENGINE_PARAMS, type EngineParams } from '@/lib/scoring/params';
 import type { VerdictRecommendation } from '@/types';
+import { buyCheckFacts, buyChecks, type BuyCheckFacts, type GateResult } from './buyChecks';
+
+export { gatesMatchVerdict } from './buyChecks';
+export type { GateKey, GateResult } from './buyChecks';
 
 /**
  * The worked example on How it works (#26): one saved check (data/demo/,
  * CALCULATIONS §1.2) laid out step by step. Every number comes from the saved
  * verdict; every rule, weight and threshold from the engine params. Nothing
  * is decided here: the gate results are the engine's own tests (CALCULATIONS
- * §6.4) read back from the verdict, and `gatesMatchVerdict` checks they agree.
+ * §6.4) read back from the verdict (`buyChecks.ts`), and `gatesMatchVerdict`
+ * checks they agree.
  */
-
-export type GateKey = 'quality' | 'valuation' | 'fairValue' | 'rewardToRisk' | 'buyBelow' | 'dataWarnings' | 'durability';
-
-export interface GateResult {
-  key: GateKey;
-  passed: boolean;
-}
 
 export type ScoreKey = keyof EngineParams['weights'];
 
-export interface WorkedExample {
+export interface WorkedExample extends BuyCheckFacts {
   ticker: string;
   name: string;
   currency: string;
-  /** Decision price: the last finished close (CALCULATIONS §1.1) */
-  price: number;
+  /** Date of the decision price: the last finished close (CALCULATIONS §1.1) */
   closeDate: string | null;
 
   /** Step 1: the first figure replaced by the official annual report, if any */
@@ -38,17 +35,8 @@ export interface WorkedExample {
   scores: { key: ScoreKey; weight: number; score: number }[];
   overall: number;
 
-  /** Step 3 */
+  /** Step 3 (the check facts come from BuyCheckFacts) */
   recommendation: VerdictRecommendation;
-  quality: number;
-  valuationScore: number;
-  fairValue: number | null;
-  rewardToRisk: number | null;
-  buyBelow: number | null;
-  warnings: number;
-  /** Loss years / years judged in the 5-year record; null when not judged */
-  lossYears: number | null;
-  judgedYears: number | null;
   gates: GateResult[];
   /** For the one-line summary (same fixed rule as the verdict panel, CALCULATIONS §7.2) */
   financialsScore: number;
@@ -89,25 +77,8 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
 
 export function buildWorkedExample(a: StockAnalysis, p: EngineParams = DEFAULT_ENGINE_PARAMS): WorkedExample {
   const v = a.verdict;
-  const price = a.decisionPrice.price;
-  const fair = v.fairValue;
-  const g = p.verdict.gates;
-  const warnings = v.dataWarnings?.length ?? 0;
-  // Older saved verdicts may lack these; the engine always sets them today
-  const quality = v.quality ?? Math.round(((v.scores.financials + v.scores.health) / 2) * 10) / 10;
-  const rewardToRisk = v.rewardToRisk ?? null;
-  const buyBelow = fair !== null ? v.suggestedBuyPrice ?? null : null;
-  const durability = a.durability ?? null;
-
-  const gates: GateResult[] = [
-    { key: 'quality', passed: quality >= g.qualityMin },
-    { key: 'valuation', passed: v.scores.valuation >= g.valueBuyMin },
-    { key: 'fairValue', passed: fair !== null },
-    { key: 'rewardToRisk', passed: rewardToRisk !== null && rewardToRisk >= p.verdict.minRewardToRisk },
-    { key: 'buyBelow', passed: buyBelow !== null && price <= buyBelow },
-    { key: 'dataWarnings', passed: warnings === 0 },
-    { key: 'durability', passed: durability === null || durability.passes },
-  ];
+  const facts = buyCheckFacts(a);
+  const { price, fairValue: fair, buyBelow } = facts;
 
   const marketCaution = (a.macroRegime?.marginOfSafetyBonus ?? 0) / 100;
   const factor = fair !== null && fair > 0 && buyBelow !== null ? buyBelow / fair : p.suggestedBuy.fairValueFactor - marketCaution;
@@ -125,21 +96,13 @@ export function buildWorkedExample(a: StockAnalysis, p: EngineParams = DEFAULT_E
     // The Nikkei list's name ("Mitsubishi Heavy Industries"), not Yahoo's capitals
     name: NIKKEI_UNIVERSE.find((u) => u.ticker === a.overview.ticker)?.name ?? a.overview.name,
     currency: a.overview.currency,
-    price,
+    ...facts,
     closeDate: a.decisionPrice.date,
     correction: c ? { field: c.field, source: c.source, periodEnd: c.periodEnd, yahoo: c.yahoo, filing: c.filing } : null,
     scores: SCORE_KEYS.map((key) => ({ key, weight: p.weights[key], score: v.scores[key] })),
     overall,
     recommendation: v.recommendation,
-    quality,
-    valuationScore: v.scores.valuation,
-    fairValue: fair,
-    rewardToRisk,
-    buyBelow,
-    warnings,
-    lossYears: durability ? durability.lossYears : null,
-    judgedYears: durability ? durability.judgedYears : null,
-    gates,
+    gates: buyChecks(facts, p),
     financialsScore: v.scores.financials,
     healthScore: v.scores.health,
     trendVsSma50: a.technicalIndicators?.trendVsSma50 ?? null,
@@ -168,18 +131,6 @@ export function buildWorkedExample(a: StockAnalysis, p: EngineParams = DEFAULT_E
       };
     }),
   };
-}
-
-/**
- * BUY exactly when every gate passes, AVOID only for a weak business
- * (CALCULATIONS §6.4). With the split model off, a saved verdict that breaks
- * this means the page would explain something the engine didn't do.
- */
-export function gatesMatchVerdict(w: WorkedExample, p: EngineParams = DEFAULT_ENGINE_PARAMS): boolean {
-  const allPass = w.gates.every((gt) => gt.passed);
-  if (w.recommendation === 'BUY') {return allPass;}
-  if (w.recommendation === 'AVOID') {return !allPass;}
-  return !allPass && w.quality >= p.verdict.gates.weakQualityMax;
 }
 
 /** The rules each step quotes: all from the engine params and the default user rules */

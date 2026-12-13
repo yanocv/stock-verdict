@@ -10,7 +10,8 @@ import { VerdictBadge, useVerdictWord } from '@/features/verdict/components/Verd
 import type { ExplainedRules, WorkedExample } from '@/lib/explain/workedExample';
 import { DASH, formatBigMoney, formatMoney, formatRatio, formatSignedRatio } from '@/utils/format';
 import { fixed, officialGap, pct, weightBar } from '../utils';
-import { CheckRow, ExampleCard, ExampleRow, FormulaBox, StepSection } from './StepParts';
+import { BuyChecksList } from './BuyChecksList';
+import { ExampleCard, ExampleRow, FormulaBox, StepSection } from './StepParts';
 
 /** What every step gets: the saved example (null when it can't be read), the rules, the switch and the card header */
 export interface StepProps {
@@ -22,8 +23,6 @@ export interface StepProps {
   /** "Close 2026-12-11" */
   tag: string | null;
 }
-
-type T = ReturnType<typeof useTranslations>;
 
 /** The card, or a note when the saved example is missing */
 function Example({ p, children }: { p: StepProps; children: (ex: WorkedExample) => ReactNode }) {
@@ -122,40 +121,11 @@ export function ScoresStep(p: StepProps & { n: number }) {
   );
 }
 
-/** The detail on the right of each BUY check */
-function gateDetail(t: T, ex: WorkedExample, key: WorkedExample['gates'][number]['key']): string {
-  switch (key) {
-    case 'quality':
-      return fixed(ex.quality, 1);
-    case 'valuation':
-      return fixed(ex.valuationScore, 1);
-    case 'fairValue':
-      return ex.fairValue !== null ? money(ex, ex.fairValue) : t('hiwGateNoValue');
-    case 'rewardToRisk':
-      return ex.rewardToRisk !== null ? t('hiwGateRatio', { value: fixed(ex.rewardToRisk, 1) }) : t('hiwGateNoValue');
-    case 'buyBelow':
-      return ex.buyBelow !== null ? `${money(ex, ex.price)} ${ex.price <= ex.buyBelow ? '≤' : '>'} ${money(ex, ex.buyBelow)}` : t('hiwGateNoValue');
-    case 'dataWarnings':
-      return ex.warnings === 0 ? t('hiwNone') : t('hiwGateWarnings', { n: ex.warnings });
-    case 'durability':
-      return ex.lossYears !== null && ex.judgedYears !== null ? t('hiwGateLossYears', { loss: ex.lossYears, years: ex.judgedYears }) : t('hiwGateNotJudged');
-  }
-}
-
 // 3. When it is a BUY (CALCULATIONS §6.4, §6.4a, §2.3.2)
 export function GatesStep(p: StepProps & { n: number }) {
   const t = useTranslations('common');
   const word = useVerdictWord();
   const r = p.rules;
-  const gateLabel: Record<WorkedExample['gates'][number]['key'], string> = {
-    quality: t('hiwGateQuality', { min: fixed(r.gates.qualityMin, 1) }),
-    valuation: t('hiwGateValuation', { min: r.gates.valueBuyMin }),
-    fairValue: t('hiwGateFairValue'),
-    rewardToRisk: t('hiwGateRewardToRisk', { n: r.minRewardToRisk }),
-    buyBelow: t('hiwGateBuyBelow'),
-    dataWarnings: t('hiwGateDataWarnings'),
-    durability: t('hiwGateDurability', { n: r.maxLossYears }),
-  };
   const ex = p.ex;
   return (
     <StepSection
@@ -184,9 +154,7 @@ export function GatesStep(p: StepProps & { n: number }) {
             });
             return (
               <>
-                {e.gates.map((g) => (
-                  <CheckRow key={g.key} passed={g.passed} label={gateLabel[g.key]} detail={gateDetail(t, e, g.key)} />
-                ))}
+                <BuyChecksList facts={e} gates={e.gates} currency={e.currency} />
                 <div className="flex items-start gap-3 pt-3">
                   <VerdictBadge recommendation={e.recommendation} />
                   <p className="text-note text-muted-foreground">
