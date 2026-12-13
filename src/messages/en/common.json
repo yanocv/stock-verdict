@@ -664,5 +664,6 @@
   "aiSummaryTitle": "AI summary",
   "aiSummaryBy": "Written by Claude",
   "aiSummaryFailedTitle": "Summary unavailable",
-  "aiSummaryFailedBody": "The AI service didn't respond. The verdict above doesn't depend on it."
+  "aiSummaryFailedBody": "The AI service didn't respond. The verdict above doesn't depend on it.",
+  "panelWatchlistLocal": "Saved in this browser only"
 }

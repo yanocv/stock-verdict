@@ -664,5 +664,6 @@
   "aiSummaryTitle": "AI要約",
   "aiSummaryBy": "Claudeによる作成",
   "aiSummaryFailedTitle": "要約を表示できません",
-  "aiSummaryFailedBody": "AIサービスから応答がありませんでした。上の判断はAIに依存していません。"
+  "aiSummaryFailedBody": "AIサービスから応答がありませんでした。上の判断はAIに依存していません。",
+  "panelWatchlistLocal": "このブラウザにのみ保存されます"
 }

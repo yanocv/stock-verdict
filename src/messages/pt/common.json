@@ -664,5 +664,6 @@
   "aiSummaryTitle": "Resumo por IA",
   "aiSummaryBy": "Escrito pelo Claude",
   "aiSummaryFailedTitle": "Resumo indisponível",
-  "aiSummaryFailedBody": "O serviço de IA não respondeu. O veredicto acima não depende dele."
+  "aiSummaryFailedBody": "O serviço de IA não respondeu. O veredicto acima não depende dele.",
+  "panelWatchlistLocal": "Salvo apenas neste navegador"
 }

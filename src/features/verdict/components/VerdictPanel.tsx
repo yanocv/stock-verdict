@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Bookmark, Calculator } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { StockVerdictResponse } from '@/types';
 import type { PositionSize } from '@/lib/portfolio/positionSize';
-import { LoginPrompt } from '@/components/common/LoginPrompt';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { simulatorHref } from '@/constants/routes';
@@ -18,6 +17,7 @@ import { FallingPlan } from './FallingPlan';
 import { PositionSizeLine } from './PositionSizeLine';
 import { PriceValueBar } from './PriceValueBar';
 import { VerdictBadge } from './VerdictBadge';
+import { WatchlistButton } from './WatchlistButton';
 
 const strong = (chunks: React.ReactNode) => <strong className="font-semibold text-foreground">{chunks}</strong>;
 
@@ -88,14 +88,8 @@ export function VerdictPanel({ data, positionSize }: { data: StockVerdictRespons
       <DataNotes data={data} />
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <LoginPrompt
-          trigger={
-            <Button variant="outline" size="lg">
-              <Bookmark aria-hidden />
-              {t('panelAddWatchlist')}
-            </Button>
-          }
-        />
+        {/* Local watchlist until accounts exist (#32); then LoginPrompt takes its place for visitors */}
+        <WatchlistButton ticker={overview.ticker} name={overview.name} />
         <Button variant="outline" size="lg" asChild>
           <Link
             href={simulatorHref({
@@ -111,6 +105,7 @@ export function VerdictPanel({ data, positionSize }: { data: StockVerdictRespons
           </Link>
         </Button>
       </div>
+      <p className="-mt-2.5 text-caption text-subtle-foreground">{t('panelWatchlistLocal')}</p>
     </Card>
   );
 }
