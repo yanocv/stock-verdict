@@ -578,7 +578,7 @@
   "panelScoreLine": "Pontuação <b>{score}</b>/10 · Confiança <s>{confidence}%</s>",
   "panelCloseOf": "fechamento de {date}",
   "panelAddWatchlist": "Adicionar à lista",
-  "panelSimulate": "Simular esta operação",
+  "panelSimulate": "Simular operação",
   "summaryPrice": "{gap, select, above {O preço está <b>{pct}% acima</b> do nosso valor justo} below {O preço está <b>{pct}% abaixo</b> do nosso valor justo} near {O preço está <b>no</b> nosso valor justo} other {Não há valor justo para esta ação}}{trend, select, up {, e a tendência é de alta.} down {, e a tendência é de baixa.} mixed {, e a tendência é mista.} other {.}}",
   "summaryQuality": " {quality, select, strong {A qualidade é alta} fine {A qualidade está boa} other {A qualidade é fraca}}{problem, select, price {; o problema é o preço.} business {; o problema é o negócio, não o preço.} other {.}}",
   "headerClose": "Fechamento {date}",
