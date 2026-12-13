@@ -1,23 +1,37 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Sparkles } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
-export function AINarrativeCard({ narrative }: { narrative: string }) {
+/**
+ * AI summary (written by Claude in the user's language), or "Summary
+ * unavailable" with Retry when the AI didn't answer (Figma 02 Stock check · AI
+ * summary failed). The verdict never depends on it.
+ */
+export function AINarrativeCard({ narrative, failed, onRetry }: { narrative: string | null; failed: boolean; onRetry?: () => void }) {
   const t = useTranslations('common');
+  if (!narrative && !failed) {
+    return null;
+  }
   return (
-    <Card className="border-violet-200 dark:border-violet-900 bg-violet-50/50 dark:bg-violet-950/20">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold flex items-center gap-2 text-violet-700 dark:text-violet-400">
-          <Sparkles className="h-4 w-4" />
-          {t('aiAnalysisTitle')}
-          <span className="ml-auto text-[10px] font-normal text-muted-foreground">{t('aiAnalysisBy')}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm leading-relaxed text-foreground">{narrative}</p>
-      </CardContent>
+    <Card className="flex flex-col gap-3 px-5 py-4 md:px-6 md:py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-subheading font-semibold">{t('aiSummaryTitle')}</h3>
+        <span className="text-caption text-subtle-foreground">{t('aiSummaryBy')}</span>
+      </div>
+      {narrative ? (
+        <p className="text-body leading-relaxed">{narrative}</p>
+      ) : (
+        <Alert
+          variant="error"
+          title={t('aiSummaryFailedTitle')}
+          action={onRetry && <Button variant="outline" size="sm" onClick={onRetry}>{t('errorPageRetry')}</Button>}
+        >
+          {t('aiSummaryFailedBody')}
+        </Alert>
+      )}
     </Card>
   );
 }
