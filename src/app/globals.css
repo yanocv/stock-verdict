@@ -73,6 +73,12 @@
   /* Charts: color/chart/* */
   --chart-range: #bfdbfe;
   --chart-accent: #c7d2fe;
+  /* Price chart lines (Figma 01, Stock check · wide): price, 50- and 200-day averages, fair value */
+  --chart-price: #1d4ed8;
+  --chart-price-fill: #eef2ff;
+  --chart-sma50: #f59e0b;
+  --chart-sma200: #9ca3af;
+  --chart-fair: #047857;
 
   /* shadcn aliases */
   --secondary: #f1f3f6;
@@ -145,6 +151,10 @@
   --color-avoid-foreground: var(--avoid-foreground);
   --color-chart-range: var(--chart-range);
   --color-chart-accent: var(--chart-accent);
+  --color-chart-price: var(--chart-price);
+  --color-chart-sma50: var(--chart-sma50);
+  --color-chart-sma200: var(--chart-sma200);
+  --color-chart-fair: var(--chart-fair);
 
   /* Inter for Latin text, Noto Sans JP for Japanese (next/font in fonts.ts) */
   --font-sans: var(--font-inter), var(--font-noto-jp), system-ui, sans-serif;

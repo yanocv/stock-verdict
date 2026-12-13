@@ -22,7 +22,7 @@ Este documento lista todas as telas do KabuCheck, como o usuário se move entre 
 | Tela | URL | Perfil | Fase | Hoje |
 |---|---|---|---|---|
 | Início: busca e panorama do mercado | `/` | Todos | 1 | Pronta |
-| Análise da ação | `/stock/{ticker}` | Todos | 1 | Pronta, exibida em `/` (ainda sem URL própria) |
+| Análise da ação | `/stock/{ticker}` | Todos | 1 | Pronta, em `/?ticker=` por enquanto (layout em duas colunas, #24) |
 | Screener | `/screener` | Todos (membros: lista própria) | 1, 2 | Varredura do Nikkei 225 pronta |
 | Cadastro | `/signup` | Sem login | 2 | Não feita |
 | Login | `/login` | Sem login | 2 | Não feita |

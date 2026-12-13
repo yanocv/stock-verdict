@@ -36,6 +36,13 @@ const LENSES: Partial<Record<InvestorLens, { short: string; full: string; icon: 
   lynch: { short: 'Lynch', full: 'Peter Lynch', icon: TrendingUp },
 };
 
+/** What each lens checks, under its name on the lens card */
+export const LENS_FOCUS_KEY: Partial<Record<InvestorLens, string>> = {
+  buffett: 'lensFocusQuality',
+  graham: 'lensFocusSafety',
+  lynch: 'lensFocusGrowth',
+};
+
 export function lensInfo(lens: InvestorLens): { short: string; full: string; icon: LucideIcon } {
   return LENSES[lens] ?? { short: lens, full: lens, icon: Search };
 }
@@ -95,7 +102,6 @@ export const KEY_METRICS: { labelKey: string; value: (f: Financials) => number |
 export const RESULT_TABS = [
   { value: 'overview', labelKey: 'tabOverview' },
   { value: 'why', labelKey: 'tabWhyVerdict' },
-  { value: 'chart', labelKey: 'tabChart' },
   { value: 'financials', labelKey: 'tabFinancials' },
   { value: 'macro', labelKey: 'tabMarketNews' },
   { value: 'how', labelKey: 'tabHowItWorks' },

@@ -1,12 +1,16 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { stockHref } from '@/constants/routes';
+import { useHeaderStore } from '@/state/headerStore';
 import { MarketsCard } from '@/features/market/components/MarketsCard';
 import { StockSearchBar } from '@/features/stock/components/StockSearchBar';
 import { CheckingNote, StockErrorState } from '@/features/stock/components/StockStates';
 import { useStockCheck } from '@/features/stock/hooks/useStockCheck';
 import { displayTicker } from '@/features/stock/utils';
-import { VerdictResultPanel } from '@/features/verdict/components/VerdictResultPanel';
+import { StockCheckSkeleton } from '@/features/verdict/components/StockCheckSkeleton';
+import { StockCheckView } from '@/features/verdict/components/StockCheckView';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
 import { HomeHero } from './HomeHero';
 import { ScanHighlights } from './ScanHighlights';
@@ -21,14 +25,43 @@ export interface HomeViewProps {
 
 /**
  * Home (Figma 01, Home · wide): the hero with the search beside the markets,
- * then the latest scan and how a verdict is made. Once a verdict arrives it
- * takes the place of everything under the search (Stock check has no own URL
- * yet, 04 Screen Transitions); while checking, the page stays as it is.
+ * then the latest scan and how a verdict is made. A search from the hero
+ * checks under the search (#23 states) and, once the verdict is in, moves to
+ * the stock check at /?ticker= so Back returns to Home. Opened as /?ticker=
+ * (header search, screener links), the page is the stock check: skeleton
+ * while loading, the centred error state if it fails.
  */
 export function HomeView({ highlights, takenAt, urlTicker = '' }: HomeViewProps & { urlTicker?: string }) {
+  const router = useRouter();
   const { ticker, pick, setPick, stock, positionSize } = useStockCheck(urlTicker);
   const { data, isLoading, error, refetch } = stock;
   const result = data && !isLoading ? data : null;
+  const name = pick?.name ?? displayTicker(ticker);
+  const retry = () => void refetch();
+
+  // The stock check has no hero search, so the header shows its own
+  const stockCheck = urlTicker !== '';
+  useEffect(() => {
+    useHeaderStore.setState({ stockCheck });
+    return () => useHeaderStore.setState({ stockCheck: false });
+  }, [stockCheck]);
+
+  // Hero search done: give the stock check its own URL (the query is cached, so nothing reloads)
+  useEffect(() => {
+    if (pick && result) {
+      router.push(stockHref(pick.ticker.toUpperCase()));
+    }
+  }, [pick, result, router]);
+
+  if (result) {
+    return <StockCheckView data={result} positionSize={positionSize} onRetry={retry} />;
+  }
+  if (urlTicker && !pick) {
+    if (error && !isLoading) {
+      return <StockErrorState align="center" kind={error.kind} query={name} onRetry={retry} />;
+    }
+    return <StockCheckSkeleton note={<CheckingNote name={name} />} />;
+  }
 
   return (
     <div className="flex w-full flex-col gap-10 md:gap-14">
@@ -36,21 +69,13 @@ export function HomeView({ highlights, takenAt, urlTicker = '' }: HomeViewProps 
       <div className="flex flex-col gap-8 xl:flex-row xl:items-start xl:gap-12">
         <HomeHero className="flex-1">
           <StockSearchBar onSearch={setPick} isLoading={isLoading} />
-          {isLoading && <CheckingNote name={pick?.name ?? displayTicker(ticker)} />}
-          {error && !isLoading && (
-            <StockErrorState kind={error.kind} query={pick?.name ?? displayTicker(ticker)} onRetry={() => void refetch()} />
-          )}
+          {isLoading && <CheckingNote name={name} />}
+          {error && !isLoading && <StockErrorState kind={error.kind} query={name} onRetry={retry} />}
         </HomeHero>
-        {!result && <MarketsCard className="w-full shrink-0 xl:w-[560px]" />}
+        <MarketsCard className="w-full shrink-0 xl:w-[560px]" />
       </div>
-      {result ? (
-        <VerdictResultPanel data={result} positionSize={positionSize} />
-      ) : (
-        <>
-          <ScanHighlights rows={highlights} takenAt={takenAt} />
-          <VerdictSteps />
-        </>
-      )}
+      <ScanHighlights rows={highlights} takenAt={takenAt} />
+      <VerdictSteps />
     </div>
   );
 }

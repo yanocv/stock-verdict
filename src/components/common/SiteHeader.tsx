@@ -11,6 +11,7 @@ import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
 import { ROUTES } from '@/constants/routes';
 import { LOCAL_FEATURES } from '@/lib/localFeatures';
 import { cn } from '@/lib/utils';
+import { useHeaderStore } from '@/state/headerStore';
 import { HeaderSearch } from './HeaderSearch';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Logo } from './Logo';
@@ -51,8 +52,10 @@ function NavLink({ item, className, ...rest }: { item: NavItem } & Omit<Componen
 export function SiteHeader() {
   const t = useTranslations('common');
   const [searchOpen, setSearchOpen] = useState(false);
-  // Home has its own large search in the hero, so the header drops its box there and centres the nav
-  const showSearch = usePathname() !== ROUTES.HOME;
+  // Home has its own large search in the hero, so the header drops its box there and centres the nav;
+  // the stock check (/?ticker=) has no hero, so it keeps the box
+  const stockCheck = useHeaderStore((s) => s.stockCheck);
+  const showSearch = usePathname() !== ROUTES.HOME || stockCheck;
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card">
@@ -103,3 +106,4 @@ export function SiteHeader() {
     </header>
   );
 }
+

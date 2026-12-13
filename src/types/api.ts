@@ -52,6 +52,8 @@ export interface StockVerdictResponse {
   financialHistory: FinancialHistory;
   priceHistory: ChartDataPoint[];
   aiNarrative: string | null;
+  /** True when the AI summary was asked for (a Claude key is set) but didn't come back; the verdict doesn't depend on it */
+  aiNarrativeFailed?: boolean;
   /** Phase 2: analyst consensus from Yahoo Finance recommendationTrend */
   analystConsensus: AnalystConsensus;
   /** Phase 2: RSI, SMA50, SMA200 derived from price history */

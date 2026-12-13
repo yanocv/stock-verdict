@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ChartDataPoint } from '@/types';
-import { changeFrom, downsample, filterByRange, pickTicks } from './chart';
+import { changeFrom, downsample, filterByRange, pickTicks, withAverages } from './chart';
 
 const point = (date: string, close = 100) => ({ date, close }) as ChartDataPoint;
 
@@ -37,5 +37,17 @@ describe('changeFrom', () => {
   it('gives the change and percent from the first close', () => {
     expect(changeFrom(100, 110)).toEqual({ delta: 10, pct: 10, up: true });
     expect(changeFrom(0, 5).pct).toBe(0);
+  });
+});
+
+describe('withAverages', () => {
+  it('averages the last 50 and 200 closes, null until there are enough', () => {
+    const data = Array.from({ length: 200 }, (_, i) => point(`d${i}`, i + 1));
+    const out = withAverages(data);
+    expect(out[48]!.sma50).toBeNull();
+    expect(out[49]!.sma50).toBe(25.5);
+    expect(out[199]!.sma50).toBe(175.5);
+    expect(out[198]!.sma200).toBeNull();
+    expect(out[199]!.sma200).toBe(100.5);
   });
 });

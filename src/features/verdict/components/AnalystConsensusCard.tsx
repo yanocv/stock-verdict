@@ -1,103 +1,83 @@
 'use client';
 
-import { Minus, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { AnalystConsensus } from '@/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { StatTile } from '@/components/common/StatTile';
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { formatMoney, formatSignedPercent } from '@/utils/format';
+import { analystCount, analystRatingKey } from '../utils';
 
-interface AnalystConsensusCardProps {
-  consensus: AnalystConsensus;
-  currentPrice: number;
-  currency: string;
-}
+/** Bar segments: bullish (strong buy + buy), hold, bearish (sell + strong sell) */
+const SEGMENTS = [
+  { key: 'bullish', className: 'bg-up' },
+  { key: 'hold', className: 'bg-chart-sma50' },
+  { key: 'bearish', className: 'bg-down' },
+] as const;
 
-type RatingKey = 'strongBuy' | 'buy' | 'hold' | 'sell' | 'strongSell';
-
-/** Analysts' ratings from Yahoo, from most to least positive. These are third-party ratings, not our verdict. */
-const RATINGS: { key: RatingKey; labelKey: string; variant: 'buy' | 'wait' | 'avoid'; barClass: string }[] = [
-  { key: 'strongBuy', labelKey: 'anStrongBuy', variant: 'buy', barClass: 'bg-green-600' },
-  { key: 'buy', labelKey: 'anBuy', variant: 'buy', barClass: 'bg-green-400' },
-  { key: 'hold', labelKey: 'anHold', variant: 'wait', barClass: 'bg-yellow-400' },
-  { key: 'sell', labelKey: 'anSell', variant: 'avoid', barClass: 'bg-orange-400' },
-  { key: 'strongSell', labelKey: 'anStrongSell', variant: 'avoid', barClass: 'bg-red-600' },
-];
-
-function RatingBadge({ ratingKey }: { ratingKey: string | null }) {
+/**
+ * Analysts' consensus from Yahoo (third-party ratings, not our verdict): the
+ * rating in words, price targets, and how the ratings split. The count in the
+ * title is the ratings counted in the bar (`analystCount`).
+ */
+export function AnalystConsensusCard({ consensus, currency }: { consensus: AnalystConsensus; currency: string }) {
   const t = useTranslations('common');
-  if (!ratingKey) {
-    return null;
-  }
-  const rating = RATINGS.find((r) => r.key === ratingKey);
-  return rating ? <Badge variant={rating.variant}>{t(rating.labelKey)}</Badge> : <Badge variant="default">{ratingKey}</Badge>;
-}
-
-export function AnalystConsensusCard({ consensus, currency }: AnalystConsensusCardProps) {
-  const t = useTranslations('common');
-  const total = RATINGS.reduce((sum, r) => sum + consensus[r.key], 0);
   const bullish = consensus.strongBuy + consensus.buy;
   const bearish = consensus.sell + consensus.strongSell;
+  const counts = { bullish, hold: consensus.hold, bearish };
+  const total = bullish + consensus.hold + bearish;
+  const count = analystCount(consensus);
+  const ratingKey = analystRatingKey(consensus.recommendationKey);
   const upside = consensus.upsideToTarget;
-  const hasTarget = consensus.targetMeanPrice !== null;
-  const upsideClass = upside === null || upside === 0 ? '' : upside > 0 ? 'text-green-600 font-medium' : 'text-red-600 font-medium';
-  const UpsideIcon = upside !== null && upside > 0 ? TrendingUp : upside !== null && upside < 0 ? TrendingDown : Minus;
+  const targets = [
+    { key: 'anLowTarget', value: consensus.targetLowPrice },
+    { key: 'anMeanTarget', value: consensus.targetMeanPrice, highlight: true },
+    { key: 'anHighTarget', value: consensus.targetHighPrice },
+  ];
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Users className="h-4 w-4" />
+    <Card className="flex flex-col gap-4 px-5 py-4 md:px-6 md:py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-subheading font-semibold">
+          <Users className="size-4" aria-hidden />
           {t('anTitle')}
-          {consensus.numberOfAnalysts !== null && (
-            <span className="text-muted-foreground text-sm font-normal">{t('anCount', { n: consensus.numberOfAnalysts })}</span>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <RatingBadge ratingKey={consensus.recommendationKey} />
-          {hasTarget && (
-            <div className="flex items-center gap-1.5 text-sm">
-              <UpsideIcon className={cn('h-4 w-4', upsideClass || 'text-muted-foreground')} />
-              {upside !== null && <span className={upsideClass}>{t('anUpside', { pct: formatSignedPercent(upside, 1) })}</span>}
+          {count !== null && <span className="font-normal text-subtle-foreground">{t('anCountShort', { n: count })}</span>}
+        </h3>
+        {upside !== null && (
+          <span className={cn('flex items-center gap-1 text-note font-semibold', upside >= 0 ? 'text-up' : 'text-down')}>
+            {upside >= 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
+            {t('anUpside', { pct: formatSignedPercent(upside, 1) })}
+          </span>
+        )}
+      </div>
+
+      {consensus.targetMeanPrice !== null && (
+        <div className="grid grid-cols-3 gap-2">
+          {targets.map((x) => (
+            <div key={x.key} className={cn('flex flex-col items-center rounded-md px-2 py-2.5 text-center', x.highlight ? 'bg-info' : 'bg-subtle')}>
+              <span className="text-caption text-muted-foreground">{t(x.key)}</span>
+              <span className="text-heading tabular-nums">{formatMoney(x.value, currency)}</span>
             </div>
-          )}
+          ))}
         </div>
+      )}
 
-        {hasTarget && (
-          <div className="grid grid-cols-3 gap-3 text-sm">
-            <StatTile label={t('anLowTarget')} value={formatMoney(consensus.targetLowPrice, currency)} />
-            <StatTile label={t('anMeanTarget')} value={formatMoney(consensus.targetMeanPrice, currency)} highlight />
-            <StatTile label={t('anHighTarget')} value={formatMoney(consensus.targetHighPrice, currency)} />
+      {total > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex h-1.5 overflow-hidden rounded-full" aria-hidden>
+            {SEGMENTS.filter((s) => counts[s.key] > 0).map((s) => (
+              <span key={s.key} className={s.className} style={{ width: `${(counts[s.key] / total) * 100}%` }} />
+            ))}
           </div>
-        )}
-
-        {total > 0 && (
-          <div className="space-y-1.5">
-            <div className="text-xs text-muted-foreground">{t('anDistribution', { n: total })}</div>
-            <div className="flex h-3 rounded-full overflow-hidden gap-px">
-              {RATINGS.filter((r) => consensus[r.key] > 0).map((r) => (
-                <div
-                  key={r.key}
-                  className={r.barClass}
-                  style={{ width: `${(consensus[r.key] / total) * 100}%` }}
-                  title={`${t(r.labelKey)}: ${consensus[r.key]}`}
-                />
-              ))}
-            </div>
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span className="text-green-600">{t('anBullishCount', { n: bullish })}</span>
-              <span>{t('anHoldCount', { n: consensus.hold })}</span>
-              <span className="text-red-600">{t('anBearishCount', { n: bearish })}</span>
-            </div>
+          <div className="flex justify-between gap-2 text-caption">
+            <span className="text-up">{[ratingKey && t(ratingKey), t('anBullishCount', { n: bullish })].filter(Boolean).join(' · ')}</span>
+            <span className="text-muted-foreground">{t('anHoldCount', { n: consensus.hold })}</span>
+            <span className="text-down">{t('anBearishCount', { n: bearish })}</span>
           </div>
-        )}
+        </div>
+      )}
 
-        {total === 0 && consensus.targetMeanPrice === null && <p className="text-sm text-muted-foreground">{t('anNone')}</p>}
-      </CardContent>
+      {total === 0 && consensus.targetMeanPrice === null && <p className="text-note text-muted-foreground">{t('anNone')}</p>}
     </Card>
   );
 }

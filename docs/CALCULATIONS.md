@@ -511,6 +511,32 @@ A card on the verdict page lists the **outside factors that tend to raise or cut
 
 Not built yet (5s options 2 and 3): company detail from the AI research (export share, floating-rate debt, order backlog), and measured sensitivity to USD/JPY and the JGB yield.
 
+### 7.2 Stock check page: what the panel and cards show (since 2026-12-13, #24)
+
+Display only: none of these rules changes a score, a fair value or a verdict.
+
+**One-line summary under the verdict** ([`features/verdict/utils.ts`](../src/features/verdict/utils.ts) `verdictSummary`). Built by a fixed rule from values the verdict already has, never by the AI, so the same stock on the same close always reads the same:
+1. **Price vs fair value**: gap = round((decision price ÷ fair value − 1) × 100). Above 0 → "the price is N% above our fair value", below 0 → "N% below", 0 → "at our fair value". No fair value (§5.9) → "there is no fair value for this stock".
+2. **Trend**: price against the 50- and 200-day averages (§4): over both → up, under both → down, one of each → mixed; either missing → not mentioned.
+3. **Quality**: the mean of the financials and health sub-scores (§6.2): **≥ 7** strong, **≥ 5** fine, below 5 weak (`SUMMARY_QUALITY`).
+4. **Where the problem is**: price above fair value and quality not weak → "the price is the problem"; quality weak and price at or below fair value → "the business is the problem, not the price"; otherwise nothing more.
+
+Example (7011.T, 2026-12-11): ¥3,017 vs ¥1,785 → "The price is 69% above our fair value, and the trend is down. Quality is strong; the price is the problem."
+
+**Price vs value bar** (`valueBar`): one scale from 90% of the lowest to 110% of the highest of buy-below, bear, fair value, bull and price; green up to buy-below, yellow up to fair value, red above; the bear–bull range as a band, a tick at fair value, a circle at the price.
+
+**Exit plan**: the levels of §6.5a; a take-profit level the price is already at or over is marked **Reached**. The stop-loss row shows its distance under the decision price, rounded to a whole percent.
+
+**Analysts** ([`services/yahooFinance.ts`](../src/lib/services/yahooFinance.ts)): Yahoo's count of price targets and its count of ratings can differ (7011.T: 16 targets, 17 ratings). The card shows one number, the **ratings total** (strong buy + buy + hold + sell + strong sell), and Yahoo's target count only when there are no ratings (`analystCount`). Yahoo's rating key (`strong_buy`, `underperform` …) is shown as a translated label (`analystRatingKey`); an unknown key shows no label.
+
+**Price chart**: 50- and 200-day averages of the close, computed over the whole ~5-year history before the range is cut (so a 1M chart still has both lines), empty until 50 / 200 closes exist (`withAverages` in [`chart.ts`](../src/features/verdict/chart.ts)); the fair value as a dashed line.
+
+**DCF card**: margin of safety is already a percent (§5) and is shown as one (−69.0%, not −6900%). The note under the table says whether every cell of the sensitivity table is below, above, or on both sides of the decision price.
+
+**Money format**: amounts are always written in one locale (`en-US`, [`utils/format.ts`](../src/utils/format.ts)), so ¥ is the same sign in every browser and the server and browser agree (a Japanese browser would write the full-width ￥).
+
+**AI summary failed**: the stock response sets `aiNarrativeFailed` when an Anthropic key is set but no summary came back; the page then says the summary is unavailable and that the verdict doesn't depend on it. Without a key the card is simply not shown.
+
 ## 8. Verdict log (database)
 
 Every verdict is recorded so it can be judged later on what was known at the time (ENGINE_SPEC §10, principle 7). Tables: [DATABASE.md](DATABASE.md). Code: [`src/lib/db/verdictLog.ts`](../src/lib/db/verdictLog.ts), schema in [`src/lib/db/schema.ts`](../src/lib/db/schema.ts).

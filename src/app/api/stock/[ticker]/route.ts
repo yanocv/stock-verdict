@@ -14,6 +14,9 @@ import type { StockVerdictResponse } from '@/types';
 import { LIVE_TIMEOUT_MS, readSavedStock, withTimeout } from '@/lib/demo/savedData';
 import { failureResponse, liveFailure } from '@/lib/analysis/stockFailure';
 
+/** The AI summary was asked for (a key is set) but none came back: the page shows "Summary unavailable" */
+const narrativeFailed = (narrative: string | null) => narrative === null && Boolean(process.env.ANTHROPIC_API_KEY);
+
 /**
  * Full analysis of one stock. The pipeline (data corrections, fair value,
  * verdict, lenses, Japan filter) is shared with the screener in
@@ -59,7 +62,7 @@ export async function GET(
         macroData: saved.analysis.macroData,
         locale,
       });
-      const fallback: StockVerdictResponse = { ...saved.analysis, aiNarrative, savedAsOf: saved.savedAt };
+      const fallback: StockVerdictResponse = { ...saved.analysis, aiNarrative, aiNarrativeFailed: narrativeFailed(aiNarrative), savedAsOf: saved.savedAt };
       return NextResponse.json(fallback);
     }
     const [inputs, macroData, indexPrices] = live;
@@ -75,7 +78,7 @@ export async function GET(
       locale,
     });
 
-    const response: StockVerdictResponse = { ...analysis, aiNarrative };
+    const response: StockVerdictResponse = { ...analysis, aiNarrative, aiNarrativeFailed: narrativeFailed(aiNarrative) };
 
     // Decision journal (never blocks the response)
     logVerdict(analysis, 'full');

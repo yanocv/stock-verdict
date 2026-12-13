@@ -2,6 +2,8 @@
  * Display formatting shared by every screen. Pure and client-safe.
  * Missing values (null, undefined, NaN) show as a dash, never as 0.
  * Numbers use the browser's locale; the app language only changes the words.
+ * Money is the exception: always one fixed locale (MONEY_LOCALE), so the yen
+ * sign is "¥" everywhere and the server and the browser write the same text.
  */
 
 export const DASH = '—';
@@ -17,6 +19,13 @@ type MoneyOptions = {
   compact?: boolean;
 };
 
+/**
+ * Money is written in one locale, not the browser's: a Japanese browser would
+ * write the full-width "￥", other pages the "¥", and the server and the
+ * browser would disagree (hydration mismatch).
+ */
+const MONEY_LOCALE = 'en-US';
+
 /** Money in the stock's own currency: ¥1,234 or $12.34 */
 export function formatMoney(value: number | null | undefined, currency: string, opts: MoneyOptions = {}): string {
   if (missing(value)) {
@@ -25,7 +34,7 @@ export function formatMoney(value: number | null | undefined, currency: string, 
   const code = currency || 'USD';
   const max = opts.max ?? (code === 'JPY' ? 0 : 2);
   const min = Math.min(opts.min ?? max, max);
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(MONEY_LOCALE, {
     style: 'currency',
     currency: code,
     minimumFractionDigits: min,

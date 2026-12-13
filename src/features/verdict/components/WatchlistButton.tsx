@@ -2,17 +2,23 @@
 
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bookmark, BookmarkCheck, DollarSign, Tag, X } from 'lucide-react';
+import { Bookmark, BookmarkCheck, DollarSign, Pencil, Tag, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/components/common/FormField';
+import { cn } from '@/lib/utils';
 import { WATCHLIST_TAGS } from '../constants';
 import { useWatchlist, type WatchlistEntry, type WatchlistTag } from '../hooks/useWatchlist';
 
 const toPrice = (s: string) => (s ? parseFloat(s) : null);
 
-export function WatchlistButton({ ticker, name }: { ticker: string; name: string }) {
+/**
+ * Add to watchlist on the verdict panel. Until accounts exist (#32) the list
+ * lives in this browser (localStorage, `useWatchlist`); once added, the pencil
+ * opens tags, price targets and notes.
+ */
+export function WatchlistButton({ ticker, name, className }: { ticker: string; name: string; className?: string }) {
   const t = useTranslations('common');
   const id = useId();
   const { has, add, remove, update, entries } = useWatchlist();
@@ -52,22 +58,22 @@ export function WatchlistButton({ ticker, name }: { ticker: string; name: string
   ];
 
   return (
-    <div className="relative flex items-center gap-1">
-      <Button variant={isWatched ? 'default' : 'outline'} size="sm" onClick={handleToggle} className="gap-1.5">
-        {isWatched ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-        {t(isWatched ? 'wlWatching' : 'wlAdd')}
+    <div className={cn('relative flex gap-2', className)}>
+      <Button variant={isWatched ? 'default' : 'outline'} size="lg" onClick={handleToggle} aria-pressed={isWatched} className="flex-1">
+        {isWatched ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+        {t(isWatched ? 'wlWatching' : 'panelAddWatchlist')}
       </Button>
 
-      {/* Edit icon when already watching */}
-      {isWatched && !showPanel && (
-        <Button variant="link" size="sm" className="h-auto px-1 text-[11px] text-muted-foreground" onClick={() => setShowPanel(true)}>
-          {t('wlEdit')}
+      {/* Tags, targets and notes once the stock is on the list */}
+      {isWatched && (
+        <Button variant="outline" size="icon" className="size-control-l" onClick={() => setShowPanel((o) => !o)} aria-label={t('wlEdit')} aria-expanded={showPanel}>
+          <Pencil aria-hidden />
         </Button>
       )}
 
-      {/* Edit panel, shown after adding */}
+      {/* Edit panel, shown after adding: opens upwards (the panel stays in view, so below could sit off screen) and to the right (stays on a 390 px screen) */}
       {showPanel && isWatched && (
-        <div className="absolute right-0 top-10 z-50 w-72 rounded-xl border bg-popover text-popover-foreground shadow-2xl p-4 space-y-3">
+        <div className="absolute bottom-full left-0 z-50 mb-2 w-72 max-w-[calc(100vw-32px)] space-y-3 rounded-lg border bg-card p-4 shadow-popover">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold">{t('wlPanelTitle', { ticker })}</span>
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowPanel(false)} aria-label={t('close')}>

@@ -21,7 +21,7 @@ This document lists every screen of KabuCheck, how users move between them, and 
 | Screen | URL | Role | Phase | Today |
 |---|---|---|---|---|
 | Home: search and market overview | `/` | All | 1 | Built |
-| Stock check | `/stock/{ticker}` | All | 1 | Built, shown on `/` (no own URL yet) |
+| Stock check | `/stock/{ticker}` | All | 1 | Built, at `/?ticker=` for now (two-column layout, #24) |
 | Screener | `/screener` | All (members: own list) | 1, 2 | Nikkei 225 scan built |
 | Sign up | `/signup` | Not logged in | 2 | Not built |
 | Log in | `/login` | Not logged in | 2 | Not built |

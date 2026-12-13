@@ -11,8 +11,8 @@ export function PositionSizeLine({ size, currency }: { size: PositionSize; curre
     return null;
   }
   return (
-    <div className="mt-2 max-w-xs text-xs text-muted-foreground">
-      <p className="font-medium">{t('sizeTitle')}</p>
+    <div className="flex flex-col gap-0.5 text-caption text-muted-foreground">
+      <p className="font-semibold text-foreground">{t('sizeTitle')}</p>
       {size.status === 'no-portfolio' ? (
         <p>{t('sizeNoPortfolio')}</p>
       ) : size.shares === 0 ? (
