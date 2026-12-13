@@ -23,11 +23,12 @@ export function CheckingNote({ name }: { name: string }) {
 }
 
 /**
- * The check failed: the designed state for why (STOCK_ERRORS), under the
- * search at its width and left edge, in the user's language. The raw error
- * never reaches the screen.
+ * The check failed: the designed state for why (STOCK_ERRORS), in the user's
+ * language; the raw error never reaches the screen. `start`: under the Home
+ * search at its width and left edge. `center`: the whole stock check page
+ * (opened from a link or the header search); "Search again" goes to Home.
  */
-export function StockErrorState({ kind, query, onRetry }: { kind: StockErrorKind; query: string; onRetry: () => void }) {
+export function StockErrorState({ kind, query, onRetry, align = 'start' }: { kind: StockErrorKind; query: string; onRetry: () => void; align?: 'start' | 'center' }) {
   const t = useTranslations('common');
   const state = STOCK_ERRORS[kind];
   // The first button is the main one (Primary), the rest Outline
@@ -40,6 +41,13 @@ export function StockErrorState({ kind, query, onRetry }: { kind: StockErrorKind
         </Button>
       );
     }
+    if (action === 'searchAgain' && align === 'center') {
+      return (
+        <Button key={action} size="sm" variant={variant} asChild>
+          <Link href={ROUTES.HOME}>{t('stockErrSearchAgain')}</Link>
+        </Button>
+      );
+    }
     const onClick = action === 'retry' ? onRetry : () => document.getElementById(SEARCH_INPUT_ID)?.focus();
     return (
       <Button key={action} size="sm" variant={variant} onClick={onClick}>
@@ -47,11 +55,12 @@ export function StockErrorState({ kind, query, onRetry }: { kind: StockErrorKind
       </Button>
     );
   };
+  const centered = align === 'center';
   return (
-    <div role="alert" className="w-full max-w-[700px] rounded-lg border bg-card p-5">
+    <div role="alert" className={centered ? 'w-full' : 'w-full max-w-[700px] rounded-lg border bg-card p-5'}>
       <ErrorState
-        align="start"
-        headingLevel="h2"
+        align={align}
+        headingLevel={centered ? 'h1' : 'h2'}
         tone={state.tone}
         icon={state.icon}
         code={t(state.codeKey)}
