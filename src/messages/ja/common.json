@@ -577,7 +577,7 @@
   "filingFixRowShort": "{field} {filing}（Yahooは{yahoo}）",
   "panelScoreLine": "スコア <b>{score}</b>/10 · 信頼度 <s>{confidence}%</s>",
   "panelCloseOf": "{date}の終値",
-  "panelAddWatchlist": "ウォッチリストに追加",
+  "panelAddWatchlist": "ウォッチリスト登録",
   "panelSimulate": "この取引を試算",
   "summaryPrice": "{gap, select, above {株価は適正価格より<b>{pct}%高い</b>水準です} below {株価は適正価格より<b>{pct}%低い</b>水準です} near {株価は適正価格と<b>ほぼ同じ</b>です} other {この銘柄には適正価格がありません}}{trend, select, up {。トレンドは上向きです。} down {。トレンドは下向きです。} mixed {。トレンドははっきりしません。} other {。}}",
   "summaryQuality": "{problem, select, price {{quality, select, strong {事業の質は高く、問題は株価です。} other {事業の質に問題はなく、問題は株価です。}}} business {事業の質が弱く、問題は株価ではなく事業です。} other {{quality, select, strong {事業の質は高いです。} fine {事業の質に問題はありません。} other {事業の質は弱いです。}}}}",
