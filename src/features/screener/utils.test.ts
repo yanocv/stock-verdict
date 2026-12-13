@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
-import { countByVerdict, failedCount, filterResults, isFiltered, NO_FILTER, pageOf, sectorsOf, sortResults, upsideBar } from './utils';
+import { countByVerdict, failedCount, filterResults, industryGroupOf, industryGroupsOf, isFiltered, NO_FILTER, pageOf, sortResults, upsideBar } from './utils';
 
 const row = (ticker: string, recommendation: ScreenerResult['recommendation'], score: number, error?: string, sector = 'Industrials', name = ticker) =>
   ({ ticker, recommendation, score, error, sector, name }) as ScreenerResult;
@@ -45,18 +45,25 @@ describe('filterResults', () => {
     expect(filterResults(rows, { ...NO_FILTER, query: ' 4751 ' }).map((r) => r.ticker)).toEqual(['4751.T']);
   });
 
-  it('filters by sector', () => {
-    expect(filterResults(rows, { ...NO_FILTER, sector: 'Industrials' }).map((r) => r.ticker)).toEqual(['9202.T']);
+  it('without a known industry, groups and filters by Yahoo sector', () => {
+    expect(filterResults(rows, { ...NO_FILTER, industry: 'sector:Industrials' }).map((r) => r.ticker)).toEqual(['9202.T']);
+  });
+
+  it('groups and filters by the short industry name when Yahoo gives the industry', () => {
+    const withIndustry = [{ ...rows[0]!, industry: 'Auto Manufacturers' }, { ...rows[1]!, ticker: '7267.T', industry: 'Auto Parts' }, rows[2]!];
+    expect(industryGroupOf(withIndustry[0]!)).toEqual({ key: 'autos', id: 'autos', sector: 'Consumer Cyclical' });
+    expect(filterResults(withIndustry, { ...NO_FILTER, industry: 'autos' }).map((r) => r.ticker)).toEqual(['7203.T', '7267.T']);
+    expect(industryGroupsOf(withIndustry).map((g) => g.key)).toEqual(['autos', 'sector:Industrials']);
   });
 
   it('knows when a filter is set', () => {
     expect(isFiltered(NO_FILTER)).toBe(false);
     expect(isFiltered({ ...NO_FILTER, query: '  ' })).toBe(false);
-    expect(isFiltered({ ...NO_FILTER, sector: 'Industrials' })).toBe(true);
+    expect(isFiltered({ ...NO_FILTER, industry: 'sector:Industrials' })).toBe(true);
   });
 
-  it('lists sectors once, A to Z, and counts failed rows', () => {
-    expect(sectorsOf(rows)).toEqual(['Communication Services', 'Consumer Cyclical', 'Industrials']);
+  it('lists each group once and counts failed rows', () => {
+    expect(industryGroupsOf(rows).map((g) => g.key).sort()).toEqual(['sector:Communication Services', 'sector:Consumer Cyclical', 'sector:Industrials']);
     expect(failedCount(rows)).toBe(1);
   });
 });

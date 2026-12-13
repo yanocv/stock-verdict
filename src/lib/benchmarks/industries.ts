@@ -145,14 +145,16 @@ const SECTOR_ALIASES: Readonly<Record<string, string>> = {
  * Which key of a sector table applies to a stock: the first Yahoo industry
  * alias the table has (most specific, e.g. banks within Financial Services),
  * then the exact sector, then the Yahoo sector alias.
- * Shared by the scoring benchmarks and the Japan gate thresholds.
+ * Shared by the scoring benchmarks and the Japan gate thresholds; the screener's
+ * short industry names pass their own `industryAliases` (benchmarks/industryNames.ts).
  */
 export function resolveSectorKey(
   sector: string,
   industry: string,
-  table: Readonly<Record<string, unknown>>
+  table: Readonly<Record<string, unknown>>,
+  industryAliases: ReadonlyArray<readonly [RegExp, string]> = INDUSTRY_ALIASES
 ): string | undefined {
-  const byIndustry = INDUSTRY_ALIASES.find(([pattern, key]) => pattern.test(industry) && key in table)?.[1];
+  const byIndustry = industryAliases.find(([pattern, key]) => pattern.test(industry) && key in table)?.[1];
   if (byIndustry !== undefined) {return byIndustry;}
   if (sector in table) {return sector;}
   const bySector = SECTOR_ALIASES[sector];

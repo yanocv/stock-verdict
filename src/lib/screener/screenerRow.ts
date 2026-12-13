@@ -5,6 +5,8 @@ export interface ScreenerResult {
   ticker: string;
   name: string;
   sector: string;
+  /** Yahoo's industry ("Auto Manufacturers"); the screener shows its short name (industryNameId). Missing in rows saved before #39 */
+  industry?: string;
   recommendation: 'BUY' | 'WAIT' | 'AVOID';
   score: number;
   currentPrice: number;
@@ -27,6 +29,7 @@ export function screenerRow(ticker: string, name: string, sector: string, analys
     ticker,
     name: overview.name || name,
     sector: overview.sector || sector,
+    ...(overview.industry ? { industry: overview.industry } : {}),
     recommendation: verdict.recommendation,
     score: verdict.scores.overall,
     currentPrice: overview.currentPrice,

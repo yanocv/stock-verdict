@@ -1,3 +1,4 @@
+import { industryNameId, type IndustryNameId } from '@/lib/benchmarks/industryNames';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
 import type { VerdictRecommendation } from '@/types';
 
@@ -27,11 +28,26 @@ export interface ScreenerFilter {
   verdict: VerdictFilter;
   /** Part of the name or ticker, any case; "7203" finds 7203.T */
   query: string;
-  /** One sector, or null for all */
-  sector: string | null;
+  /** One industry group (IndustryGroup.key), or null for all */
+  industry: string | null;
 }
 
-export const NO_FILTER: ScreenerFilter = { verdict: 'ALL', query: '', sector: null };
+export const NO_FILTER: ScreenerFilter = { verdict: 'ALL', query: '', industry: null };
+
+/**
+ * What the company cell and the industry menu show for a row (#39): the short industry name
+ * when Yahoo's industry maps to one (`id`), else Yahoo's sector. `key` is what the filter compares.
+ */
+export interface IndustryGroup {
+  key: string;
+  id: IndustryNameId | null;
+  sector: string;
+}
+
+export function industryGroupOf(row: ScreenerResult): IndustryGroup {
+  const id = industryNameId(row.sector, row.industry) ?? null;
+  return { key: id ?? `sector:${row.sector}`, id, sector: row.sector };
+}
 
 /**
  * The rows that pass the filter bar. A verdict segment hides failed rows (they
@@ -43,7 +59,7 @@ export function filterResults(results: ScreenerResult[], filter: ScreenerFilter)
     if (filter.verdict !== 'ALL' && (r.error || r.recommendation !== filter.verdict)) {
       return false;
     }
-    if (filter.sector !== null && r.sector !== filter.sector) {
+    if (filter.industry !== null && industryGroupOf(r).key !== filter.industry) {
       return false;
     }
     return q === '' || r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q);
@@ -52,12 +68,19 @@ export function filterResults(results: ScreenerResult[], filter: ScreenerFilter)
 
 /** True when any part of the filter is set */
 export function isFiltered(filter: ScreenerFilter): boolean {
-  return filter.verdict !== 'ALL' || filter.query.trim() !== '' || filter.sector !== null;
+  return filter.verdict !== 'ALL' || filter.query.trim() !== '' || filter.industry !== null;
 }
 
-/** The sectors in the scan, A–Z, for the sector menu */
-export function sectorsOf(results: ScreenerResult[]): string[] {
-  return [...new Set(results.map((r) => r.sector).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+/** The industry groups in the scan, once each, for the industry menu (sorted by their label on screen) */
+export function industryGroupsOf(results: ScreenerResult[]): IndustryGroup[] {
+  const groups = new Map<string, IndustryGroup>();
+  for (const r of results) {
+    if (r.sector || r.industry) {
+      const g = industryGroupOf(r);
+      groups.set(g.key, g);
+    }
+  }
+  return [...groups.values()];
 }
 
 /** Upside drawn up to ±100% from the centre line; beyond that the bar is full */
