@@ -21,7 +21,7 @@ Each screen is one row. Its states run left to right in the order a user meets t
 | Page | What it holds |
 | --- | --- |
 | 00 Common | Foundations (colours, type, spacing), Parts (components), Rules of behaviour, Screen index |
-| 01 Open to everyone | Home, Stock check, Screener, How it works, Simulator, Track record, Terms and privacy, error pages, mobile |
+| 01 Open to everyone | Home, Stock check, Screener, How it works, Simulator, Track record, Terms and privacy, error pages, mobile; section ⑥ holds the wide layout of Home, Stock check, Screener, Track record and Simulator in light and dark (2026-12-13) |
 | 02 Members | Sign up and log in (email and Google), emails, My Page, Watchlist, Portfolio, Alerts, Investment rules, Verdict history, Analysis settings, Account, mobile |
 
 ## 2. Foundations
@@ -39,7 +39,8 @@ Colours, text styles, spacing and radius are Figma variables and styles. In code
 | AVOID | `#FEE2E2` on `#991B1B` | Verdict pill |
 
 - **Type:** Inter for Latin text, Noto Sans JP for Japanese. Title 24, heading 18, body 14, caption 12. Numbers use tabular figures.
-- **Layout:** desktop frames are 1440 wide and use the full width with 32 px side padding; mobile frames are 390 wide with 16 px padding; the layout switches at 768 px.
+- **Layout:** desktop frames are 1440 wide with 32 px side padding; on wider screens the content grows to 1,680 px and then stays centred. Stock check, Screener and Track record use a main column plus a side panel that stays in view while scrolling (440, 400 and 420 px); below 1,024 px the panel moves on top. Mobile frames are 390 wide with 16 px padding; the layout switches at 768 px.
+- **Dark mode:** every colour variable has a dark value in the collection "KabuCheck Dark", with the same names. The free Figma plan allows one mode per collection, so dark lives in its own collection instead of a second mode; in code it is one `.dark` block in `globals.css`. A sun/moon button in the header switches the theme.
 
 Each Figma variable and its CSS variable (Tailwind class = the name without `--`, e.g. `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
 

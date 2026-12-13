@@ -8,6 +8,7 @@ import { Menu, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { NAV_ITEMS, type NavItem } from '@/constants/navigation';
+import { ROUTES } from '@/constants/routes';
 import { LOCAL_FEATURES } from '@/lib/localFeatures';
 import { cn } from '@/lib/utils';
 import { HeaderSearch } from './HeaderSearch';
@@ -50,17 +51,19 @@ function NavLink({ item, className, ...rest }: { item: NavItem } & Omit<Componen
 export function SiteHeader() {
   const t = useTranslations('common');
   const [searchOpen, setSearchOpen] = useState(false);
+  // Home has its own large search in the hero, so the header drops its box there and centres the nav
+  const showSearch = usePathname() !== ROUTES.HOME;
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card">
       {/* Desktop */}
-      <div className="hidden h-header items-center gap-6 px-page md:flex">
+      <div className="mx-auto hidden h-header max-w-content items-center gap-6 px-page md:flex">
         <Logo label={t('logoHome')} />
-        <HeaderSearch className="w-full max-w-[400px]" />
-        <nav aria-label={t('navMain')} className="flex items-center gap-5">
+        {showSearch && <HeaderSearch className="w-full max-w-[400px]" />}
+        <nav aria-label={t('navMain')} className={cn('flex items-center gap-5', !showSearch && 'flex-1 justify-center')}>
           {items.map((item) => <NavLink key={item.href} item={item} />)}
         </nav>
-        <div className="flex-1" />
+        {showSearch && <div className="flex-1" />}
         <LanguageSwitcher />
       </div>
 
@@ -68,9 +71,11 @@ export function SiteHeader() {
       <div className="flex h-header-mobile items-center gap-2 px-page-mobile md:hidden">
         <Logo label={t('logoHome')} />
         <div className="flex-1" />
-        <Button variant="ghost" size="icon" aria-label={t('navSearch')} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
-          <Search />
-        </Button>
+        {showSearch && (
+          <Button variant="ghost" size="icon" aria-label={t('navSearch')} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
+            <Search />
+          </Button>
+        )}
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={t('navMenu')}>
@@ -90,7 +95,7 @@ export function SiteHeader() {
           </SheetContent>
         </Sheet>
       </div>
-      {searchOpen && (
+      {showSearch && searchOpen && (
         <div className="border-t px-page-mobile py-2 md:hidden">
           <HeaderSearch autoFocus onDone={() => setSearchOpen(false)} />
         </div>
