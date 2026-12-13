@@ -31,15 +31,14 @@ function ScanCard({ row }: { row: ScreenerResult }) {
           </p>
           <span className="truncate text-caption text-subtle-foreground">{row.sector}</span>
         </div>
-        {/* Money uses the browser's locale (¥ or ￥), so the server's text may differ: React keeps it */}
         <dl className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-note text-muted-foreground">
           <div className="flex gap-1">
             <dt>{t('homeCardPrice')}</dt>
-            <dd className="font-semibold text-foreground tabular-nums" suppressHydrationWarning>{formatMoney(row.currentPrice, row.currency)}</dd>
+            <dd className="font-semibold text-foreground tabular-nums">{formatMoney(row.currentPrice, row.currency)}</dd>
           </div>
           <div className="flex gap-1">
             <dt>{t('homeCardFairValue')}</dt>
-            <dd className="font-semibold text-foreground tabular-nums" suppressHydrationWarning>{formatMoney(row.fairValue, row.currency)}</dd>
+            <dd className="font-semibold text-foreground tabular-nums">{formatMoney(row.fairValue, row.currency)}</dd>
           </div>
         </dl>
         <p className="text-note text-muted-foreground">{t(reason.key, reason.values)}</p>
