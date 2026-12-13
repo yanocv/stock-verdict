@@ -37,7 +37,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-auto px-2 py-1 text-chart-range hover:bg-white/10"
+          className="h-auto px-2 py-1 text-chart-range hover:bg-primary-foreground/10"
           onClick={() => {
             toast.action?.onClick();
             dismiss(toast.id);
@@ -49,7 +49,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <Button
         variant="ghost"
         size="icon-sm"
-        className="size-6 text-primary-foreground/70 hover:bg-white/10 hover:text-primary-foreground"
+        className="size-6 text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"
         onClick={() => dismiss(toast.id)}
         aria-label={t('close')}
       >

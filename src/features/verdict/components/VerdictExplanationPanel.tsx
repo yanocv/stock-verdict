@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Stat } from '@/components/common/Stat';
 import { cn } from '@/lib/utils';
 import { formatNumber, formatWeight } from '@/utils/format';
-import { confidenceLabelKey, SCORE_HEX, scoreLabelKey, scoreTone } from '@/utils/score';
+import { confidenceLabelKey, SCORE_COLOR, SCORE_TEXT_COLOR, scoreLabelKey, scoreTone } from '@/utils/score';
 import { lensInfo, LYNCH_CATEGORY_KEY, SCORE_DIMENSIONS } from '../constants';
 import { VerdictBadge, useVerdictWord } from './VerdictBadge';
 
@@ -22,18 +22,18 @@ interface VerdictExplanationPanelProps {
   };
 }
 
-const hexFor = (score: number) => SCORE_HEX[scoreTone(score)];
-const NEUTRAL_HEX = '#94a3b8';
-const NEUTRAL_BORDER_HEX = '#e2e8f0';
+const hexFor = (score: number) => SCORE_COLOR[scoreTone(score)];
+const textFor = (score: number) => SCORE_TEXT_COLOR[scoreTone(score)];
+/** A theme colour at a given opacity (the colours are CSS variables, so no hex alpha suffix) */
+const tint = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 function ScoreBar({ score, max = 10 }: { score: number; max?: number }) {
-  const color = hexFor(score);
   return (
     <div className="flex items-center gap-2 w-full">
       <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
-        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (score / max) * 100)}%`, background: color }} />
+        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (score / max) * 100)}%`, background: hexFor(score) }} />
       </div>
-      <span className="text-xs font-bold tabular-nums w-8 text-right" style={{ color }}>{score.toFixed(1)}</span>
+      <span className="text-xs font-bold tabular-nums w-8 text-right" style={{ color: textFor(score) }}>{score.toFixed(1)}</span>
     </div>
   );
 }
@@ -126,9 +126,9 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
                       key={l.lens}
                       className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
                       style={{
-                        background: agrees ? `${overallHex}22` : 'transparent',
-                        color: agrees ? overallHex : NEUTRAL_HEX,
-                        border: `1px solid ${agrees ? `${overallHex}55` : NEUTRAL_BORDER_HEX}`,
+                        background: agrees ? tint(overallHex, 13) : 'transparent',
+                        color: agrees ? textFor(scores.overall) : 'var(--subtle-foreground)',
+                        border: `1px solid ${agrees ? tint(overallHex, 33) : 'var(--border)'}`,
                       }}
                     >
                       {lensInfo(l.lens).short} {verdictWord(l.recommendation)}
@@ -163,7 +163,7 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
                   <span className="font-medium">{t(labelKey)}</span>
                   <span className="text-[11px] text-muted-foreground">{t('weightOf', { weight: formatWeight(weight) })}</span>
                 </div>
-                <span className="text-xs font-semibold" style={{ color: hexFor(scores[key]) }}>{t(scoreLabelKey(scores[key]))}</span>
+                <span className="text-xs font-semibold" style={{ color: textFor(scores[key]) }}>{t(scoreLabelKey(scores[key]))}</span>
               </div>
               <ScoreBar score={scores[key]} />
               <p className="text-[11px] text-muted-foreground">{t(descKey)}</p>
@@ -183,23 +183,23 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <SignalCard
           title={t('bullishSignals')}
-          titleClass="text-green-600"
+          titleClass="text-up"
           icon={TrendingUp}
           items={reasons.bullish}
           itemIcon={CheckCircle2}
-          itemClass="text-green-600"
+          itemClass="text-up"
           empty={t('noBullishSignals')}
           emptyIcon={<AlertTriangle className="h-4 w-4" />}
         />
         <SignalCard
           title={t('bearishSignals')}
-          titleClass="text-red-600"
+          titleClass="text-down"
           icon={TrendingDown}
           items={reasons.bearish}
           itemIcon={XCircle}
-          itemClass="text-red-500"
+          itemClass="text-down"
           empty={t('noBearishSignals')}
-          emptyIcon={<CheckCircle2 className="h-4 w-4 text-green-600" />}
+          emptyIcon={<CheckCircle2 className="h-4 w-4 text-up" />}
         />
       </div>
 
@@ -220,7 +220,7 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
               )}
               {suggestedBuyPrice !== null && (
                 <div>
-                  <Stat label={t('buyBelow')} value={<span className="text-lg text-green-600">{formatNumber(suggestedBuyPrice)}</span>} />
+                  <Stat label={t('buyBelow')} value={<span className="text-lg text-up">{formatNumber(suggestedBuyPrice)}</span>} />
                   <p className="text-[11px] text-muted-foreground">{t('buyBelowNote')}</p>
                 </div>
               )}

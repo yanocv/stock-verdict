@@ -42,8 +42,8 @@ export function ReasonsCard({ reasons }: { reasons: StockVerdictResponse['verdic
         <CardTitle className="text-base">{t('analysis')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ReasonList titleKey="bullish" reasons={reasons.bullish} icon={TrendingUp} bullet={Plus} className="text-green-600" />
-        <ReasonList titleKey="bearish" reasons={reasons.bearish} icon={TrendingDown} bullet={Minus} className="text-red-600" />
+        <ReasonList titleKey="bullish" reasons={reasons.bullish} icon={TrendingUp} bullet={Plus} className="text-up" />
+        <ReasonList titleKey="bearish" reasons={reasons.bearish} icon={TrendingDown} bullet={Minus} className="text-down" />
         {reasons.bullish.length === 0 && reasons.bearish.length === 0 && (
           <p className="text-sm text-muted-foreground">
             <AlertTriangle className="h-4 w-4 inline mr-1" />

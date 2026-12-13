@@ -15,7 +15,7 @@ const COLUMNS: { labelKey: string; value: (y: Year) => number | null; kind: 'mon
   { labelKey: 'durRoe', value: (y) => y.roe, kind: 'ratio' },
 ];
 
-const lossClass = (v: number | null) => (v != null && v < 0 ? 'text-red-600' : '');
+const lossClass = (v: number | null) => (v != null && v < 0 ? 'text-down' : '');
 
 /**
  * Five-year record from the annual report (CALCULATIONS §2.3.2): net income,
@@ -33,7 +33,7 @@ export function DurabilityCard({ durability }: { durability: Durability }) {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          {durability.passes ? <ShieldCheck className="h-4 w-4 text-green-600" /> : <ShieldAlert className="h-4 w-4 text-red-500" />}
+          {durability.passes ? <ShieldCheck className="h-4 w-4 text-up" /> : <ShieldAlert className="h-4 w-4 text-down" />}
           {t('durTitle')}
         </CardTitle>
       </CardHeader>
@@ -56,7 +56,7 @@ export function DurabilityCard({ durability }: { durability: Durability }) {
             ))}
           </TableBody>
         </Table>
-        <p className={durability.passes ? 'text-muted-foreground' : 'text-red-600'}>
+        <p className={durability.passes ? 'text-muted-foreground' : 'text-down'}>
           {t(durability.passes ? 'durPasses' : 'durFails', counts)}
           {durability.medianRoe != null && ` ${t('durMedianRoe', { roe: formatRatio(durability.medianRoe) })}`}
         </p>

@@ -39,11 +39,11 @@ export function KnownEventsCard({ research }: { research: StockVerdictResponse['
                     {e.title}
                     {e.expectedYear !== null && <span className="text-muted-foreground"> · {e.expectedYear}</span>}
                     {e.earningsImpactPct !== null && (
-                      <span className={e.direction === 'negative' ? 'text-red-600' : 'text-green-600'}>
+                      <span className={e.direction === 'negative' ? 'text-down' : 'text-up'}>
                         {' '}· {formatSignedPercent(e.earningsImpactPct, Number.isInteger(e.earningsImpactPct) ? 0 : 1)}
                       </span>
                     )}
-                    {applied && <span className="ml-2 text-xs text-amber-600">{t('eventApplied')}</span>}
+                    {applied && <span className="ml-2 text-xs text-warning">{t('eventApplied')}</span>}
                   </div>
                   <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline underline-offset-2">
                     {e.sourceTitle || e.sourceUrl}
