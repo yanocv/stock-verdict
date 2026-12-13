@@ -1,7 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Alert } from '@/components/ui/alert';
+import { ErrorState } from '@/components/common/ErrorState';
+import { Button } from '@/components/ui/button';
+import { ROUTES } from '@/constants/routes';
+import { SEARCH_INPUT_ID, STOCK_ERRORS } from '../constants';
+import type { StockErrorKind } from '../utils';
 
 /**
  * Home, Checking (Figma 01 Home): under the search while the analysis runs
@@ -10,19 +15,50 @@ import { Alert } from '@/components/ui/alert';
 export function CheckingNote({ name }: { name: string }) {
   const t = useTranslations('common');
   return (
-    <p className="text-note text-muted-foreground md:text-center" aria-live="polite">
+    <p className="text-note text-muted-foreground" aria-live="polite">
       {/* "SoftBank Group Corp." + "…" would read "Corp.…" */}
       {t('searchCheckingNote', { name: name.replace(/\.$/, '') })}
     </p>
   );
 }
 
-/** The check failed: message at the top of the content (05 Design, server errors before login) */
-export function StockError({ message }: { message?: string }) {
+/**
+ * The check failed: the designed state for why (STOCK_ERRORS), under the
+ * search at its width and left edge, in the user's language. The raw error
+ * never reaches the screen.
+ */
+export function StockErrorState({ kind, query, onRetry }: { kind: StockErrorKind; query: string; onRetry: () => void }) {
   const t = useTranslations('common');
+  const state = STOCK_ERRORS[kind];
+  // The first button is the main one (Primary), the rest Outline
+  const button = (action: (typeof state.actions)[number], primary: boolean) => {
+    const variant = primary ? 'default' : 'outline';
+    if (action === 'screener') {
+      return (
+        <Button key={action} size="sm" variant={variant} asChild>
+          <Link href={ROUTES.SCREENER}>{t('stockErrOpenScreener')}</Link>
+        </Button>
+      );
+    }
+    const onClick = action === 'retry' ? onRetry : () => document.getElementById(SEARCH_INPUT_ID)?.focus();
+    return (
+      <Button key={action} size="sm" variant={variant} onClick={onClick}>
+        {t(action === 'retry' ? 'errorPageRetry' : 'stockErrSearchAgain')}
+      </Button>
+    );
+  };
   return (
-    <Alert variant="error" title={t('errorTitle')} className="mx-auto max-w-[648px]">
-      {message || t('errorFallback')}
-    </Alert>
+    <div role="alert" className="w-full max-w-[700px] rounded-lg border bg-card p-5">
+      <ErrorState
+        align="start"
+        headingLevel="h2"
+        tone={state.tone}
+        icon={state.icon}
+        code={t(state.codeKey)}
+        title={t(state.titleKey, { query })}
+        body={t(state.bodyKey)}
+        actions={state.actions.map((a, i) => button(a, i === 0))}
+      />
+    </div>
   );
 }

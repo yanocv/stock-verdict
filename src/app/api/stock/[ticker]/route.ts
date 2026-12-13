@@ -12,11 +12,7 @@ import {
 } from '@/lib/analysis/analyzeStock';
 import type { StockVerdictResponse } from '@/types';
 import { LIVE_TIMEOUT_MS, readSavedStock, withTimeout } from '@/lib/demo/savedData';
-
-function isNotFound(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : '';
-  return message.includes('Not Found') || message.includes('no symbol');
-}
+import { failureResponse, liveFailure } from '@/lib/analysis/stockFailure';
 
 /**
  * Full analysis of one stock. The pipeline (data corrections, fair value,
@@ -33,7 +29,7 @@ export async function GET(
 
   if (!ticker || ticker.trim().length === 0) {
     return NextResponse.json(
-      { error: 'Ticker symbol is required' },
+      { error: 'Ticker symbol is required', code: 'not_found' },
       { status: 400 }
     );
   }
@@ -50,9 +46,10 @@ export async function GET(
         LIVE_TIMEOUT_MS
       );
     } catch (liveError) {
-      // An unknown ticker stays "not found"; anything else falls back to the saved analysis, if there is one
-      const saved = isNotFound(liveError) ? null : await readSavedStock(normalizedTicker);
-      if (!saved) {throw liveError;}
+      // Any live failure falls back to the saved analysis, if there is one (only real tickers have one);
+      // otherwise it is sorted into not found / timeout / live down (CALCULATIONS §1.2)
+      const saved = await readSavedStock(normalizedTicker);
+      if (!saved) {throw liveFailure(liveError);}
       console.warn(`[API] /api/stock/${normalizedTicker}: live data failed, using saved data of ${saved.savedAt}`);
       const aiNarrative = await generateAINarrative({
         overview: saved.analysis.overview,
@@ -85,20 +82,10 @@ export async function GET(
 
     return NextResponse.json(response);
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Failed to fetch stock data';
-
-    if (isNotFound(error)) {
-      return NextResponse.json(
-        { error: `Ticker "${ticker}" not found. Try a valid symbol like AAPL or 7203.T` },
-        { status: 404 }
-      );
+    const { status, body } = failureResponse(error);
+    if (body.code === 'server') {
+      console.error(`[API] /api/stock/${ticker} error:`, error);
     }
-
-    console.error(`[API] /api/stock/${ticker} error:`, error);
-    return NextResponse.json(
-      { error: message },
-      { status: 500 }
-    );
+    return NextResponse.json(body, { status });
   }
 }

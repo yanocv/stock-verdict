@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchSuggestion } from '@/app/api/search/route';
-import { defaultPickIdx, displayTicker, invalidSearchChar, pickSearch } from './utils';
+import { defaultPickIdx, displayTicker, invalidSearchChar, pickSearch, stockErrorKind } from './utils';
 
 const toyota: SearchSuggestion = { ticker: '7203.T', name: 'Toyota Motor Corporation', exchange: 'Tokyo', type: 'EQUITY' };
 const hino: SearchSuggestion = { ticker: '7205.T', name: 'Hino Motors', exchange: 'Tokyo', type: 'EQUITY' };
@@ -58,5 +58,25 @@ describe('pickSearch', () => {
   it('falls back to the text when nothing matches, and to null when empty', () => {
     expect(pickSearch('unknownco', [], -1)).toEqual({ ticker: 'UNKNOWNCO', name: null });
     expect(pickSearch('   ', [toyota], 0)).toBeNull();
+  });
+});
+
+describe('stockErrorKind', () => {
+  it("uses the route's code first", () => {
+    expect(stockErrorKind(404, 'not_found')).toBe('notFound');
+    expect(stockErrorKind(504, 'timeout')).toBe('timeout');
+    expect(stockErrorKind(503, 'live_down')).toBe('liveDown');
+    expect(stockErrorKind(500, 'server')).toBe('server');
+  });
+
+  it('falls back to the status without a code', () => {
+    expect(stockErrorKind(429, undefined)).toBe('busy');
+    expect(stockErrorKind(504, undefined)).toBe('timeout');
+    expect(stockErrorKind(503, null)).toBe('liveDown');
+  });
+
+  it('never calls a codeless 404 (an HTML page) "stock not found"', () => {
+    expect(stockErrorKind(404, undefined)).toBe('server');
+    expect(stockErrorKind(500, 'something else')).toBe('server');
   });
 });
