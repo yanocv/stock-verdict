@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/lib/utils';
-import { MOBILE_TRY_COUNT, SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, TRY_TICKERS } from '../constants';
+import { MOBILE_TRY_COUNT, SEARCH_DEBOUNCE_MS, SEARCH_INPUT_ID, SEARCH_MAX_LENGTH, TRY_TICKERS } from '../constants';
 import { useSearchSuggestions } from '../hooks/useSearchSuggestions';
 import { defaultPickIdx, displayTicker, invalidSearchChar, pickSearch, type SearchPick } from '../utils';
 
@@ -18,8 +18,8 @@ interface StockSearchBarProps {
 }
 
 /**
- * Home search (Figma 01 Home: Default, Typing with suggestions, Invalid input,
- * Checking). Ticker or company name; suggestions while typing; "Try:" tags below.
+ * Home search (Figma 01 Home · wide: Default, Typing with suggestions, Invalid
+ * input, Checking). Ticker or company name; suggestions while typing; "Try" chips below.
  */
 export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarProps) {
   const t = useTranslations('common');
@@ -89,12 +89,13 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
   const errorId = `${id}-error`;
 
   return (
-    <div className="flex w-full flex-col gap-3 md:items-center md:gap-5">
-      <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:items-start md:gap-2">
-        <div ref={containerRef} className="flex w-full flex-col gap-1.5 md:w-[560px]">
+    <div className="flex w-full max-w-[700px] flex-col gap-3 md:gap-4">
+      <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3">
+        <div ref={containerRef} className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] sm:left-4 -translate-y-1/2 text-subtle-foreground" aria-hidden />
             <Input
+              id={SEARCH_INPUT_ID}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -106,7 +107,8 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
               onFocus={() => setOpen(true)}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}
-              className="h-12 pr-9 pl-9"
+              // Phones: 14 px and less padding, so the whole placeholder fits at 390 px; room for the spinner only while it shows
+              className={cn('h-[52px] pl-10 text-body sm:pl-11 sm:text-base', isFetching ? 'pr-10' : 'pr-3 sm:pr-10')}
               maxLength={SEARCH_MAX_LENGTH}
               autoComplete="off"
               spellCheck={false}
@@ -119,7 +121,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
               aria-describedby={badChar ? errorId : undefined}
             />
             {isFetching && (
-              <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-subtle-foreground" aria-hidden />
+              <Loader2 className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin text-subtle-foreground" aria-hidden />
             )}
 
             {showMenu && (
@@ -171,18 +173,18 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
           )}
         </div>
 
-        <Button size="lg" loading={isLoading} onClick={submit} className="w-full md:w-auto">
+        <Button size="lg" loading={isLoading} onClick={submit} className="h-[52px] w-full sm:w-auto">
           {isLoading ? t('searchChecking') : t('searchCheck')}
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-caption text-subtle-foreground">{t('searchTry')}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-note text-subtle-foreground">{t('searchTry')}</span>
         {TRY_TICKERS.map(({ ticker, label, name }, i) => (
           <Button
             key={ticker}
-            variant="tag"
-            size="tag"
+            variant="chip"
+            size="chip"
             className={i >= MOBILE_TRY_COUNT ? 'hidden md:inline-flex' : undefined}
             disabled={isLoading}
             onClick={() => {

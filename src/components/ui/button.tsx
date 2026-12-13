@@ -29,9 +29,9 @@ const buttonVariants = cva(
         /** One option of a Segmented control; aria-pressed marks the chosen one */
         segment:
           "rounded-sm text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-card",
-        /** Figma part "Tag" when clickable (try-tickers on Home): page grey, hover bg/hover */
-        tag:
-          "rounded-sm border border-border bg-background font-normal text-muted-foreground hover:bg-hover hover:text-foreground",
+        /** Figma part "Chip" (try-tickers on Home): pill on the surface, hover bg/hover */
+        chip:
+          "rounded-full border border-border bg-card font-normal text-foreground hover:bg-hover",
       },
       size: {
         lg: "h-control-l px-[18px] text-body",
@@ -40,7 +40,7 @@ const buttonVariants = cva(
         icon: "size-control-m",
         "icon-sm": "size-control-s",
         segment: "h-7 px-3 text-note",
-        tag: "h-[22px] gap-1 px-2 text-caption",
+        chip: "h-[31px] gap-1 px-3 text-note",
       },
     },
     compoundVariants: [
