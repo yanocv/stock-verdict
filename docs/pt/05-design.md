@@ -4,7 +4,7 @@
 | --- | --- |
 | Documento | 05 Design |
 | Versão | 1.0 |
-| Atualizado | 2026-12-12 |
+| Atualizado | 2026-12-14 |
 | Responsável | Hayato Yano (PM) |
 | Original | Tradução da [versão em inglês v1.0](../05-design.md) |
 | Baseado em | [01 Definição de Requisitos](./01-requirements.md), [04 Transição de Telas](./04-screen-transitions.md) |
@@ -41,7 +41,7 @@ Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figm
 
 - **Tipografia:** Inter para texto latino, Noto Sans JP para japonês. Título 24, subtítulo 18, texto 14, legenda 12. Números com algarismos tabulares.
 - **Layout:** no computador os quadros têm 1440 de largura com 32 px nas laterais; em telas maiores o conteúdo cresce até 1.680 px e depois fica centralizado. Análise da ação, Screener e Histórico usam uma coluna principal e um painel lateral que fica visível ao rolar (440, 400 e 420 px); abaixo de 1.024 px o painel vai para cima. No celular, 390 de largura e 16 px; a troca acontece em 768 px.
-- **Modo escuro:** cada variável de cor tem um valor escuro na coleção "KabuCheck Dark", com os mesmos nomes. O plano gratuito do Figma permite um modo por coleção, por isso o escuro fica numa coleção própria em vez de um segundo modo; no código é um bloco `.dark` no `globals.css`. Um botão de sol/lua no cabeçalho troca o tema.
+- **Modo escuro:** cada variável de cor tem um valor escuro na coleção "KabuCheck Dark", com os mesmos nomes. O plano gratuito do Figma permite um modo por coleção, por isso o escuro fica numa coleção própria em vez de um segundo modo; no código é um bloco `.dark` no `globals.css`. Um botão ao lado de EN / JA / PT no cabeçalho troca o tema (lua no claro, sol no escuro, também no menu do celular). O padrão é o claro, não a configuração do sistema; a escolha fica salva no navegador, e um pequeno script no `<head>` a aplica antes de a página aparecer, então o tema errado nunca pisca. Os componentes usam só os tokens (sem classes `dark:`), por isso gráficos, minigráficos, barras e os selos de veredito também mudam (#35, 2026-12-14).
 
 Cada variável do Figma e sua variável CSS (classe Tailwind = o nome sem `--`, por exemplo `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
 
@@ -66,6 +66,24 @@ Cada variável do Figma e sua variável CSS (classe Tailwind = o nome sem `--`, 
 | Efeitos Card · Popover · Dialog · Focus ring | `--shadow-card` · `--shadow-popover` · `--shadow-dialog` · 3 px `--focus-ring` em `:focus-visible` |
 | Texto Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
 | Texto Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` (tamanho, altura da linha, espaçamento e peso juntos) |
+
+Valores claros e escuros (#35, 2026-12-14). Toda cor de texto chega a 4,5:1 nos fundos onde é usada, exceto o placeholder (3,7:1 num cartão; o WCAG não conta placeholders). No escuro o botão principal fica mais claro no hover (#60A5FA), e o texto escuro mantém 6,9:1:
+
+| Variável do Figma | Claro | Escuro |
+| --- | --- | --- |
+| `color/bg/page` · `surface` · `subtle` · `hover` | #F6F7F9 · #FFFFFF · #F1F3F6 · #F9FAFB | #0B0F17 · #131A26 · #182030 · #1A2230 |
+| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #60A5FA · #DC2626 · #273041 · #1E2633 |
+| `color/bg/info` · `success` · `warning` · `error` | #EEF2FF · #ECFDF5 · #FFFBEB · #FEF2F2 | #1B2A4D · #0E2A22 · #2A2211 · #2A1719 |
+| `color/text/default` · `muted` · `subtle` · `placeholder` | #111827 · #4B5563 · #6B7280 · #9CA3AF | #E6E8EC · #A3ABB8 · #8A93A3 · #6B7484 |
+| `color/text/link` · `up` · `down` · `warning` | #1D4ED8 · #047857 · #B91C1C · #B45309 | #60A5FA · #34D399 · #F87171 · #FBBF24 |
+| `color/border/default` · `strong` | #E4E7EC · #D0D5DD | #263042 · #334155 |
+| `color/verdict/buy` · `wait` · `avoid` (fill / text) | #D1FAE5/#065F46 · #FEF3C7/#92400E · #FEE2E2/#991B1B | #0F3A2D/#6EE7B7 · #3A2C0C/#FCD34D · #3D1717/#FCA5A5 |
+| `text/on-primary` · `bg/inverse` (toasts) · `border/focus` · `focus-ring` — derivados: branco no azul escuro dá só 3,7:1, por isso os mockups usam texto escuro | #FFFFFF · #111827 · #1D4ED8 · #DBEAFE | #131A26 · #E6E8EC · #60A5FA · #1E3A8A |
+| `border/info` · `success` · `warning` · `error-soft` — derivados (warning do mockup) | #C7D2FE · #A7F3D0 · #FDE68A · #FECACA | #2B3F6E · #1F5A45 · #5A4614 · #5A2326 |
+| `text/on-info` · `on-success` · `on-warning` · `on-error` — derivados | #1E3A8A · #065F46 · #78350F · #7F1D1D | #AFC4FF · #A7F3D0 · #FDE68A · #FECACA |
+| gráfico de preço: preço · preenchimento · 200 dias · valor justo · 50 dias | #1D4ED8 · #EEF2FF · #9CA3AF · #047857 · #F59E0B | #3B82F6 · #142031 · #6B7484 · #34D399 · #F59E0B |
+
+Valores derivados não têm variável na coleção do Figma; vêm dos mockups escuros ou foram escolhidos pelo contraste, e estão comentados no `globals.css`. As barras das partes da nota (Por que este veredito) usam `--chart-1` … `--chart-6`, tom 500 no claro e 400 no escuro. O fundo atrás de diálogos e do menu usa `--overlay`.
 
 ## 3. Componentes
 

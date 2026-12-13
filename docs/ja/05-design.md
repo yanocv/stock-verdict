@@ -4,7 +4,7 @@
 | --- | --- |
 | ドキュメント | 05 デザイン |
 | 版数 | 1.0 |
-| 更新日 | 2026-12-12 |
+| 更新日 | 2026-12-14 |
 | 作成者 | 矢野 勇人（PM） |
 | 原文 | [英語版 v1.0](../05-design.md) の翻訳 |
 | 前提 | [01 要件定義書](./01-requirements.md)、[04 画面遷移図](./04-screen-transitions.md) |
@@ -41,7 +41,7 @@ KabuCheck のすべての画面の詳細デザイン（Figma）です。開発�
 
 - **文字：** 欧文は Inter、日本語は Noto Sans JP。タイトル 24、見出し 18、本文 14、注記 12。数字は等幅数字。
 - **レイアウト：** デスクトップは幅 1440、左右 32 px の余白。より広い画面では内容が 1,680 px まで広がり、その先は中央に置く。銘柄チェック、スクリーナー、比較実績はメインの列と、スクロールしても見え続けるサイドパネル（440、400、420 px）で構成し、1,024 px 未満ではパネルを上に移す。モバイルは幅 390、余白 16 px。768 px で切り替える。
-- **ダークモード：** すべての色の変数に、同じ名前でダーク用の値をコレクション「KabuCheck Dark」に持つ。Figma の無料プランはコレクションあたり 1 モードのため、2 つ目のモードではなく別のコレクションにしている。コードでは `globals.css` の `.dark` ブロック 1 つ。ヘッダーの太陽・月のボタンで切り替える。
+- **ダークモード：** すべての色の変数に、同じ名前でダーク用の値をコレクション「KabuCheck Dark」に持つ。Figma の無料プランはコレクションあたり 1 モードのため、2 つ目のモードではなく別のコレクションにしている。コードでは `globals.css` の `.dark` ブロック 1 つ。ヘッダーの EN / JA / PT の隣のボタン（ライトでは月、ダークでは太陽。モバイルのメニューにもある）で切り替える。既定はライトで、OS の設定には従わない。選んだテーマはブラウザに保存し、`<head>` の小さなスクリプトが描画前に適用するため、違うテーマが一瞬表示されることはない。部品はトークンだけを使い（`dark:` クラスは使わない）、チャート、スパークライン、バー、判定のラベルも切り替わる（#35、2026-12-14）。
 
 Figma の変数と CSS 変数の対応（Tailwind のクラス名は `--` を外した名前：`bg-primary`、`text-up`、`h-control-m`、`shadow-card`、`text-body` など）：
 
@@ -66,6 +66,24 @@ Figma の変数と CSS 変数の対応（Tailwind のクラス名は `--` を外
 | エフェクト Card · Popover · Dialog · Focus ring | `--shadow-card` · `--shadow-popover` · `--shadow-dialog` · 3 px `--focus-ring`（`:focus-visible` 時） |
 | 文字スタイル Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
 | 文字スタイル Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` （サイズ、行の高さ、字間、太さをまとめて指定） |
+
+ライトとダークの値（#35、2026-12-14）。文字の色は使われる背景に対してすべて 4.5:1 以上。例外はプレースホルダー（カード上で 3.7:1。WCAG の対象外）。ダークではメインボタンにポインターを載せると明るくなり（#60A5FA）、暗い文字は 6.9:1 を保つ：
+
+| Figma 変数 | ライト | ダーク |
+| --- | --- | --- |
+| `color/bg/page` · `surface` · `subtle` · `hover` | #F6F7F9 · #FFFFFF · #F1F3F6 · #F9FAFB | #0B0F17 · #131A26 · #182030 · #1A2230 |
+| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #60A5FA · #DC2626 · #273041 · #1E2633 |
+| `color/bg/info` · `success` · `warning` · `error` | #EEF2FF · #ECFDF5 · #FFFBEB · #FEF2F2 | #1B2A4D · #0E2A22 · #2A2211 · #2A1719 |
+| `color/text/default` · `muted` · `subtle` · `placeholder` | #111827 · #4B5563 · #6B7280 · #9CA3AF | #E6E8EC · #A3ABB8 · #8A93A3 · #6B7484 |
+| `color/text/link` · `up` · `down` · `warning` | #1D4ED8 · #047857 · #B91C1C · #B45309 | #60A5FA · #34D399 · #F87171 · #FBBF24 |
+| `color/border/default` · `strong` | #E4E7EC · #D0D5DD | #263042 · #334155 |
+| `color/verdict/buy` · `wait` · `avoid` (fill / text) | #D1FAE5/#065F46 · #FEF3C7/#92400E · #FEE2E2/#991B1B | #0F3A2D/#6EE7B7 · #3A2C0C/#FCD34D · #3D1717/#FCA5A5 |
+| `text/on-primary` · `bg/inverse`（トースト） · `border/focus` · `focus-ring` — 補完：ダークのメインボタンに白い文字は 3.7:1 のため、モックアップは暗い文字 | #FFFFFF · #111827 · #1D4ED8 · #DBEAFE | #131A26 · #E6E8EC · #60A5FA · #1E3A8A |
+| `border/info` · `success` · `warning` · `error-soft` — 補完（warning はモックアップから） | #C7D2FE · #A7F3D0 · #FDE68A · #FECACA | #2B3F6E · #1F5A45 · #5A4614 · #5A2326 |
+| `text/on-info` · `on-success` · `on-warning` · `on-error` — 補完 | #1E3A8A · #065F46 · #78350F · #7F1D1D | #AFC4FF · #A7F3D0 · #FDE68A · #FECACA |
+| 株価チャート：株価 · 塗り · 200 日 · 適正価格 · 50 日 | #1D4ED8 · #EEF2FF · #9CA3AF · #047857 · #F59E0B | #3B82F6 · #142031 · #6B7484 · #34D399 · #F59E0B |
+
+「補完」の値は Figma のコレクションに変数がなく、ダークのモックアップから取るか、コントラストで選んだもの。`globals.css` にコメントで記す。スコアの内訳のバー（判定の理由）は `--chart-1` 〜 `--chart-6`（ライトは 500、ダークは 400 の色）。ダイアログとメニューの背景は `--overlay`。
 
 ## 3. コンポーネント
 

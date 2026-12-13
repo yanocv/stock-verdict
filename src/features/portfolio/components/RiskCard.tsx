@@ -71,7 +71,7 @@ export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props
               <div key={s.sector} className="flex items-center gap-2 text-xs">
                 <span className="w-40 truncate">{s.sector}</span>
                 <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full ${s.overCap ? 'bg-amber-500' : 'bg-primary'}`} style={{ width: `${Math.min(100, s.weight * 100)}%` }} />
+                  <div className={`h-full rounded-full ${s.overCap ? 'bg-score-fair' : 'bg-primary'}`} style={{ width: `${Math.min(100, s.weight * 100)}%` }} />
                 </div>
                 <span className="w-12 text-right">{pct(s.weight)}</span>
               </div>

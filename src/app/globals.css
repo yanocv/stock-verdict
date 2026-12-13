@@ -1,13 +1,15 @@
 @import "tailwindcss";
 
-/* Dark mode off: `dark:` classes apply only under a .dark class, which the app never sets */
+/* Dark theme: a .dark class on <html> (set before paint by the script in layout.tsx). Colours switch
+   through the .dark block below; components don't use `dark:` classes */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * KabuCheck design tokens, from the Figma variables on page 00 Common
  * (docs/05-design.md §2 lists each Figma variable and its CSS variable).
  * shadcn names (--primary, --muted …) are kept so the ui components work;
- * the rest mirror the Figma names. Light mode only.
+ * the rest mirror the Figma names. Dark values (Figma collection "KabuCheck Dark")
+ * are in the .dark block after :root.
  */
 :root {
   color-scheme: light;
@@ -23,6 +25,7 @@
   --primary-hover: #1e40af; /* bg/primary-hover */
   --destructive: #b91c1c; /* bg/danger */
   --inverse: #111827; /* bg/inverse */
+  --overlay: #11182766; /* behind dialogs and the mobile menu */
   --skeleton: #eef0f3; /* bg/skeleton */
   --changed: #fffbeb; /* bg/changed */
 
@@ -80,6 +83,13 @@
   --score-fair: #f59e0b; /* screener score bar, 4–7 */
   --chart-sma200: #9ca3af;
   --chart-fair: #047857;
+  /* Score part bars (Why this verdict): six series colours */
+  --chart-1: #a855f7;
+  --chart-2: #3b82f6;
+  --chart-3: #22c55e;
+  --chart-4: #f97316;
+  --chart-5: #ef4444;
+  --chart-6: #64748b;
 
   /* shadcn aliases */
   --secondary: #f1f3f6;
@@ -94,6 +104,88 @@
   --size-page-padding: 32px;
   --size-page-padding-mobile: 16px;
   --size-content: 1680px;
+}
+
+/* Dark theme (#35): Figma collection "KabuCheck Dark", same token names. Values marked
+   "derived" have no Figma variable in that collection; they come from the dark mockups or
+   were picked to keep text at 4.5:1 or more (05 Design §2) */
+.dark {
+  color-scheme: dark;
+
+  --background: #0b0f17; /* bg/page */
+  --card: #131a26; /* bg/surface */
+  --popover: #131a26;
+  --subtle: #182030; /* bg/subtle */
+  --hover: #1a2230; /* bg/hover */
+  --disabled: #273041; /* bg/disabled */
+  --primary: #3b82f6; /* bg/primary */
+  --primary-hover: #60a5fa; /* bg/primary-hover: lighter on hover, so the dark text keeps 6.9:1 */
+  --destructive: #dc2626; /* bg/danger */
+  --inverse: #e6e8ec; /* derived: toasts are light on the dark page */
+  --overlay: #000000a6; /* derived */
+  --skeleton: #1e2633; /* bg/skeleton */
+  --changed: #2a2211; /* derived (= bg/warning) */
+
+  --foreground: #e6e8ec; /* text/default */
+  --card-foreground: #e6e8ec;
+  --popover-foreground: #e6e8ec;
+  --muted-foreground: #a3abb8; /* text/muted */
+  --subtle-foreground: #8a93a3; /* text/subtle */
+  --placeholder: #6b7484; /* text/placeholder */
+  --primary-foreground: #131a26; /* derived from the mockup: white on #3B82F6 is only 3.7:1 */
+  --destructive-foreground: #ffffff;
+  --link: #60a5fa; /* text/link */
+  --up: #34d399; /* text/up */
+  --down: #f87171; /* text/down */
+  --warning: #fbbf24; /* text/warning */
+
+  --border: #263042; /* border/default */
+  --border-strong: #334155; /* border/strong */
+  --input: #334155;
+  --ring: #60a5fa; /* derived (= text/link) */
+  --focus-ring: #1e3a8a; /* derived */
+  --border-error: #f87171; /* derived (= text/down) */
+
+  --info: #1b2a4d; /* bg/info */
+  --info-border: #2b3f6e; /* derived */
+  --info-foreground: #afc4ff; /* derived from the mockup (tag text) */
+  --success: #0e2a22; /* bg/success */
+  --success-border: #1f5a45; /* derived */
+  --success-foreground: #a7f3d0; /* derived */
+  --warning-bg: #2a2211; /* bg/warning */
+  --warning-border: #5a4614; /* derived from the mockup */
+  --warning-foreground: #fde68a; /* derived */
+  --error: #2a1719; /* bg/error */
+  --error-border: #5a2326; /* derived */
+  --error-foreground: #fecaca; /* derived */
+
+  --buy: #0f3a2d;
+  --buy-foreground: #6ee7b7;
+  --wait: #3a2c0c;
+  --wait-foreground: #fcd34d;
+  --avoid: #3d1717;
+  --avoid-foreground: #fca5a5;
+
+  --chart-range: #1e3a8a; /* derived */
+  --chart-accent: #2b3f6e; /* derived */
+  --chart-price: #3b82f6; /* = bg/primary */
+  --chart-price-fill: #142031; /* derived from the mockup */
+  --chart-sma50: #f59e0b;
+  --score-fair: #f59e0b;
+  --chart-sma200: #6b7484; /* = text/placeholder */
+  --chart-fair: #34d399; /* = text/up */
+  --chart-1: #c084fc;
+  --chart-2: #60a5fa;
+  --chart-3: #4ade80;
+  --chart-4: #fb923c;
+  --chart-5: #f87171;
+  --chart-6: #94a3b8;
+
+  --secondary: #182030;
+  --secondary-foreground: #e6e8ec;
+  --muted: #182030;
+  --accent: #1b2a4d;
+  --accent-foreground: #60a5fa;
 }
 
 @theme inline {
@@ -117,6 +209,7 @@
   --color-placeholder: var(--placeholder);
   --color-link: var(--link);
   --color-inverse: var(--inverse);
+  --color-overlay: var(--overlay);
   --color-skeleton: var(--skeleton);
   --color-changed: var(--changed);
   --color-accent: var(--accent);
@@ -157,6 +250,12 @@
   --color-score-fair: var(--score-fair);
   --color-chart-sma200: var(--chart-sma200);
   --color-chart-fair: var(--chart-fair);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
 
   /* Inter for Latin text, Noto Sans JP for Japanese (next/font in fonts.ts) */
   --font-sans: var(--font-inter), var(--font-noto-jp), system-ui, sans-serif;
@@ -273,6 +372,12 @@
   select:disabled,
   input:disabled {
     cursor: not-allowed;
+  }
+
+  /* Theme button: the moon shows in light, the sun in dark (ThemeToggle) */
+  .dark .theme-icon-light,
+  :root:not(.dark) .theme-icon-dark {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

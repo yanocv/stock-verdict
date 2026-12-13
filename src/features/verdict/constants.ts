@@ -21,12 +21,12 @@ const w = DEFAULT_ENGINE_PARAMS.weights;
 
 /** The six parts of the overall score, in screen order */
 export const SCORE_DIMENSIONS: ScoreDimension[] = [
-  { key: 'valuation', weight: w.valuation, labelKey: 'dimValuation', descKey: 'dimValuationDesc', icon: Gauge, barClass: 'bg-purple-500' },
-  { key: 'financials', weight: w.financials, labelKey: 'dimFinancials', descKey: 'dimFinancialsDesc', icon: DollarSign, barClass: 'bg-blue-500' },
-  { key: 'health', weight: w.health, labelKey: 'dimHealth', descKey: 'dimHealthDesc', icon: ShieldCheck, barClass: 'bg-green-500' },
-  { key: 'technical', weight: w.technical, labelKey: 'dimTechnical', descKey: 'dimTechnicalDesc', icon: Activity, barClass: 'bg-orange-500' },
-  { key: 'macro', weight: w.macro, labelKey: 'dimMacro', descKey: 'dimMacroDesc', icon: Globe, barClass: 'bg-red-500' },
-  { key: 'news', weight: w.news, labelKey: 'dimNews', descKey: 'dimNewsDesc', icon: Newspaper, barClass: 'bg-slate-500' },
+  { key: 'valuation', weight: w.valuation, labelKey: 'dimValuation', descKey: 'dimValuationDesc', icon: Gauge, barClass: 'bg-chart-1' },
+  { key: 'financials', weight: w.financials, labelKey: 'dimFinancials', descKey: 'dimFinancialsDesc', icon: DollarSign, barClass: 'bg-chart-2' },
+  { key: 'health', weight: w.health, labelKey: 'dimHealth', descKey: 'dimHealthDesc', icon: ShieldCheck, barClass: 'bg-chart-3' },
+  { key: 'technical', weight: w.technical, labelKey: 'dimTechnical', descKey: 'dimTechnicalDesc', icon: Activity, barClass: 'bg-chart-4' },
+  { key: 'macro', weight: w.macro, labelKey: 'dimMacro', descKey: 'dimMacroDesc', icon: Globe, barClass: 'bg-chart-5' },
+  { key: 'news', weight: w.news, labelKey: 'dimNews', descKey: 'dimNewsDesc', icon: Newspaper, barClass: 'bg-chart-6' },
 ];
 
 /** The investor lenses: names are the same in every language */

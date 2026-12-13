@@ -26,9 +26,9 @@ export function CompanyDriversCard({ drivers }: { drivers: StockVerdictResponse[
           {drivers.drivers.map((d) => (
             <li key={`${d.factor}-${d.why}`} className="flex gap-2">
               {d.effect === 'helps' ? (
-                <TrendingUp className="h-4 w-4 mt-0.5 shrink-0 text-green-600" />
+                <TrendingUp className="h-4 w-4 mt-0.5 shrink-0 text-up" />
               ) : (
-                <TrendingDown className="h-4 w-4 mt-0.5 shrink-0 text-red-500" />
+                <TrendingDown className="h-4 w-4 mt-0.5 shrink-0 text-down" />
               )}
               <span>
                 <span className="font-medium">

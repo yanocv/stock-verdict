@@ -17,10 +17,10 @@ interface MacroCalendarPanelProps {
 }
 
 const VIX_STYLE: Record<VixBand, { labelKey: string; className: string }> = {
-  calm: { labelKey: 'vixCalm', className: 'text-green-600' },
-  normal: { labelKey: 'vixNormal', className: 'text-yellow-600' },
-  elevated: { labelKey: 'vixElevated', className: 'text-red-600' },
-  fear: { labelKey: 'vixFear', className: 'text-red-600' },
+  calm: { labelKey: 'vixCalm', className: 'text-up' },
+  normal: { labelKey: 'vixNormal', className: 'text-warning' },
+  elevated: { labelKey: 'vixElevated', className: 'text-down' },
+  fear: { labelKey: 'vixFear', className: 'text-down' },
 };
 
 /** A macro value with its unit: $6,800.00, 155.20 ¥ */

@@ -12,16 +12,23 @@ export function scoreTone(score: number): ScoreTone {
 }
 
 export const SCORE_TEXT_CLASS: Record<ScoreTone, string> = {
-  good: 'text-green-600',
-  fair: 'text-yellow-600',
-  poor: 'text-red-600',
+  good: 'text-up',
+  fair: 'text-warning',
+  poor: 'text-down',
 };
 
-/** For SVG strokes and inline styles */
-export const SCORE_HEX: Record<ScoreTone, string> = {
-  good: '#22c55e',
-  fair: '#f59e0b',
-  poor: '#ef4444',
+/** Bars, borders and SVG strokes (inline styles): theme variables, so they follow light and dark */
+export const SCORE_COLOR: Record<ScoreTone, string> = {
+  good: 'var(--up)',
+  fair: 'var(--score-fair)',
+  poor: 'var(--down)',
+};
+
+/** Text in an inline style: the middle band uses the text warning colour, which keeps 4.5:1 */
+export const SCORE_TEXT_COLOR: Record<ScoreTone, string> = {
+  good: 'var(--up)',
+  fair: 'var(--warning)',
+  poor: 'var(--down)',
 };
 
 /** Message key for the word under a score (Strong … Poor) */

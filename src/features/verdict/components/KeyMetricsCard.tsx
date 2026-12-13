@@ -34,14 +34,14 @@ export function KeyMetricsCard({ financials, dataChecks }: Pick<StockVerdictResp
                 key={m.labelKey}
                 label={label}
                 value={show(m.value(financials))}
-                note={check?.disagree ? <span className="text-amber-600">{t('yahooFigure', { value: show(check.yahoo) })}</span> : undefined}
+                note={check?.disagree ? <span className="text-warning">{t('yahooFigure', { value: show(check.yahoo) })}</span> : undefined}
               />
             );
           })}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">{t('ownRatiosNote')}</p>
         {sharesCheck?.disagree && (
-          <p className="mt-1 text-xs font-medium text-amber-600">
+          <p className="mt-1 text-xs font-medium text-warning">
             {t('sharesMismatch', {
               quote: Math.round(sharesCheck.yahoo ?? 0).toLocaleString(),
               statement: Math.round(sharesCheck.ours ?? 0).toLocaleString(),

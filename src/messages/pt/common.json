@@ -805,5 +805,6 @@
   "trRuleVerdictValue": "só depois de {cohorts} coortes concluídas e {buys} COMPRAR",
   "trRulesDates": "Regras fixadas em {fixed}, antes de qualquer dado. O stop mudou em {stop}, antes da primeira coorte contada.",
   "trWhyTitle": "Por que um histórico",
-  "trWhyBody": "Um veredito só é útil se os COMPRAR forem melhores do que simplesmente comprar o índice. Esta página verifica isso em público, mês a mês, incluindo os meses sem COMPRAR."
+  "trWhyBody": "Um veredito só é útil se os COMPRAR forem melhores do que simplesmente comprar o índice. Esta página verifica isso em público, mês a mês, incluindo os meses sem COMPRAR.",
+  "themeDark": "Tema escuro"
 }

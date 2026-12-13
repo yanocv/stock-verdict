@@ -14,8 +14,8 @@ const moodOf = (a: NewsArticle): Sentiment => a.sentiment ?? 'neutral';
 
 /** Badge, count icon and colour per headline mood */
 const SENTIMENT: Record<Sentiment, { labelKey: string; badge: 'buy' | 'wait' | 'avoid'; icon: LucideIcon; className: string }> = {
-  positive: { labelKey: 'newsPositive', badge: 'buy', icon: ArrowUp, className: 'text-green-600' },
-  negative: { labelKey: 'newsNegative', badge: 'avoid', icon: ArrowDown, className: 'text-red-500' },
+  positive: { labelKey: 'newsPositive', badge: 'buy', icon: ArrowUp, className: 'text-up' },
+  negative: { labelKey: 'newsNegative', badge: 'avoid', icon: ArrowDown, className: 'text-down' },
   neutral: { labelKey: 'newsNeutral', badge: 'wait', icon: ArrowRight, className: '' },
 };
 

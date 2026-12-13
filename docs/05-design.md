@@ -4,7 +4,7 @@
 | --- | --- |
 | Document | 05 Design |
 | Version | 1.0 |
-| Updated | 2026-12-12 |
+| Updated | 2026-12-14 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md), [04 Screen Transitions](./04-screen-transitions.md) |
 
@@ -40,7 +40,7 @@ Colours, text styles, spacing and radius are Figma variables and styles. In code
 
 - **Type:** Inter for Latin text, Noto Sans JP for Japanese. Title 24, heading 18, body 14, caption 12. Numbers use tabular figures.
 - **Layout:** desktop frames are 1440 wide with 32 px side padding; on wider screens the content grows to 1,680 px and then stays centred. Stock check, Screener and Track record use a main column plus a side panel that stays in view while scrolling (440, 400 and 420 px); below 1,024 px the panel moves on top. Mobile frames are 390 wide with 16 px padding; the layout switches at 768 px.
-- **Dark mode:** every colour variable has a dark value in the collection "KabuCheck Dark", with the same names. The free Figma plan allows one mode per collection, so dark lives in its own collection instead of a second mode; in code it is one `.dark` block in `globals.css`. A sun/moon button in the header switches the theme.
+- **Dark mode:** every colour variable has a dark value in the collection "KabuCheck Dark", with the same names. The free Figma plan allows one mode per collection, so dark lives in its own collection instead of a second mode; in code it is one `.dark` block in `globals.css`. A button next to EN / JA / PT in the header switches the theme (a moon in light, a sun in dark, also in the mobile menu). Light is the default, not the system setting; the choice is saved in the browser, and a small script in `<head>` applies it before the page is painted, so the wrong theme never flashes. Components use only the tokens (no `dark:` classes), so charts, sparklines, bars and verdict pills switch too (#35, 2026-12-14).
 
 Each Figma variable and its CSS variable (Tailwind class = the name without `--`, e.g. `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
 
@@ -65,6 +65,24 @@ Each Figma variable and its CSS variable (Tailwind class = the name without `--`
 | Effects Card · Popover · Dialog · Focus ring | `--shadow-card` · `--shadow-popover` · `--shadow-dialog` · 3 px `--focus-ring` on `:focus-visible` |
 | Text Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
 | Text Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` (size, line height, spacing, weight together) |
+
+Light and dark values (#35, 2026-12-14). Every text colour reaches 4.5:1 on the backgrounds it is used on, except the placeholder (3.7:1 on a card; WCAG does not count placeholders). In dark the primary button gets lighter on hover (#60A5FA), so its dark text stays at 6.9:1:
+
+| Figma variable | Light | Dark |
+| --- | --- | --- |
+| `color/bg/page` · `surface` · `subtle` · `hover` | #F6F7F9 · #FFFFFF · #F1F3F6 · #F9FAFB | #0B0F17 · #131A26 · #182030 · #1A2230 |
+| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #60A5FA · #DC2626 · #273041 · #1E2633 |
+| `color/bg/info` · `success` · `warning` · `error` | #EEF2FF · #ECFDF5 · #FFFBEB · #FEF2F2 | #1B2A4D · #0E2A22 · #2A2211 · #2A1719 |
+| `color/text/default` · `muted` · `subtle` · `placeholder` | #111827 · #4B5563 · #6B7280 · #9CA3AF | #E6E8EC · #A3ABB8 · #8A93A3 · #6B7484 |
+| `color/text/link` · `up` · `down` · `warning` | #1D4ED8 · #047857 · #B91C1C · #B45309 | #60A5FA · #34D399 · #F87171 · #FBBF24 |
+| `color/border/default` · `strong` | #E4E7EC · #D0D5DD | #263042 · #334155 |
+| `color/verdict/buy` · `wait` · `avoid` (fill / text) | #D1FAE5/#065F46 · #FEF3C7/#92400E · #FEE2E2/#991B1B | #0F3A2D/#6EE7B7 · #3A2C0C/#FCD34D · #3D1717/#FCA5A5 |
+| `text/on-primary` · `bg/inverse` (toasts) · `border/focus` · `focus-ring` — derived: white on the dark primary is only 3.7:1, so the mockups use dark text | #FFFFFF · #111827 · #1D4ED8 · #DBEAFE | #131A26 · #E6E8EC · #60A5FA · #1E3A8A |
+| `border/info` · `success` · `warning` · `error-soft` — derived (warning from the mockup) | #C7D2FE · #A7F3D0 · #FDE68A · #FECACA | #2B3F6E · #1F5A45 · #5A4614 · #5A2326 |
+| `text/on-info` · `on-success` · `on-warning` · `on-error` — derived | #1E3A8A · #065F46 · #78350F · #7F1D1D | #AFC4FF · #A7F3D0 · #FDE68A · #FECACA |
+| price chart: price · fill · 200-day · fair value · 50-day | #1D4ED8 · #EEF2FF · #9CA3AF · #047857 · #F59E0B | #3B82F6 · #142031 · #6B7484 · #34D399 · #F59E0B |
+
+Values marked derived have no variable in the Figma collection; they come from the dark mockups or were picked for contrast, and are commented in `globals.css`. The score-part bars (Why this verdict) use `--chart-1` … `--chart-6`, a 500 shade in light and a 400 shade in dark. Dialog and menu backdrops use `--overlay`.
 
 ## 3. Components
 
