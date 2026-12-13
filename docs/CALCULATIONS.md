@@ -543,11 +543,12 @@ Example (7011.T, 2026-12-11): ¥3,017 vs ¥1,785 → "The price is 69% above our
 Display only: the page explains the rules of this document and changes nothing. `/how-it-works` shows the eight steps of 04 Screen Transitions (sources §2.3.1/§2.4, six scores §6.4, the BUY gates §6.4, fair value and Buy Below §5/§6.5, exit plan §6.5a, confidence §6.6, investor lenses (`lensVerdict`), the user's rules §11), each with a worked example on the **saved check of 7011.T** (§1.2), read on the server.
 
 - **Nothing typed by hand:** every weight, threshold and formula on the page comes from `DEFAULT_ENGINE_PARAMS`, `DEFAULT_USER_RULES` and `AGREE_WITHIN` (`explainedRules`); every example number from the saved verdict (`buildWorkedExample`). Changing a param changes the page.
-- **Gate results** are not returned by the engine; the page reads them back from the saved verdict with the engine's own tests: quality ≥ `gates.qualityMin`, valuation ≥ `gates.valueBuyMin`, a fair value, reward-to-risk ≥ `minRewardToRisk`, price ≤ Buy Below, no data warning, five-year record passes (not judged counts as passed). `gatesMatchVerdict` is tested on every saved stock: BUY exactly when all pass, AVOID only under `gates.weakQualityMax`.
+- **Gate results** are not returned by the engine; the page reads them back from the saved verdict with the engine's own tests ([`explain/buyChecks.ts`](../src/lib/explain/buyChecks.ts) `buyChecks`): quality ≥ `gates.qualityMin`, valuation ≥ `gates.valueBuyMin`, a fair value, reward-to-risk ≥ `minRewardToRisk`, price ≤ Buy Below, no data warning, five-year record passes (not judged counts as passed). `gatesMatchVerdict` is tested on every saved stock: BUY exactly when all pass, AVOID only under `gates.weakQualityMax`.
 - **Buy Below shown as** fair × (0.75 − market caution − uncertainty): market caution = the saved regime's bonus, uncertainty = what is left of Buy Below ÷ fair (0 or 0.05).
 - **Confidence** shows the distance to the nearer of 4 and 7, missing figures and warnings, as in §6.6.
 - "Show formulas" is off at first. A notice says the rules are under review (split model, §6.8) and links to the dated decisions on the docs site.
 - Without the saved file the steps still show their rules, with a note instead of the example.
+- **Stock check's How it works tab** (same change): the same seven BUY checks with that stock's pass or fail and the number each looked at, how many fail, and a link "Read the full explanation" to the page. The checks are shown only when `gatesMatchVerdict` agrees with the verdict (always, while the split model is off). The tab's older text (score table, lens and model descriptions) is gone: the lens descriptions no longer matched the lens rules.
 
 ---
 
