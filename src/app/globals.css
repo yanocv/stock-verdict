@@ -77,6 +77,7 @@
   --chart-price: #1d4ed8;
   --chart-price-fill: #eef2ff;
   --chart-sma50: #f59e0b;
+  --score-fair: #f59e0b; /* screener score bar, 4–7 */
   --chart-sma200: #9ca3af;
   --chart-fair: #047857;
 
@@ -153,6 +154,7 @@
   --color-chart-accent: var(--chart-accent);
   --color-chart-price: var(--chart-price);
   --color-chart-sma50: var(--chart-sma50);
+  --color-score-fair: var(--score-fair);
   --color-chart-sma200: var(--chart-sma200);
   --color-chart-fair: var(--chart-fair);
 
