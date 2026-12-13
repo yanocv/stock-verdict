@@ -1,5 +1,3 @@
-import type { MarketIndex } from '@/app/api/market/route';
-
 /** Index level or exchange rate: FX to 2–4 decimals, indices over 1,000 without decimals */
 export function formatIndexPrice(price: number, symbol: string): string {
   if (symbol.includes('=X')) {
@@ -9,15 +7,24 @@ export function formatIndexPrice(price: number, symbol: string): string {
   return price.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-export type Direction = 'up' | 'down' | 'flat';
-
-export function directionOf(changePct: number): Direction {
-  if (changePct > 0) {
-    return 'up';
+/**
+ * SVG path for a sparkline: the closes spread evenly across `width`, lowest at
+ * the bottom and highest at the top, with `pad` px kept free for the stroke.
+ * A flat series is drawn through the middle. Empty with fewer than two points.
+ */
+export function sparkPath(values: readonly number[], width: number, height: number, pad = 1): string {
+  if (values.length < 2) {
+    return '';
   }
-  return changePct < 0 ? 'down' : 'flat';
-}
-
-export function byRegion(indices: MarketIndex[], region: MarketIndex['region']): MarketIndex[] {
-  return indices.filter((i) => i.region === region);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min;
+  const step = width / (values.length - 1);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return values
+    .map((v, i) => {
+      const y = span === 0 ? height / 2 : pad + (1 - (v - min) / span) * (height - 2 * pad);
+      return `${i === 0 ? 'M' : 'L'}${round(i * step)} ${round(y)}`;
+    })
+    .join(' ');
 }

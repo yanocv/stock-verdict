@@ -7,6 +7,14 @@ import { NextIntlClientProvider } from "next-intl";
 import { useLangStore, hydrateLocalePreference } from '../state/langStore';
 import { getMessages } from '../i18n/messages';
 
+/**
+ * next-intl's time zone, fixed so the server and the browser format the same
+ * (no ENVIRONMENT_FALLBACK warning, no hydration mismatch). The app's own dates
+ * go through utils/format.ts with an explicit JST or ET; this is the default
+ * for anything formatted through next-intl.
+ */
+const TIME_ZONE = 'Asia/Tokyo';
+
 type Props = {
   children: ReactNode;
 };
@@ -27,7 +35,7 @@ export default function Providers({ children }: Props) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone={TIME_ZONE}>
         {children}
       </NextIntlClientProvider>
     </QueryClientProvider>

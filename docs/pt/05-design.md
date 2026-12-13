@@ -22,7 +22,7 @@ Cada tela é uma linha. Os estados vão da esquerda para a direita na ordem em q
 | Página | Conteúdo |
 | --- | --- |
 | 00 Common | Fundamentos (cores, tipografia, espaçamento), Peças (componentes), Regras de comportamento, Índice de telas |
-| 01 Open to everyone | Início, Análise da ação, Screener, Como funciona, Simulador, Histórico, Termos e privacidade, páginas de erro, celular |
+| 01 Open to everyone | Início, Análise da ação, Screener, Como funciona, Simulador, Histórico, Termos e privacidade, páginas de erro, celular; a seção ⑥ traz o layout largo de Início, Análise da ação, Screener, Histórico e Simulador, claro e escuro (2026-12-13) |
 | 02 Members | Cadastro e login (e-mail e Google), e-mails, Minha página, Lista, Carteira, Alertas, Regras de investimento, Histórico de vereditos, Configurações de análise, Conta, celular |
 
 ## 2. Fundamentos
@@ -40,7 +40,8 @@ Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figm
 | EVITAR | `#FEE2E2` com `#991B1B` | Selo do veredito |
 
 - **Tipografia:** Inter para texto latino, Noto Sans JP para japonês. Título 24, subtítulo 18, texto 14, legenda 12. Números com algarismos tabulares.
-- **Layout:** no computador os quadros têm 1440 de largura e usam toda a largura com 32 px nas laterais; no celular, 390 de largura e 16 px; a troca acontece em 768 px.
+- **Layout:** no computador os quadros têm 1440 de largura com 32 px nas laterais; em telas maiores o conteúdo cresce até 1.680 px e depois fica centralizado. Análise da ação, Screener e Histórico usam uma coluna principal e um painel lateral que fica visível ao rolar (440, 400 e 420 px); abaixo de 1.024 px o painel vai para cima. No celular, 390 de largura e 16 px; a troca acontece em 768 px.
+- **Modo escuro:** cada variável de cor tem um valor escuro na coleção "KabuCheck Dark", com os mesmos nomes. O plano gratuito do Figma permite um modo por coleção, por isso o escuro fica numa coleção própria em vez de um segundo modo; no código é um bloco `.dark` no `globals.css`. Um botão de sol/lua no cabeçalho troca o tema.
 
 Cada variável do Figma e sua variável CSS (classe Tailwind = o nome sem `--`, por exemplo `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
 

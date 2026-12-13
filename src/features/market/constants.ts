@@ -1,23 +1,23 @@
-import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, Globe, Minus, TrendingDown, TrendingUp } from 'lucide-react';
-import type { MarketIndex } from '@/app/api/market/route';
-import type { Direction } from './utils';
+import type { IndexPlace } from '@/app/api/market/route';
+import type { MacroRegime } from '@/lib/scoring/macroRegime';
 
-/** The market overview's sections, in screen order */
-export const REGIONS: { region: MarketIndex['region']; labelKey: string; icon: LucideIcon }[] = [
-  { region: 'US', labelKey: 'mktUs', icon: Globe },
-  { region: 'JP', labelKey: 'mktJp', icon: Globe },
-  { region: 'FX', labelKey: 'mktFx', icon: ArrowLeftRight },
-];
-
-export const DIRECTION_ICON: Record<Direction, LucideIcon> = {
-  up: TrendingUp,
-  down: TrendingDown,
-  flat: Minus,
+/** Market mood per regime (CALCULATIONS §3.3): message key and badge colour */
+export const MOOD: Record<MacroRegime, { key: string; variant: 'buy' | 'wait' | 'avoid' }> = {
+  'risk-on': { key: 'mktMoodRiskOn', variant: 'buy' },
+  neutral: { key: 'mktMoodNeutral', variant: 'wait' },
+  'risk-off': { key: 'mktMoodRiskOff', variant: 'avoid' },
 };
 
-export const DIRECTION_CLASS: Record<Direction, string> = {
-  up: 'text-green-600',
-  down: 'text-red-500',
-  flat: 'text-muted-foreground',
+/** Message key for where each index trades */
+export const PLACE_KEY: Record<IndexPlace, string> = {
+  tokyo: 'mktPlaceTokyo',
+  newYork: 'mktPlaceNewYork',
+  currency: 'mktPlaceCurrency',
 };
+
+/** Rows the skeleton shows while the prices load */
+export const ROW_COUNT = 4;
+
+/** Sparkline size in px (Figma 01, Home · wide) */
+export const SPARK_WIDTH = 120;
+export const SPARK_HEIGHT = 36;
