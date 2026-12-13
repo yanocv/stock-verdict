@@ -119,7 +119,7 @@
   --hover: #1a2230; /* bg/hover */
   --disabled: #273041; /* bg/disabled */
   --primary: #3b82f6; /* bg/primary */
-  --primary-hover: #2563eb; /* bg/primary-hover */
+  --primary-hover: #60a5fa; /* bg/primary-hover: lighter on hover, so the dark text keeps 6.9:1 */
   --destructive: #dc2626; /* bg/danger */
   --inverse: #e6e8ec; /* derived: toasts are light on the dark page */
   --overlay: #000000a6; /* derived */

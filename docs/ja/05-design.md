@@ -67,12 +67,12 @@ Figma の変数と CSS 変数の対応（Tailwind のクラス名は `--` を外
 | 文字スタイル Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
 | 文字スタイル Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` （サイズ、行の高さ、字間、太さをまとめて指定） |
 
-ライトとダークの値（#35、2026-12-14）。文字の色は使われる背景に対してすべて 4.5:1 以上。例外はプレースホルダー（カード上で 3.7:1。WCAG の対象外）と、メインボタンにポインターを載せたとき（3.4:1）：
+ライトとダークの値（#35、2026-12-14）。文字の色は使われる背景に対してすべて 4.5:1 以上。例外はプレースホルダー（カード上で 3.7:1。WCAG の対象外）。ダークではメインボタンにポインターを載せると明るくなり（#60A5FA）、暗い文字は 6.9:1 を保つ：
 
 | Figma 変数 | ライト | ダーク |
 | --- | --- | --- |
 | `color/bg/page` · `surface` · `subtle` · `hover` | #F6F7F9 · #FFFFFF · #F1F3F6 · #F9FAFB | #0B0F17 · #131A26 · #182030 · #1A2230 |
-| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #2563EB · #DC2626 · #273041 · #1E2633 |
+| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #60A5FA · #DC2626 · #273041 · #1E2633 |
 | `color/bg/info` · `success` · `warning` · `error` | #EEF2FF · #ECFDF5 · #FFFBEB · #FEF2F2 | #1B2A4D · #0E2A22 · #2A2211 · #2A1719 |
 | `color/text/default` · `muted` · `subtle` · `placeholder` | #111827 · #4B5563 · #6B7280 · #9CA3AF | #E6E8EC · #A3ABB8 · #8A93A3 · #6B7484 |
 | `color/text/link` · `up` · `down` · `warning` | #1D4ED8 · #047857 · #B91C1C · #B45309 | #60A5FA · #34D399 · #F87171 · #FBBF24 |

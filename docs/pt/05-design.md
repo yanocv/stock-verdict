@@ -67,12 +67,12 @@ Cada variável do Figma e sua variável CSS (classe Tailwind = o nome sem `--`, 
 | Texto Display · Score · Title · Heading · Subheading | `--text-display` · `--text-score` · `--text-title` · `--text-heading` · `--text-subheading` |
 | Texto Body · Note · Caption · Label | `--text-body` · `--text-note` · `--text-caption` · `--text-label` (tamanho, altura da linha, espaçamento e peso juntos) |
 
-Valores claros e escuros (#35, 2026-12-14). Toda cor de texto chega a 4,5:1 nos fundos onde é usada, exceto o placeholder (3,7:1 num cartão; o WCAG não conta placeholders) e o hover do botão principal (3,4:1 com o ponteiro sobre o botão):
+Valores claros e escuros (#35, 2026-12-14). Toda cor de texto chega a 4,5:1 nos fundos onde é usada, exceto o placeholder (3,7:1 num cartão; o WCAG não conta placeholders). No escuro o botão principal fica mais claro no hover (#60A5FA), e o texto escuro mantém 6,9:1:
 
 | Variável do Figma | Claro | Escuro |
 | --- | --- | --- |
 | `color/bg/page` · `surface` · `subtle` · `hover` | #F6F7F9 · #FFFFFF · #F1F3F6 · #F9FAFB | #0B0F17 · #131A26 · #182030 · #1A2230 |
-| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #2563EB · #DC2626 · #273041 · #1E2633 |
+| `color/bg/primary` · `primary-hover` · `danger` · `disabled` · `skeleton` | #1D4ED8 · #1E40AF · #B91C1C · #E5E7EB · #EEF0F3 | #3B82F6 · #60A5FA · #DC2626 · #273041 · #1E2633 |
 | `color/bg/info` · `success` · `warning` · `error` | #EEF2FF · #ECFDF5 · #FFFBEB · #FEF2F2 | #1B2A4D · #0E2A22 · #2A2211 · #2A1719 |
 | `color/text/default` · `muted` · `subtle` · `placeholder` | #111827 · #4B5563 · #6B7280 · #9CA3AF | #E6E8EC · #A3ABB8 · #8A93A3 · #6B7484 |
 | `color/text/link` · `up` · `down` · `warning` | #1D4ED8 · #047857 · #B91C1C · #B45309 | #60A5FA · #34D399 · #F87171 · #FBBF24 |
