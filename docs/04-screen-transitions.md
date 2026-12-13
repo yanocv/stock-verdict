@@ -7,8 +7,8 @@ aside: false
 | Item | Value |
 | --- | --- |
 | Document | 04 Screen Transitions |
-| Version | 1.2 |
-| Updated | 2026-12-12 |
+| Version | 1.3 |
+| Updated | 2026-12-14 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md), [03 Business Flow](./03-business-flow.md) |
 
@@ -195,6 +195,23 @@ The terms of use and the privacy policy (how personal data is stored and deleted
 | Source unavailable | The last saved figures with their date, or a clear error and retry |
 | Empty | First-time member: empty watchlist, portfolio and alerts with one action each ("Add your first stock") |
 | Not found | Unknown ticker: suggestions from the search |
+
+### Full-page error screens
+
+When a whole page can't be shown, one error screen takes its place inside the usual header and footer (Figma 01, section ④ Errors; built in #30, light and dark). Each says what happened and what to do next; the raw error is never shown. All eight use one component (`ErrorScreen`) with a variant per case.
+
+| Case | Title | Buttons |
+| --- | --- | --- |
+| 404 Not found | This page doesn't exist | Go to Home |
+| 401 Not logged in | Log in to see this page | Log in (once accounts exist), Go to Home |
+| 403 No access | You don't have access to this page | Go to Home |
+| 429 Too many requests | Too many requests at once | Try again, Go to Home |
+| 500 Server error | Something went wrong on our side (with the error ID) | Try again, Go to Home |
+| 503 Maintenance | We're updating KabuCheck | Try again |
+| 504 Timeout | This page took too long to load | Try again, Go to Home |
+| Offline | You're offline; the page loads again by itself once the connection is back | Try again |
+
+Which one appears: an unknown URL shows 404; any other error that stops a page shows offline when the browser has no connection, else the case for the HTTP status the error carries (401, 403, 404, 429, 503, 504), a timeout by name, and otherwise 500. Errors thrown on the server reach the browser without details, so they show 500 with the error ID. A failed stock check keeps its own states under the search (Home, #23).
 
 ## 5. Differences from today's app
 

@@ -16,7 +16,7 @@ export default function GlobalError({ error, unstable_retry }: { error: Error & 
   useEffect(applySavedTheme, []);
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={bodyClassName}>
+      <body className={`${bodyClassName} flex min-h-screen flex-col`}>
         <title>KabuCheck</title>
         <Providers>
           <ErrorScreen error={error} retry={unstable_retry} />
