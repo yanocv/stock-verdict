@@ -693,7 +693,7 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 
 Arithmetic on the user's own numbers, never a forecast or a recommendation (FIEA). Page `/simulator` (linked from the home page; the verdict card links to it with the ticker, the live price as the buy price, take-profit 1 = fair value as the sell price and "your size" as the shares, all editable). No server data, so it works in production too.
 
-Inputs: shares, buy and sell price (stock currency), dividends per share received over the whole holding, fee per trade in yen (0 by default: most Japanese online brokers charge none), account (NISA by default, or taxable), Japanese or US stock; for US stocks the yen-per-dollar rate at the buy and at the sell. Quick buttons set the sell price to −15%, −10%, +10%, +25% or +50% from the buy price (−15% = the default stop).
+Inputs: shares, buy and sell price (stock currency), dividends per share received over the whole holding, fee per trade in yen (0 by default: most Japanese online brokers charge none), account (NISA by default, or taxable), Japanese or US stock; for US stocks the yen-per-dollar rate at the buy and at the sell. Quick buttons ("Sell at") set the sell price to −20%, −10%, +10%, +25% or +50% from the buy price (−20% = the default stop, §6.4); the one matching the typed sell price is shown as chosen.
 
 1. Cost = shares × buy price × buy rate; proceeds = shares × sell price × sell rate (rate = 1 for yen).
 2. **Gain** = proceeds − cost − 2 × fee (includes the exchange-rate effect for US stocks).
@@ -701,6 +701,14 @@ Inputs: shares, buy and sell price (stock currency), dividends per share receive
 4. **Japanese tax** = **20.315%** *(`SIM_TAX.taxable`: 15.315% national incl. reconstruction tax + 5% local)* × (gain if positive + dividends after US tax) in a taxable account; **0** in NISA. A loss pays no tax; offsetting it against other gains, and the foreign tax credit, are not modelled (stated on the page).
 5. **Result after tax** = gain + dividends − US tax − Japanese tax; as a % of cost + the buy fee.
 6. **Break-even sell price** = (cost + 2 × fee) ÷ (shares × sell rate), dividends left out (tax doesn't move it: no gain, no tax).
+
+**What the page shows** (since 2026-12-14, #27; display only, `simulate` unchanged, [`features/simulator/utils.ts`](../src/features/simulator/utils.ts)):
+- Nothing is worked out until the shares and both prices are typed in: an empty state with "Fill in an example" (100 shares, ¥2,000 → ¥2,500, ¥60 dividends, no fee, taxable account; tagged "Example numbers"). Numbers `simulate` can't use (shares, prices or rates not above 0, negative dividends or fees) give a "Check the numbers" message instead of a result.
+- **You keep** = the result after tax (step 5), with the % on cost + buy fee and the account.
+- **Breakdown** (`breakdown`): price gain = proceeds − cost (step 2's gain before the two fees), dividends, fees, US tax on dividends, Japanese tax, you keep; price gain + dividends − fees − US tax − tax = you keep. Then the break-even sell price.
+- **Bar** (`barParts`): price gain (or loss), dividends, fees, US tax and tax, each as its share of the sum of those amounts; amounts of 0 are left out.
+- **Comparison note**: the same numbers run through `simulate` in the other account (NISA ↔ taxable): "In a NISA account you'd keep X — Y more…", or with NISA chosen "In a taxable account you'd keep X — Y less…"; the same result (no gain, no dividends) says so.
+- Tax rates in the text come from `SIM_TAX`.
 
 ## 12. TOPIX track record ([`track/evaluate.ts`](../src/lib/track/evaluate.ts), since 2026-12-10)
 
