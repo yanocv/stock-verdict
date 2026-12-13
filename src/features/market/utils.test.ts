@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatIndexPrice, nikkeiTrendValues } from './utils';
+import { formatIndexPrice, sparkPath } from './utils';
 
 describe('formatIndexPrice', () => {
   it('shows exchange rates with up to 4 decimals', () => {
@@ -8,18 +8,22 @@ describe('formatIndexPrice', () => {
   });
 
   it('drops decimals for large index levels', () => {
-    expect(formatIndexPrice(48994.12, '^DJI')).toBe('48,994');
+    expect(formatIndexPrice(48994.12, '^N225')).toBe('48,994');
     expect(formatIndexPrice(23.25, '^VIX')).toBe('23.25');
   });
 });
 
-describe('nikkeiTrendValues', () => {
-  it('reads the side of the 200-day average and rounds the distance from the high', () => {
-    expect(nikkeiTrendValues({ vsSma200Pct: 6.2, drawdownPct: 3.6 })).toEqual({ side: 'above', offHigh: 4 });
-    expect(nikkeiTrendValues({ vsSma200Pct: -1.5, drawdownPct: 12.4 })).toEqual({ side: 'below', offHigh: 12 });
+describe('sparkPath', () => {
+  it('puts the lowest close at the bottom and the highest at the top', () => {
+    expect(sparkPath([10, 20, 15], 100, 36, 1)).toBe('M0 35 L50 1 L100 18');
   });
 
-  it('counts exactly on the average as above, and at the high as 0% off', () => {
-    expect(nikkeiTrendValues({ vsSma200Pct: 0, drawdownPct: 0 })).toEqual({ side: 'above', offHigh: 0 });
+  it('draws a flat series through the middle', () => {
+    expect(sparkPath([5, 5], 120, 36)).toBe('M0 18 L120 18');
+  });
+
+  it('is empty with fewer than two closes', () => {
+    expect(sparkPath([], 120, 36)).toBe('');
+    expect(sparkPath([1], 120, 36)).toBe('');
   });
 });

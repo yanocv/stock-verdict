@@ -1,14 +1,23 @@
+import type { IndexPlace } from '@/app/api/market/route';
 import type { MacroRegime } from '@/lib/scoring/macroRegime';
 
-/** Tiles shown on phones too (Figma 01 Home, mobile: two rows of two); the rest only from 768 px */
-export const MOBILE_TILES: ReadonlySet<string> = new Set(['^N225', '1306.T', '^GSPC', 'JPY=X']);
-
-/** Market condition title per regime (CALCULATIONS §3.3): risk-on favourable, risk-off unfavourable */
-export const CONDITION_KEY: Record<MacroRegime, string> = {
-  'risk-on': 'mktConditionFavourable',
-  neutral: 'mktConditionNeutral',
-  'risk-off': 'mktConditionUnfavourable',
+/** Market mood per regime (CALCULATIONS §3.3): message key and badge colour */
+export const MOOD: Record<MacroRegime, { key: string; variant: 'buy' | 'wait' | 'avoid' }> = {
+  'risk-on': { key: 'mktMoodRiskOn', variant: 'buy' },
+  neutral: { key: 'mktMoodNeutral', variant: 'wait' },
+  'risk-off': { key: 'mktMoodRiskOff', variant: 'avoid' },
 };
 
-/** How many index tiles the skeleton shows while the quotes load */
-export const TILE_COUNT = 7;
+/** Message key for where each index trades */
+export const PLACE_KEY: Record<IndexPlace, string> = {
+  tokyo: 'mktPlaceTokyo',
+  newYork: 'mktPlaceNewYork',
+  currency: 'mktPlaceCurrency',
+};
+
+/** Rows the skeleton shows while the prices load */
+export const ROW_COUNT = 4;
+
+/** Sparkline size in px (Figma 01, Home · wide) */
+export const SPARK_WIDTH = 120;
+export const SPARK_HEIGHT = 36;
