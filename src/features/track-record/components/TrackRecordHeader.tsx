@@ -1,17 +1,18 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { PageHeader } from '@/components/common/PageHeader';
-import { TRACK_RULES } from '@/lib/track/evaluate';
 
-export function TrackRecordHeader() {
+/** Top of the track record (design track-record-wide): title and what it is on the left, prices and Refresh on the right */
+export function TrackRecordHeader({ actions }: { actions?: ReactNode }) {
   const t = useTranslations('common');
   return (
-    <PageHeader
-      title={t('trTitle')}
-      subtitle={t('trSubtitle', { stop: TRACK_RULES.stopPct * 100, cost: TRACK_RULES.costPerSide * 100 })}
-    >
-      <p className="text-xs text-muted-foreground">{t('trHowToRun')}</p>
-    </PageHeader>
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-[28px] font-bold leading-9 tracking-[-0.01em] md:text-[32px] md:leading-10">{t('trTitle')}</h1>
+        <p className="text-body text-muted-foreground">{t('trSubtitle')}</p>
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+    </header>
   );
 }
