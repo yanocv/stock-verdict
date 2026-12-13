@@ -1,4 +1,4 @@
-import { EXTERNAL_LINKS, ROUTES } from './routes';
+import { ROUTES } from './routes';
 
 export type NavItem = {
   href: string;
@@ -15,7 +15,7 @@ export type NavItem = {
  */
 export const NAV_ITEMS: NavItem[] = [
   { href: ROUTES.SCREENER, labelKey: 'navScreener' },
-  { href: EXTERNAL_LINKS.HOW_IT_WORKS, labelKey: 'navHowItWorks', external: true },
+  { href: ROUTES.HOW_IT_WORKS, labelKey: 'navHowItWorks' },
   { href: ROUTES.TRACK_RECORD, labelKey: 'navTrackRecord', localOnly: true },
   { href: ROUTES.SIMULATOR, labelKey: 'navSimulator' },
   { href: ROUTES.PORTFOLIO, labelKey: 'navPortfolio', localOnly: true },

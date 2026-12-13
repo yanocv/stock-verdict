@@ -1,10 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertTriangle, Info } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowRight, Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ROUTES } from '@/constants/routes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import { formatWeight } from '@/utils/format';
@@ -63,11 +66,17 @@ export function HowItWorksPanel() {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Info className="h-4 w-4" />
           {t('howTitle')}
         </CardTitle>
+        <Button asChild variant="link" className="h-auto p-0 font-semibold">
+          <Link href={ROUTES.HOW_IT_WORKS}>
+            {t('howOpenFull')}
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
       </CardHeader>
       <CardContent className="space-y-5 text-sm">
         <Section title={t('howOverallTitle')}>
