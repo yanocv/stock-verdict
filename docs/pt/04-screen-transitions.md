@@ -7,8 +7,8 @@ aside: false
 | Item | Valor |
 | --- | --- |
 | Documento | 04 Transição de Telas |
-| Versão | 1.2 |
-| Atualizado | 2026-12-12 |
+| Versão | 1.3 |
+| Atualizado | 2026-12-14 |
 | Responsável | Hayato Yano (PM) |
 | Original | Tradução da [versão em inglês v1.2](../04-screen-transitions.md) |
 | Base | [01 Definição de Requisitos](./01-requirements.md), [03 Fluxo de Negócio](./03-business-flow.md) |
@@ -196,6 +196,23 @@ Os termos de uso e a política de privacidade (como os dados pessoais são guard
 | Fonte indisponível | Os últimos números salvos com a data, ou um erro claro e tentar de novo |
 | Vazio | Membro novo: lista, carteira e alertas vazios, com uma ação cada ("Adicione sua primeira ação") |
 | Não encontrado | Código desconhecido: sugestões da busca |
+
+### Telas de erro de página inteira
+
+Quando uma página inteira não pode ser exibida, uma tela de erro ocupa o lugar dela, dentro do cabeçalho e do rodapé de sempre (Figma 01, seção ④ Errors; feita no #30, claro e escuro). Cada uma diz o que aconteceu e o que fazer em seguida; o erro bruto nunca aparece. As oito usam um único componente (`ErrorScreen`), com uma variante por caso.
+
+| Caso | Título | Botões |
+| --- | --- | --- |
+| 404 Não encontrada | Esta página não existe | Ir para o início |
+| 401 Sem login | Entre para ver esta página | Entrar (quando houver contas), Ir para o início |
+| 403 Sem acesso | Você não tem acesso a esta página | Ir para o início |
+| 429 Pedidos demais | Muitos pedidos de uma vez | Tentar de novo, Ir para o início |
+| 500 Erro no servidor | Algo deu errado do nosso lado (com o ID do erro) | Tentar de novo, Ir para o início |
+| 503 Manutenção | Estamos atualizando o KabuCheck | Tentar de novo |
+| 504 Tempo esgotado | Esta página demorou demais para carregar | Tentar de novo, Ir para o início |
+| Offline | Você está offline; a página carrega de novo sozinha quando a conexão voltar | Tentar de novo |
+
+Qual aparece: uma URL desconhecida mostra 404; qualquer outro erro que pare uma página mostra offline quando o navegador está sem conexão, senão o caso do status HTTP que o erro traz (401, 403, 404, 429, 503, 504), um tempo esgotado pelo nome, e nos demais casos 500. Erros no servidor chegam ao navegador sem detalhes, por isso mostram 500 com o ID do erro. Uma análise de ação que falha mantém os próprios estados abaixo da busca (Início, #23).
 
 ## 5. Diferenças em relação ao app atual
 
