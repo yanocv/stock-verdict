@@ -17,23 +17,44 @@ export const RANGES: { label: Range; days: number | null }[] = [
 
 export const DEFAULT_RANGE: Range = '1Y';
 
+/** Range buttons on the stock page (Figma 01, Stock check · wide) */
+export const CHART_RANGES: readonly Range[] = ['1M', '6M', '1Y', '5Y'];
+
+/** Moving averages drawn on the price chart, in sessions (the same as the trend checks, CALCULATIONS §4) */
+export const AVERAGE_WINDOWS = { sma50: 50, sma200: 200 } as const;
+
+export type PointWithAverages = ChartDataPoint & { sma50: number | null; sma200: number | null };
+
+/**
+ * Each close with its 50- and 200-session simple moving average, worked out
+ * over the whole history before a range is cut, so the lines start at the left
+ * edge of every range. Null until there are enough sessions.
+ */
+export function withAverages(data: readonly ChartDataPoint[]): PointWithAverages[] {
+  const sums = { sma50: 0, sma200: 0 };
+  return data.map((p, i) => {
+    const out: PointWithAverages = { ...p, sma50: null, sma200: null };
+    for (const key of ['sma50', 'sma200'] as const) {
+      const n = AVERAGE_WINDOWS[key];
+      sums[key] += p.close;
+      if (i >= n) {
+        sums[key] -= data[i - n]!.close;
+      }
+      if (i >= n - 1) {
+        out[key] = sums[key] / n;
+      }
+    }
+    return out;
+  });
+}
+
 /** Most points drawn; longer histories are thinned out evenly */
 export const MAX_POINTS = 400;
 export const X_TICKS = 6;
 
-export const CHART_COLORS = {
-  up: '#22c55e',
-  down: '#ef4444',
-  upFade: 'rgba(34,197,94,0)',
-  downFade: 'rgba(239,68,68,0)',
-  grid: 'rgba(148,163,184,0.12)',
-  axis: '#475569',
-  inactive: '#64748b',
-  dotRing: '#0f172a',
-} as const;
 
 /** The points inside the chosen range (an empty list when none) */
-export function filterByRange(data: ChartDataPoint[], range: Range, now: Date = new Date()): ChartDataPoint[] {
+export function filterByRange<T extends { date: string }>(data: T[], range: Range, now: Date = new Date()): T[] {
   const days = RANGES.find((r) => r.label === range)?.days ?? null;
   if (!data.length || days === null) {
     return data;
@@ -68,8 +89,8 @@ const X_LABEL: Record<Range, Intl.DateTimeFormatOptions> = {
   '1D': { hour: 'numeric', minute: '2-digit', hour12: true },
   '5D': { weekday: 'short', month: 'short', day: 'numeric' },
   '1M': { month: 'short', day: 'numeric' },
-  '6M': { month: 'short', year: '2-digit' },
-  '1Y': { month: 'short', year: '2-digit' },
+  '6M': { month: 'short' },
+  '1Y': { month: 'short' },
   '5Y': { year: 'numeric' },
   MAX: { year: 'numeric' },
 };
