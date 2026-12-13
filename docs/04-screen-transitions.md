@@ -36,7 +36,7 @@ This document lists every screen of KabuCheck, how users move between them, and 
 | Account settings | `/settings/account` | Member | 2 | Not built |
 | Track record vs TOPIX | `/track-record` | All | 3 | Built, local only |
 | Profit simulator | `/simulator` | All | 1 | Built |
-| How it works | `/how-it-works` | All | 1 | A page on the docs site today, not in the app |
+| How it works | `/how-it-works` | All | 1 | Built (#26) |
 | Terms of use and privacy policy | `/legal` | All | 2 | Not built |
 
 ### Dialogs
