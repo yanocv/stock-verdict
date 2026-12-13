@@ -59,6 +59,7 @@ Figma の変数と CSS 変数の対応（Tailwind のクラス名は `--` を外
 | `color/verdict/buy` · `wait` · `avoid` (塗り / 文字) | `--buy` / `--buy-foreground` · `--wait` / `--wait-foreground` · `--avoid` / `--avoid-foreground` |
 | `color/chart/range` · `accent` | `--chart-range` · `--chart-accent` |
 | 株価チャートの線（Figma 変数はまだなし、2026-12-13） | `--chart-price`（= text/link）、`--chart-price-fill`（= bg/info）、`--chart-sma50` アンバー、`--chart-sma200`（= text/placeholder）、`--chart-fair`（= text/up） |
+| スコアのバー、中間帯（Figma 変数はまだなし、2026-12-13） | `--score-fair` アンバー（スクリーナーのスコア 4〜7。7 以上は `--up`、4 未満は `--down`） |
 | `radius/sm` · `md` · `lg` · `xl` · `full` | `--radius-sm` 6 · `--radius-md` 8 · `--radius-lg` 12 · `--radius-xl` 14 · `rounded-full` |
 | `size/control-l` · `control-m` · `control-s` · `input` | `--spacing-control-l` 44 · `--spacing-control-m` 36 · `--spacing-control-s` 32 · `--spacing-input` 40 |
 | `size/header` · `page-padding` (モバイル 56 / 16) | `--size-header` (`--spacing-header`, `-mobile`) · `--size-page-padding` (`--spacing-page`, `-mobile`) |

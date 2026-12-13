@@ -51,3 +51,10 @@ export function confidenceLabelKey(pct: number): string {
   }
   return pct >= 35 ? 'confLow' : 'confVeryLow';
 }
+
+/** Bar fill for a score (screener score column), same cut-offs as the text colour */
+export const SCORE_BAR_CLASS: Record<ScoreTone, string> = {
+  good: 'bg-up',
+  fair: 'bg-score-fair',
+  poor: 'bg-down',
+};

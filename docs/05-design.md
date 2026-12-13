@@ -58,6 +58,7 @@ Each Figma variable and its CSS variable (Tailwind class = the name without `--`
 | `color/verdict/buy` · `wait` · `avoid` (fill / text) | `--buy` / `--buy-foreground` · `--wait` / `--wait-foreground` · `--avoid` / `--avoid-foreground` |
 | `color/chart/range` · `accent` | `--chart-range` · `--chart-accent` |
 | price chart lines (no Figma variable yet; 2026-12-13) | `--chart-price` (= text/link), `--chart-price-fill` (= bg/info), `--chart-sma50` amber, `--chart-sma200` (= text/placeholder), `--chart-fair` (= text/up) |
+| score bar, middle band (no Figma variable yet; 2026-12-13) | `--score-fair` amber (screener score 4–7; 7+ uses `--up`, under 4 `--down`) |
 | `radius/sm` · `md` · `lg` · `xl` · `full` | `--radius-sm` 6 · `--radius-md` 8 · `--radius-lg` 12 · `--radius-xl` 14 · `rounded-full` |
 | `size/control-l` · `control-m` · `control-s` · `input` | `--spacing-control-l` 44 · `--spacing-control-m` 36 · `--spacing-control-s` 32 · `--spacing-input` 40 |
 | `size/header` · `page-padding` (mobile 56 / 16) | `--size-header` (`--spacing-header`, `-mobile`) · `--size-page-padding` (`--spacing-page`, `-mobile`) |
