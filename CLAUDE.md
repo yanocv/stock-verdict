@@ -31,6 +31,7 @@ npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 0 warnings)
 npm run typecheck
 npm run test:run    # vitest; 822 tests as of 2026-12-24
+npm run test:e2e    # Playwright (#53): main flows in Chromium against a production build on port 3200 (builds first; E2E_SKIP_BUILD=1 reuses the last build); every /api call answered from data/demo/ + e2e/fixtures/, no live Yahoo or AI; a console error or hydration warning fails a test; first run: npx playwright install chromium
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md
 npm run demo-snapshot  # refresh the saved demo data in data/demo/ (committed): Nikkei scan + full analysis of 7203.T, 6762.T, 4751.T, AAPL, 7011.T (`DEMO_ONLY=7011.T` saves only the named stocks, no scan); the live site falls back to it when Yahoo fails or takes >10 s, and the screener opens on the saved scan, with Run a new scan also on the live site since 2026-12-24 (`SCREENER_SOURCE=saved` turns it off; CALCULATIONS §1.2)
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
@@ -73,7 +74,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Missing data is `null` and must stay neutral in scoring; it lowers confidence and is listed in `verdict.missingData`
 - Per-share fair value: use `estimateFairValue(...).value` (not `dcfAnalysis.baseCase` directly); never mix statement currency and price currency (`getCurrencyMismatch`)
 - Tests that hit live Yahoo need `// @vitest-environment node` (the default jsdom environment blocks the requests with CORS)
-- Tests sit next to the code (`*.test.ts`)
+- Tests sit next to the code (`*.test.ts`); end-to-end tests in `e2e/` (`*.spec.ts`, import `test` / `expect` from `e2e/fixtures.ts`, which mocks the API and fails on console errors; check words via the message files, values via the saved demo data, never live prices). A page that calls a new `/api` route needs a fixture there, or its tests fail
 - On Windows, run vitest from the path with an uppercase drive letter (`C:/Users/...`). From `c:/...` every suite fails with "Cannot read properties of undefined (reading 'config')" because vitest gets loaded twice
 - Balance sheet: use `completeBalanceSheet(stockData.balanceSheet, history)`; the raw snapshot has 0 for equity, assets and liabilities
 
