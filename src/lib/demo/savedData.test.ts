@@ -56,11 +56,10 @@ describe('withTimeout', () => {
 });
 
 describe('screenerUsesSavedScan', () => {
-  it('uses the saved scan on the live site only, unless overridden', () => {
-    expect(screenerUsesSavedScan({ NODE_ENV: 'production' } as NodeJS.ProcessEnv)).toBe(true);
+  it('offers live scans everywhere, also on the live site, unless SCREENER_SOURCE=saved', () => {
+    expect(screenerUsesSavedScan({ NODE_ENV: 'production' } as NodeJS.ProcessEnv)).toBe(false);
     expect(screenerUsesSavedScan({ NODE_ENV: 'development' } as NodeJS.ProcessEnv)).toBe(false);
-    expect(screenerUsesSavedScan({ NODE_ENV: 'production', SCREENER_SOURCE: 'live' } as NodeJS.ProcessEnv)).toBe(false);
-    expect(screenerUsesSavedScan({ NODE_ENV: 'development', SCREENER_SOURCE: 'saved' } as NodeJS.ProcessEnv)).toBe(true);
+    expect(screenerUsesSavedScan({ NODE_ENV: 'production', SCREENER_SOURCE: 'saved' } as NodeJS.ProcessEnv)).toBe(true);
   });
 });
 

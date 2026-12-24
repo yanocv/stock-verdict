@@ -73,11 +73,10 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * The screener runs live only off the live site: production shows the saved
- * scan unless SCREENER_SOURCE=live
+ * Whether the screener offers only the saved scan (no Run a new scan). Off by default,
+ * also on the live site (owner, 2026-12-24); SCREENER_SOURCE=saved turns live scans off,
+ * e.g. if Yahoo starts refusing the live site's requests
  */
 export function screenerUsesSavedScan(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.SCREENER_SOURCE === 'live') {return false;}
-  if (env.SCREENER_SOURCE === 'saved') {return true;}
-  return env.NODE_ENV === 'production';
+  return env.SCREENER_SOURCE === 'saved';
 }

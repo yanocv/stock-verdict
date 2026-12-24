@@ -32,7 +32,7 @@ npm run lint        # eslint . (flat config; 0 errors, 0 warnings)
 npm run typecheck
 npm run test:run    # vitest; 808 tests as of 2026-12-14
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md
-npm run demo-snapshot  # refresh the saved demo data in data/demo/ (committed): Nikkei scan + full analysis of 7203.T, 6762.T, 4751.T, AAPL, 7011.T (`DEMO_ONLY=7011.T` saves only the named stocks, no scan); the live site falls back to it when Yahoo fails or takes >10 s, and its screener shows the saved scan (CALCULATIONS §1.2)
+npm run demo-snapshot  # refresh the saved demo data in data/demo/ (committed): Nikkei scan + full analysis of 7203.T, 6762.T, 4751.T, AAPL, 7011.T (`DEMO_ONLY=7011.T` saves only the named stocks, no scan); the live site falls back to it when Yahoo fails or takes >10 s, and the screener opens on the saved scan, with Run a new scan also on the live site since 2026-12-24 (`SCREENER_SOURCE=saved` turns it off; CALCULATIONS §1.2)
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
 npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
 npm run backtest      # price-only signals (falling, momentum) and stop rules on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
