@@ -15,6 +15,7 @@
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "snapshot": "vitest run --config vitest.snapshot.config.mts",
     "demo-snapshot": "vitest run --config vitest.demo.config.mts",
     "cohort": "vitest run --config vitest.track.config.mts trackCohort",
@@ -50,6 +51,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.0.0",
+    "@playwright/test": "^1.66.1",
     "@swc/core": "^1.15.1",
     "@tailwindcss/postcss": "^4.1.17",
     "@testing-library/jest-dom": "^6.9.1",

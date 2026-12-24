@@ -1,0 +1,10 @@
+{
+  "indices": [
+    { "symbol": "^N225", "name": "Nikkei 225", "place": "tokyo", "close": 50120.5, "changePct": 0.42, "spark": [49500, 49720, 49610, 49880, 50010, 49930, 50120.5] },
+    { "symbol": "1306.T", "name": "TOPIX ETF", "place": "tokyo", "close": 3412, "changePct": -0.18, "spark": [3390, 3401, 3398, 3420, 3418, 3418, 3412] },
+    { "symbol": "^GSPC", "name": "S&P 500", "place": "newYork", "close": 6830.2, "changePct": 0.21, "spark": [6780, 6795, 6801, 6790, 6812, 6816, 6830.2] },
+    { "symbol": "JPY=X", "name": "USD/JPY", "place": "currency", "close": 154.3, "changePct": 0.05, "spark": [153.8, 154.1, 154, 154.2, 154.1, 154.2, 154.3] }
+  ],
+  "condition": { "regime": "neutral", "mosBonus": 5 },
+  "fetchedAt": "2026-12-11T02:00:00.000Z"
+}
