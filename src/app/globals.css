@@ -374,9 +374,11 @@
     cursor: not-allowed;
   }
 
-  /* Theme button: the moon shows in light, the sun in dark (ThemeToggle) */
-  .dark .theme-icon-light,
-  :root:not(.dark) .theme-icon-dark {
+  /* Theme button: only the chosen theme's icon shows, sun / moon / screen (ThemeMenu, #45); System until the head script has run */
+  :root:not([data-theme-choice="light"]) .theme-icon-light,
+  :root:not([data-theme-choice="dark"]) .theme-icon-dark,
+  :root[data-theme-choice="light"] .theme-icon-system,
+  :root[data-theme-choice="dark"] .theme-icon-system {
     display: none;
   }
 

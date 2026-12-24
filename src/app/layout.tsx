@@ -21,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // suppressHydrationWarning: THEME_SCRIPT may add the .dark class before React hydrates (this element only)
+    // suppressHydrationWarning: THEME_SCRIPT sets the .dark class and data-theme-choice before React hydrates (this element only)
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
