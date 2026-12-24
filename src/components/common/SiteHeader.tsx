@@ -16,7 +16,7 @@ import { HeaderSearch } from './HeaderSearch';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Logo } from './Logo';
 import { LinkPendingBar } from './ProgressBar';
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeMenu, ThemeSwitch } from './ThemeMenu';
 
 const items = NAV_ITEMS.filter((i) => LOCAL_FEATURES || !i.localOnly);
 
@@ -70,7 +70,7 @@ export function SiteHeader() {
         {showSearch && <div className="flex-1" />}
         <div className="flex items-center gap-3">
           <LanguageSwitcher />
-          <ThemeToggle />
+          <ThemeMenu />
         </div>
       </div>
 
@@ -98,9 +98,14 @@ export function SiteHeader() {
                 </SheetClose>
               ))}
             </nav>
-            <div className="flex items-center gap-3">
+            {/* Labelled switches, not the desktop menu (no menu inside a menu, #45) */}
+            <div className="flex flex-col gap-2">
+              <span className="text-caption font-semibold text-subtle-foreground" aria-hidden>{t('navLanguage')}</span>
               <LanguageSwitcher />
-              <ThemeToggle />
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-caption font-semibold text-subtle-foreground" aria-hidden>{t('themeTitle')}</span>
+              <ThemeSwitch />
             </div>
           </SheetContent>
         </Sheet>

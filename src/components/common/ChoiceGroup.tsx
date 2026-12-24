@@ -1,9 +1,10 @@
 'use client';
 
+import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-type Option<T extends string> = { value: T; label: string };
+type Option<T extends string> = { value: T; label: string; icon?: LucideIcon };
 
 type Props<T extends string> = {
   options: Option<T>[];
@@ -30,6 +31,7 @@ export function ChoiceGroup<T extends string>({ options, value, onChange, label,
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
         >
+          {o.icon && <o.icon aria-hidden />}
           {o.label}
         </Button>
       ))}

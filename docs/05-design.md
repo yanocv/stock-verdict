@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | 05 Design |
-| Version | 1.0 |
-| Updated | 2026-12-14 |
+| Version | 1.1 |
+| Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md), [04 Screen Transitions](./04-screen-transitions.md) |
 
@@ -40,7 +40,7 @@ Colours, text styles, spacing and radius are Figma variables and styles. In code
 
 - **Type:** Inter for Latin text, Noto Sans JP for Japanese. Title 24, heading 18, body 14, caption 12. Numbers use tabular figures.
 - **Layout:** desktop frames are 1440 wide with 32 px side padding; on wider screens the content grows to 1,680 px and then stays centred. Stock check, Screener and Track record use a main column plus a side panel that stays in view while scrolling (440, 400 and 420 px); below 1,024 px the panel moves on top. Mobile frames are 390 wide with 16 px padding; the layout switches at 768 px.
-- **Dark mode:** every colour variable has a dark value in the collection "KabuCheck Dark", with the same names. The free Figma plan allows one mode per collection, so dark lives in its own collection instead of a second mode; in code it is one `.dark` block in `globals.css`. A button next to EN / JA / PT in the header switches the theme (a moon in light, a sun in dark, also in the mobile menu). Light is the default, not the system setting; the choice is saved in the browser, and a small script in `<head>` applies it before the page is painted, so the wrong theme never flashes. Components use only the tokens (no `dark:` classes), so charts, sparklines, bars and verdict pills switch too (#35, 2026-12-14).
+- **Dark mode:** every colour variable has a dark value in the collection "KabuCheck Dark", with the same names. The free Figma plan allows one mode per collection, so dark lives in its own collection instead of a second mode; in code it is one `.dark` block in `globals.css`. A button next to EN / JA / PT in the header opens a menu of **Light / Dark / System** (#45, 2026-12-25); the button shows the icon of the choice (sun, moon, screen) and is read as "Theme: System". The mobile menu has a three-way switch instead, under the language switch. **System is the default** (owner, 2026-12-14) and follows the device's light / dark setting, also when it changes while the page is open. A chosen Light or Dark is saved in the browser and overrides the device; choosing System clears it. A small script in `<head>` applies the choice before the page is painted, so the wrong theme never flashes. Components use only the tokens (no `dark:` classes), so charts, sparklines, bars and verdict pills switch too (#35, 2026-12-14).
 
 Each Figma variable and its CSS variable (Tailwind class = the name without `--`, e.g. `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
 

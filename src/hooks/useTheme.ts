@@ -1,35 +1,56 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
-import { THEME_STORAGE_KEY, type Theme } from '@/constants/theme';
+import { useSyncExternalStore } from 'react';
+import { parseThemeChoice, resolveTheme, THEME_CHOICE_ATTR, THEME_STORAGE_KEY, type Theme, type ThemeChoice } from '@/constants/theme';
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 const listeners = new Set<() => void>();
+
+const deviceDark = () => typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
+const root = () => document.documentElement;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  // Another tab changed the theme
+  // Another tab changed the choice
   const onStorage = (e: StorageEvent) => {
     if (e.key === THEME_STORAGE_KEY) {
-      applyTheme(e.newValue === 'dark' ? 'dark' : 'light', false);
+      applyThemeChoice(parseThemeChoice(e.newValue), false);
+    }
+  };
+  // The device switched between light and dark: System follows it while the page is open
+  const media = typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null;
+  const onDevice = () => {
+    if (getChoice() === 'system') {
+      applyThemeChoice('system', false);
     }
   };
   window.addEventListener('storage', onStorage);
+  media?.addEventListener('change', onDevice);
   return () => {
     listeners.delete(listener);
     window.removeEventListener('storage', onStorage);
+    media?.removeEventListener('change', onDevice);
   };
 }
 
-/** The .dark class on <html> is the source of truth; THEME_SCRIPT sets it before the first paint */
-const getSnapshot = (): Theme => (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-// The server can't know the saved choice; React re-renders with the real one right after hydration, without a warning
-const getServerSnapshot = (): Theme => 'light';
+/** The choice and the .dark class on <html> are the source of truth; THEME_SCRIPT sets both before the first paint */
+const getChoice = (): ThemeChoice => parseThemeChoice(root().getAttribute(THEME_CHOICE_ATTR));
+const getTheme = (): Theme => (root().classList.contains('dark') ? 'dark' : 'light');
+// The server can't know the choice; React re-renders with the real one right after hydration, without a warning
+const serverChoice = (): ThemeChoice => 'system';
+const serverTheme = (): Theme => 'light';
 
-export function applyTheme(theme: Theme, save = true) {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+/** Show a choice; Light or Dark is saved in this browser, System clears the saved choice */
+export function applyThemeChoice(choice: ThemeChoice, save = true) {
+  root().classList.toggle('dark', resolveTheme(choice, deviceDark()) === 'dark');
+  root().setAttribute(THEME_CHOICE_ATTR, choice);
   if (save) {
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      if (choice === 'system') {
+        localStorage.removeItem(THEME_STORAGE_KEY);
+      } else {
+        localStorage.setItem(THEME_STORAGE_KEY, choice);
+      }
     } catch {}
   }
   listeners.forEach((l) => l());
@@ -38,13 +59,13 @@ export function applyTheme(theme: Theme, save = true) {
 /** Re-applies the saved choice, for a screen that replaces <html> (global-error) */
 export function applySavedTheme() {
   try {
-    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light', false);
+    applyThemeChoice(parseThemeChoice(localStorage.getItem(THEME_STORAGE_KEY)), false);
   } catch {}
 }
 
-/** The current theme and a toggle; the choice is saved in this browser */
+/** The chosen theme (Light / Dark / System), the theme on screen, and a setter; the choice is saved in this browser */
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const toggle = useCallback(() => applyTheme(theme === 'dark' ? 'light' : 'dark'), [theme]);
-  return { theme, toggle };
+  const choice = useSyncExternalStore(subscribe, getChoice, serverChoice);
+  const theme = useSyncExternalStore(subscribe, getTheme, serverTheme);
+  return { choice, theme, setChoice: applyThemeChoice };
 }
