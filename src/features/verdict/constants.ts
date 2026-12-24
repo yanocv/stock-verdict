@@ -5,6 +5,7 @@ import type { InvestorLens, LynchCategory, StockVerdictResponse, VerdictScore } 
 import type { WatchlistTag } from './hooks/useWatchlist';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
+import type { ChartLine, Range } from './chart';
 
 export type ScoreDimension = {
   key: Exclude<keyof VerdictScore, 'overall'>;
@@ -106,3 +107,21 @@ export const RESULT_TABS = [
   { value: 'macro', labelKey: 'tabMarketNews' },
   { value: 'how', labelKey: 'tabHowItWorks' },
 ] as const;
+
+/** Price chart legend, in screen order: the line, its message key and its swatch (#37: each is a show / hide button) */
+export const CHART_LEGEND: readonly { line: ChartLine; key: string; swatch: string }[] = [
+  { line: 'close', key: 'chartPrice', swatch: 'h-0.5 bg-chart-price' },
+  { line: 'sma50', key: 'chartSma50', swatch: 'h-0.5 bg-chart-sma50' },
+  { line: 'sma200', key: 'chartSma200', swatch: 'h-0.5 bg-chart-sma200' },
+  { line: 'fair', key: 'fairValue', swatch: 'h-0 border-t-2 border-dashed border-chart-fair' },
+];
+
+/** What the change above the chart covers, per period */
+export const CHART_PERIOD_KEY: Record<Range, string> = {
+  '1M': 'chartPeriod1M',
+  '6M': 'chartPeriod6M',
+  YTD: 'chartPeriodYTD',
+  '1Y': 'chartPeriod1Y',
+  '5Y': 'chartPeriod5Y',
+  MAX: 'chartPeriodMAX',
+};
