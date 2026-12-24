@@ -530,7 +530,13 @@ Example (7011.T, 2026-12-11): ¥3,017 vs ¥1,785 → "The price is 69% above our
 
 **Analysts** ([`services/yahooFinance.ts`](../src/lib/services/yahooFinance.ts)): Yahoo's count of price targets and its count of ratings can differ (7011.T: 16 targets, 17 ratings). The card shows one number, the **ratings total** (strong buy + buy + hold + sell + strong sell), and Yahoo's target count only when there are no ratings (`analystCount`). Yahoo's rating key (`strong_buy`, `underperform` …) is shown as a translated label (`analystRatingKey`); an unknown key shows no label.
 
-**Price chart**: 50- and 200-day averages of the close, computed over the whole ~5-year history before the range is cut (so a 1M chart still has both lines), empty until 50 / 200 closes exist (`withAverages` in [`chart.ts`](../src/features/verdict/chart.ts)); the fair value as a dashed line.
+**Price chart**: 50- and 200-day averages of the close, computed over the whole ~5-year history before the range is cut (so a 1M chart still has both lines), empty until 50 / 200 closes exist (`withAverages` in [`chart.ts`](../src/features/verdict/chart.ts)); the fair value as a dashed line. Since 2026-12-24 (#37), display only, no verdict changes:
+- **Periods** 1M (30 days), 6M (180), YTD (from 1 January, UTC date), 1Y (365), 5Y, MAX (the whole history Yahoo gives, ~5 years); 1Y on open. No 1D / 5D (the chart has daily closes only; owner, 2026-12-24).
+- **Lines on / off**: each legend item (Price, 50-day average, 200-day average, Fair value) is a button that shows or hides its line; the last line on can't be turned off (`toggleLine`). The choice is kept while moving between stocks (`state/chartStore.ts`, this tab only, not saved).
+- **Price axis** fits only the lines that are on (`visibleExtent`), so hiding the fair value (7203: ¥5,430) stops it squashing the price. Ticks on round steps of 1, 2, 2.5 or 5 × a power of ten, about 5 of them, the axis running from the first to the last tick, never below zero (`niceTicks`); labels as full numbers (¥3,000, $230) with only the decimals the step needs (`stepDecimals`).
+- **Change above the chart**: last close − first close of the period, in money and percent (1 decimal), with an up / down arrow, a + / − sign and a screen-reader word, so colour is never the only signal.
+- **Start line**: dotted line at the period's first close with its value; **last price**: a dot on the last close. Both only while the price line is on.
+- **Hover / tap / keyboard** (Recharts `accessibilityLayer`: arrow keys move along the days): the date, every line that is on, and the change from the start of the period.
 
 **DCF card**: margin of safety is already a percent (§5) and is shown as one (−69.0%, not −6900%). The note under the table says whether every cell of the sensitivity table is below, above, or on both sides of the decision price.
 
