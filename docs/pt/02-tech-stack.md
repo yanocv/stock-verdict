@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 02 Stack Tecnológica |
-| Versão | 1.0 |
-| Atualizado | 2026-12-11 |
+| Versão | 1.1 |
+| Atualizado | 2026-12-25 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.0](../02-tech-stack.md) |
+| Original | Tradução da [versão em inglês v1.1](../02-tech-stack.md) |
 | Base | [01 Definição de Requisitos](./01-requirements.md) |
 
 O KabuCheck é uma única aplicação Next.js escrita em TypeScript. As telas e a API ficam no mesmo app, todos os cálculos financeiros rodam no servidor e a documentação é escrita como código, ao lado dele. Este documento lista cada tecnologia, por que foi escolhida e sua situação.
@@ -67,9 +67,10 @@ O navegador só exibe os resultados. A coleta de dados, as notas e as chaves de 
 
 | Área | Ferramenta | Detalhes |
 | --- | --- | --- |
-| Testes | Vitest 4.1 + Testing Library | 684 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
+| Testes | Vitest 4.1 + Testing Library | 822 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
+| Testes de ponta a ponta | Playwright 1.66 (Chromium) | Os fluxos principais num navegador real contra um build de produção (`npm run test:e2e`, testes em `e2e/`): Início, análise da ação, screener, Como funciona, simulador, 404, idiomas, modo escuro, sem rolagem lateral em 390 / 1440 px. Toda chamada à API é respondida com os dados de demonstração salvos, sem Yahoo nem IA ao vivo; um erro no console ou aviso de hidratação reprova o teste |
 | Lint e formatação | ESLint 9, Prettier 3.5 | 0 erros, 0 avisos. Regras exigem chaves, imports só de tipo, igualdade estrita e nada de `any` |
-| Integração contínua | GitHub Actions | A cada push e pull request: instalação, lint, verificação de tipos, testes, cobertura |
+| Integração contínua | GitHub Actions | A cada push e pull request: instalação, lint, verificação de tipos, testes, cobertura e depois os testes de ponta a ponta (relatório e traces guardados quando um falha) |
 | Hospedagem do app | Vercel | [Demo ao vivo](./demo.md), publicada automaticamente a partir da branch `dev` |
 | Site de documentação | VitePress 1.6 + Mermaid, GitHub Pages | Este site, em três idiomas, publicado automaticamente a cada push |
 | Diagramas | draw.io (`.drawio.svg`), Mermaid | Arquivo editável e imagem num só |

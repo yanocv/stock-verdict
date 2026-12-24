@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "docs/.vitepress/dist/**", "docs/.vitepress/cache/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "docs/.vitepress/dist/**", "docs/.vitepress/cache/**", "playwright-report/**", "test-results/**", "blob-report/**"]),
   {
     rules: {
       // ── TypeScript strict rules ──────────────────────────────────

@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | 02 Tech Stack |
-| Version | 1.0 |
-| Updated | 2026-12-11 |
+| Version | 1.1 |
+| Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md) |
 
@@ -66,9 +66,10 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 
 | Area | Tool | Details |
 | --- | --- | --- |
-| Tests | Vitest 4.1 + Testing Library | 684 tests next to the code, including figures hand-checked against companies' own earnings reports |
+| Tests | Vitest 4.1 + Testing Library | 822 tests next to the code, including figures hand-checked against companies' own earnings reports |
+| End-to-end tests | Playwright 1.66 (Chromium) | The main flows in a real browser against a production build (`npm run test:e2e`, tests in `e2e/`): Home, stock check, screener, How it works, simulator, 404, languages, dark mode, no sideways scroll at 390 / 1440 px. Every API call is answered from the saved demo data, so no live Yahoo or AI; a console error or hydration warning fails the test |
 | Lint and format | ESLint 9, Prettier 3.5 | 0 errors, 0 warnings. Rules enforce braces, type-only imports, strict equality and no `any` |
-| Continuous integration | GitHub Actions | On every push and pull request: install, lint, type check, tests, coverage |
+| Continuous integration | GitHub Actions | On every push and pull request: install, lint, type check, tests, coverage, then the end-to-end tests (report and traces kept when one fails) |
 | App hosting | Vercel | [Live demo](./demo.md), deployed automatically from the `dev` branch |
 | Docs site | VitePress 1.6 + Mermaid, GitHub Pages | This site, in three languages, published automatically on every push |
 | Diagrams | draw.io (`.drawio.svg`), Mermaid | Editable source and picture in one file |

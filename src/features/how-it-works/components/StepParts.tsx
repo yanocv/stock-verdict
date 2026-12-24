@@ -38,7 +38,7 @@ export function StepSection({ id, n, title, body, formula, example }: {
 /** The formula box: monospace lines on a quiet background */
 export function FormulaBox({ lines }: { lines: string[] }) {
   return (
-    <div className="overflow-x-auto rounded-md border bg-muted px-4 py-3 font-mono text-caption leading-6 text-foreground">
+    <div data-testid="formula-box" className="overflow-x-auto rounded-md border bg-muted px-4 py-3 font-mono text-caption leading-6 text-foreground">
       {lines.map((line) => (
         <p key={line} className="whitespace-pre-wrap">{line}</p>
       ))}
