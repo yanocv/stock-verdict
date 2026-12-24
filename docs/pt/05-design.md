@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 05 Design |
-| Versão | 1.0 |
-| Atualizado | 2026-12-14 |
+| Versão | 1.1 |
+| Atualizado | 2026-12-25 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.0](../05-design.md) |
+| Original | Tradução da [versão em inglês v1.1](../05-design.md) |
 | Baseado em | [01 Definição de Requisitos](./01-requirements.md), [04 Transição de Telas](./04-screen-transitions.md) |
 
 O design detalhado de todas as telas do KabuCheck, feito no Figma. Os desenvolvedores constroem a partir dele, tela por tela, na ordem da seção 4.
@@ -41,7 +41,7 @@ Cores, estilos de texto, espaçamento e cantos são variáveis e estilos do Figm
 
 - **Tipografia:** Inter para texto latino, Noto Sans JP para japonês. Título 24, subtítulo 18, texto 14, legenda 12. Números com algarismos tabulares.
 - **Layout:** no computador os quadros têm 1440 de largura com 32 px nas laterais; em telas maiores o conteúdo cresce até 1.680 px e depois fica centralizado. Análise da ação, Screener e Histórico usam uma coluna principal e um painel lateral que fica visível ao rolar (440, 400 e 420 px); abaixo de 1.024 px o painel vai para cima. No celular, 390 de largura e 16 px; a troca acontece em 768 px.
-- **Modo escuro:** cada variável de cor tem um valor escuro na coleção "KabuCheck Dark", com os mesmos nomes. O plano gratuito do Figma permite um modo por coleção, por isso o escuro fica numa coleção própria em vez de um segundo modo; no código é um bloco `.dark` no `globals.css`. Um botão ao lado de EN / JA / PT no cabeçalho troca o tema (lua no claro, sol no escuro, também no menu do celular). O padrão é o claro, não a configuração do sistema; a escolha fica salva no navegador, e um pequeno script no `<head>` a aplica antes de a página aparecer, então o tema errado nunca pisca. Os componentes usam só os tokens (sem classes `dark:`), por isso gráficos, minigráficos, barras e os selos de veredito também mudam (#35, 2026-12-14).
+- **Modo escuro:** cada variável de cor tem um valor escuro na coleção "KabuCheck Dark", com os mesmos nomes. O plano gratuito do Figma permite um modo por coleção, por isso o escuro fica numa coleção própria em vez de um segundo modo; no código é um bloco `.dark` no `globals.css`. Um botão ao lado de EN / JA / PT no cabeçalho abre um menu **Claro / Escuro / Sistema** (#45, 2026-12-25); o botão mostra o ícone da escolha (sol, lua, tela) e é lido como "Tema: Sistema". No menu do celular há uma chave de três opções, abaixo da troca de idioma. **O padrão é Sistema** (dono, 2026-12-14) e segue a configuração clara / escura do dispositivo, também quando ela muda com a página aberta. Claro ou Escuro escolhido fica salvo no navegador e vale mais que o dispositivo; escolher Sistema apaga essa escolha. Um pequeno script no `<head>` aplica a escolha antes de a página aparecer, então o tema errado nunca pisca. Os componentes usam só os tokens (sem classes `dark:`), por isso gráficos, minigráficos, barras e os selos de veredito também mudam (#35, 2026-12-14).
 
 Cada variável do Figma e sua variável CSS (classe Tailwind = o nome sem `--`, por exemplo `bg-primary`, `text-up`, `h-control-m`, `shadow-card`, `text-body`):
 
