@@ -77,19 +77,19 @@ export function DCFSensitivityCard({ dcf, currentPrice, currency }: { dcf: DCFAn
 
           {firstRow && (
             <div className="min-w-0 overflow-x-auto">
-              <Table className="text-note">
+              <Table className="text-caption md:text-note">
                 <TableHeader>
                   <TableRow className="border-0 hover:bg-transparent">
-                    <TableHead className="h-auto px-2 py-1.5 font-normal text-muted-foreground">{t('dcfCorner')}</TableHead>
+                    <TableHead className="h-auto px-1 py-1.5 font-normal text-muted-foreground md:px-2">{t('dcfCorner')}</TableHead>
                     {firstRow.map((cell) => (
-                      <TableHead key={cell.growthRate} className="h-auto px-2 py-1.5 text-center font-normal text-muted-foreground">{formatRatio(cell.growthRate, 0)}</TableHead>
+                      <TableHead key={cell.growthRate} className="h-auto px-1 py-1.5 text-center font-normal text-muted-foreground md:px-2">{formatRatio(cell.growthRate, 0)}</TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {table.map((row, ri) => (
                     <TableRow key={row[0]?.wacc ?? ri} className="border-0 hover:bg-transparent">
-                      <TableCell className="px-2 py-1.5 text-muted-foreground">{row[0] ? formatRatio(row[0].wacc) : ''}</TableCell>
+                      <TableCell className="px-1 py-1.5 text-muted-foreground md:px-2">{row[0] ? formatRatio(row[0].wacc) : ''}</TableCell>
                       {row.map((cell) => {
                         const isBase =
                           dcf.wacc !== null && dcf.growthRate !== null &&
@@ -97,7 +97,7 @@ export function DCFSensitivityCard({ dcf, currentPrice, currency }: { dcf: DCFAn
                         return (
                           <TableCell
                             key={cell.growthRate}
-                            className={cn('border-2 border-card px-2 py-1.5 text-center tabular-nums', cellClass(cell.fairValue, currentPrice), isBase && 'border-primary font-semibold')}
+                            className={cn('border-2 border-card px-1 py-1.5 text-center tabular-nums md:px-2', cellClass(cell.fairValue, currentPrice), isBase && 'border-primary font-semibold')}
                           >
                             {formatMoney(cell.fairValue, currency, { max: 0 })}
                           </TableCell>

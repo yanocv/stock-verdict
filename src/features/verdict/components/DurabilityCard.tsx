@@ -48,7 +48,7 @@ export function DurabilityCard({ durability }: { durability: Durability }) {
           <TableBody>
             {durability.years.map((y) => (
               <TableRow key={y.periodEnd}>
-                <TableCell>{y.periodEnd.slice(0, 7)}</TableCell>
+                <TableCell className="whitespace-nowrap">{y.periodEnd.slice(0, 7)}</TableCell>
                 {COLUMNS.map((c) => (
                   <TableCell key={c.labelKey} className={`text-right ${lossClass(c.value(y))}`}>{show(c.value(y), c.kind)}</TableCell>
                 ))}
