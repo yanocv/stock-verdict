@@ -45,7 +45,7 @@ export interface IndustryGroup {
 }
 
 export function industryGroupOf(row: ScreenerResult): IndustryGroup {
-  const id = industryNameId(row.sector, row.industry) ?? null;
+  const id = industryNameId(row.sector, row.industry, row.ticker) ?? null;
   return { key: id ?? `sector:${row.sector}`, id, sector: row.sector };
 }
 

@@ -1,4 +1,5 @@
 import { resolveSectorKey } from './industries';
+import { INDUSTRY_OVERRIDES } from './industryOverrides';
 
 /**
  * Short industry names for the screener (#39), grouped from Yahoo's ~70 industries
@@ -9,7 +10,7 @@ export const INDUSTRY_NAME_IDS = [
   'autos', 'airlines', 'railways', 'shipping', 'logistics', 'banks', 'securities', 'insurance', 'otherFinance',
   'realEstate', 'construction', 'buildingMaterials', 'machinery', 'electronics', 'semiconductors', 'itServices',
   'telecom', 'internet', 'media', 'gamesLeisure', 'retail', 'foods', 'household', 'pharma', 'medical', 'chemicals',
-  'textiles', 'paper', 'steel', 'metals', 'oilGas', 'utilities', 'conglomerates', 'services',
+  'textiles', 'paper', 'steel', 'metals', 'oilGas', 'utilities', 'trading', 'conglomerates', 'services',
 ] as const;
 
 export type IndustryNameId = (typeof INDUSTRY_NAME_IDS)[number];
@@ -55,9 +56,14 @@ const SHORT_INDUSTRY_ALIASES: ReadonlyArray<readonly [RegExp, IndustryNameId]> =
 const TABLE: Readonly<Record<IndustryNameId, true>> = Object.fromEntries(INDUSTRY_NAME_IDS.map((id) => [id, true])) as Record<IndustryNameId, true>;
 
 /**
- * The short industry name for a stock, through resolveSectorKey with the aliases above.
- * Undefined when Yahoo's industry matches none (the screener then shows Yahoo's sector).
+ * The short industry name for a stock: a ticker override first (industryOverrides.ts, #50),
+ * else resolveSectorKey with the aliases above. Undefined when nothing matches (the screener
+ * then shows Yahoo's sector).
  */
-export function industryNameId(sector: string, industry: string | undefined): IndustryNameId | undefined {
+export function industryNameId(sector: string, industry: string | undefined, ticker?: string): IndustryNameId | undefined {
+  const override = ticker !== undefined ? INDUSTRY_OVERRIDES[ticker] : undefined;
+  if (override) {
+    return override.id;
+  }
   return resolveSectorKey(sector, industry ?? '', TABLE, SHORT_INDUSTRY_ALIASES) as IndustryNameId | undefined;
 }

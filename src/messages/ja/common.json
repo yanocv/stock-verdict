@@ -860,5 +860,6 @@
   "indOilGas": "石油・ガス",
   "indUtilities": "電力・ガス",
   "indConglomerates": "複合企業",
-  "indServices": "サービス"
+  "indServices": "サービス",
+  "indTrading": "商社・卸売"
 }
