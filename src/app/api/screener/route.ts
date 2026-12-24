@@ -23,6 +23,9 @@ import { readSavedScan, screenerUsesSavedScan } from '@/lib/demo/savedData';
  * On the live site the saved scan (data/demo/screener.json) is sent instead,
  * with a `savedAsOf` event first (CALCULATIONS §1.2; SCREENER_SOURCE=live to override).
  */
+// A full scan takes 2–3 minutes: the longest run Vercel allows (300 s on the Hobby plan with Fluid compute)
+export const maxDuration = 300;
+
 const BATCH_SIZE = 3;
 const BATCH_DELAY_MS = 450;
 const RETRY_DELAY_MS = 2000;
