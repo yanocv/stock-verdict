@@ -83,7 +83,7 @@ export function StockCheckView({ data, positionSize, onRetry }: StockCheckViewPr
         </TabsContent>
 
         <TabsContent value="why" className="mt-0 flex flex-col gap-6">
-          <VerdictExplanationPanel verdict={verdict} investorVerdicts={investorVerdicts} />
+          <VerdictExplanationPanel verdict={verdict} investorVerdicts={investorVerdicts} currency={currency} />
           <Card className="p-5 md:p-6">
             <ScoreBreakdown scores={verdict.scores} />
           </Card>

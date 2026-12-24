@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 import { formatBigMoney, formatNumber } from '@/utils/format';
 import type { StatementRow } from '../financialRows';
 
-/** One statement: a row per line item, a column per period */
-export function StatementTable({ periods, rows, currency }: { periods: FinancialPeriod[]; rows: StatementRow[]; currency: string }) {
+/** One statement: a row per line item, a column per period, newest first (on a phone the newest year is the one in view, #31) */
+export function StatementTable({ periods: oldestFirst, rows, currency }: { periods: FinancialPeriod[]; rows: StatementRow[]; currency: string }) {
   const t = useTranslations('common');
+  const periods = [...oldestFirst].reverse();
   if (periods.length === 0) {
     return <p className="text-sm text-muted-foreground py-4 text-center">{t('fsNoData')}</p>;
   }
@@ -18,7 +19,7 @@ export function StatementTable({ periods, rows, currency }: { periods: Financial
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="min-w-[180px]">{t('fsBreakdown')}</TableHead>
+          <TableHead className="min-w-[140px] md:min-w-[180px]">{t('fsBreakdown')}</TableHead>
           {periods.map((p) => (
             <TableHead key={p.period + p.endDate} className="text-right min-w-[100px] text-foreground">{p.period}</TableHead>
           ))}
