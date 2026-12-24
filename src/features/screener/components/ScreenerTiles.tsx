@@ -14,7 +14,7 @@ function Tile({ label, value, note, children }: { label: string; value: string; 
     <Card className="flex flex-col gap-1 p-4 md:p-5">
       <span className="text-note text-muted-foreground">{label}</span>
       <span className="text-[28px] font-bold leading-9 tabular-nums">{value}</span>
-      <span className="text-caption text-subtle-foreground">{note}</span>
+      <span className="text-caption break-keep text-subtle-foreground">{note}</span>
       {children}
     </Card>
   );

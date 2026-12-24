@@ -12,7 +12,7 @@ function SectionLink({ href, external, children }: { href: string; external?: bo
     </>
   );
   return (
-    <Button asChild variant="link" className="self-start font-semibold md:self-auto">
+    <Button asChild variant="link" className="h-auto self-start px-0 font-semibold md:self-auto">
       {external
         ? <a href={href} target="_blank" rel="noopener noreferrer">{content}</a>
         : <Link href={href}>{content}</Link>}

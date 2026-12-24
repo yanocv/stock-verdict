@@ -8,13 +8,15 @@ import type { InvestorVerdict, Verdict } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Stat } from '@/components/common/Stat';
 import { cn } from '@/lib/utils';
-import { formatNumber, formatWeight } from '@/utils/format';
+import { formatMoney, formatWeight } from '@/utils/format';
 import { confidenceLabelKey, SCORE_COLOR, SCORE_TEXT_COLOR, scoreLabelKey, scoreTone } from '@/utils/score';
 import { lensInfo, LYNCH_CATEGORY_KEY, SCORE_DIMENSIONS } from '../constants';
 import { VerdictBadge, useVerdictWord } from './VerdictBadge';
 
 interface VerdictExplanationPanelProps {
   verdict: Verdict;
+  /** The stock's price currency, for the price levels */
+  currency: string;
   investorVerdicts: {
     buffett: InvestorVerdict;
     graham: InvestorVerdict;
@@ -86,7 +88,7 @@ function SignalCard({ title, titleClass, icon: TitleIcon, items, itemIcon: ItemI
   );
 }
 
-export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictExplanationPanelProps) {
+export function VerdictExplanationPanel({ verdict, investorVerdicts, currency }: VerdictExplanationPanelProps) {
   const t = useTranslations('common');
   const verdictWord = useVerdictWord();
   const { recommendation, confidence, scores, reasons, lynchCategory, fairValue, suggestedBuyPrice } = verdict;
@@ -214,13 +216,13 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
             <div className="grid grid-cols-2 gap-4 text-sm">
               {fairValue !== null && (
                 <div>
-                  <Stat label={t('fairValueEstimate')} value={<span className="text-lg">{formatNumber(fairValue)}</span>} />
+                  <Stat label={t('fairValueEstimate')} value={<span className="text-lg">{formatMoney(fairValue, currency)}</span>} />
                   <p className="text-[11px] text-muted-foreground">{t('fairValueEstimateNote')}</p>
                 </div>
               )}
               {suggestedBuyPrice !== null && (
                 <div>
-                  <Stat label={t('buyBelow')} value={<span className="text-lg text-up">{formatNumber(suggestedBuyPrice)}</span>} />
+                  <Stat label={t('buyBelow')} value={<span className="text-lg text-up">{formatMoney(suggestedBuyPrice, currency)}</span>} />
                   <p className="text-[11px] text-muted-foreground">{t('buyBelowNote')}</p>
                 </div>
               )}
@@ -229,7 +231,7 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts }: VerdictEx
         </Card>
       )}
 
-      <p className="flex items-start justify-center gap-1.5 text-[11px] text-muted-foreground text-center px-4">
+      <p className="flex items-start gap-1.5 px-1 text-[11px] text-muted-foreground">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning" aria-hidden />
         {t('explanationDisclaimer')}
       </p>

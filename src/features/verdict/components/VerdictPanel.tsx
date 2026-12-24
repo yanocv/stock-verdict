@@ -55,7 +55,15 @@ export function VerdictPanel({ data, positionSize }: { data: StockVerdictRespons
             })}
           </p>
           <p className="text-caption text-subtle-foreground">
-            {[t(LYNCH_CATEGORY_KEY[verdict.lynchCategory]), data.decisionPrice.date && t('panelCloseOf', { date: data.decisionPrice.date })].filter(Boolean).join(' · ')}
+            {/* Each part stays on one line (a date never breaks at its hyphens on a phone, #31) */}
+            {[t(LYNCH_CATEGORY_KEY[verdict.lynchCategory]), data.decisionPrice.date && t('panelCloseOf', { date: data.decisionPrice.date })]
+              .filter(Boolean)
+              .map((part, i) => (
+                <span key={i} className="whitespace-nowrap">
+                  {i > 0 && ' · '}
+                  {part}
+                </span>
+              ))}
           </p>
         </div>
       </div>
