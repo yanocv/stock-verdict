@@ -311,6 +311,7 @@ export async function analyzeStock(
     bearFairValuePerShare: fairValueEstimate.bear,
     financialCompany,
     financialArm: financialArmOf(ticker),
+    marketRegime: macroRegime.regime,
     dataWarnings,
     equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
     uncertainValue:

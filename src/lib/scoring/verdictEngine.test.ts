@@ -928,6 +928,27 @@ describe('split model (step 7, behind split.enabled)', () => {
     expect(generateVerdict({ ...base, engineParams: off }).recommendation).toBe('BUY');
   });
 
+  it('gate 4: in a risk-off market a BUY needs Quality ≥ split.riskOffQualityMin', () => {
+    const clean = { ...base, japanGates: [1, 2, 3, 4, 5, 6].map(pass), engineParams: SPLIT };
+    expect(generateVerdict({ ...clean, marketRegime: 'neutral' }).recommendation).toBe('BUY');
+    const quality = generateVerdict(clean).split!.quality;
+    // A floor above the clean stock's Quality trips only in risk-off
+    const high = { ...SPLIT, split: { ...SPLIT.split, riskOffQualityMin: quality + 0.5 } };
+    const r = generateVerdict({ ...clean, marketRegime: 'risk-off', engineParams: high });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.caps).toEqual([
+      { gate: '4', to: 'WAIT', reason: `Market in risk-off: a BUY needs quality ${(quality + 0.5).toFixed(1)}, this is ${quality.toFixed(1)}` },
+    ]);
+    expect(generateVerdict({ ...clean, marketRegime: 'neutral', engineParams: high }).recommendation).toBe('BUY');
+    // A floor at or under it lets the BUY through
+    const low = { ...SPLIT, split: { ...SPLIT.split, riskOffQualityMin: quality } };
+    expect(generateVerdict({ ...clean, marketRegime: 'risk-off', engineParams: low }).recommendation).toBe('BUY');
+    expect(DEFAULT_ENGINE_PARAMS.split.riskOffQualityMin).toBe(7);
+    // Off by default: risk-off changes nothing while split.enabled is false
+    const off = { ...high, split: { ...high.split, enabled: false } };
+    expect(generateVerdict({ ...base, marketRegime: 'risk-off', engineParams: off }).recommendation).toBe('BUY');
+  });
+
   it('gate 0: missing free cash flow → WAIT at best, confidence ≤ 50', () => {
     const r = generateVerdict({ ...base, financials: { ...strongMetrics, freeCashFlow: null }, engineParams: SPLIT });
     expect(r.recommendation).toBe('WAIT');
