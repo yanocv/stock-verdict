@@ -955,6 +955,24 @@ describe('split model (step 7, behind split.enabled)', () => {
     expect(r.caps).toContainEqual({ gate: '1', to: 'AVOID', reason: 'Japan gate 3 (g3) failed hard' });
   });
 
+  it('gate 1: a debt hard fail from a consolidated bank or card arm is at most WAIT (Aeon), a confirmed low ROE still AVOID (Rakuten)', () => {
+    const arm = 'Aeon Financial Service (bank and credit cards) is consolidated';
+    const aeon = generateVerdict({ ...base, japanGates: [pass(1), pass(2), hard(3)], financialArm: arm, engineParams: SPLIT });
+    expect(aeon.recommendation).toBe('WAIT');
+    expect(aeon.caps).toContainEqual({
+      gate: '1b', to: 'WAIT', reason: `Japan gate 3 (g3) failed hard, but the debt includes a financial arm: ${arm}`,
+    });
+    expect(aeon.caps?.some((c) => c.gate === '1')).toBe(false);
+    // Cash burn with high debt reads the same swollen ratio: not an AVOID either
+    const burn = { ...strongMetrics, freeCashFlow: -1e9, debtToEquity: 5 };
+    expect(generateVerdict({ ...base, financials: burn, financialArm: arm, engineParams: SPLIT }).caps?.some((c) => c.gate === '1')).toBe(false);
+    const rakuten = generateVerdict({
+      ...base, japanGates: [hard(3), hard(4)], financialArm: 'Rakuten Bank and Rakuten Card are consolidated',
+      durability: { passes: false, lossYears: 5, judgedYears: 5, medianRoe: -0.185 }, engineParams: SPLIT,
+    });
+    expect(rakuten.recommendation).toBe('AVOID');
+  });
+
   it('gate 1: a Japan ROE hard fail → AVOID only when the five-year median ROE is under 3% too', () => {
     const low = { passes: true, lossYears: 0, judgedYears: 5, medianRoe: 0.02 };
     const r = generateVerdict({ ...base, japanGates: [hard(4)], durability: low, engineParams: SPLIT });

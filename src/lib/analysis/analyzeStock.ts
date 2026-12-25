@@ -97,6 +97,7 @@ export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
 
 import { companyDrivers } from '@/lib/drivers/companyDrivers';
 import { yenSensitivity } from '@/lib/drivers/yenSensitivity';
+import { financialArmOf } from '@/lib/scoring/financialArms';
 export { normalizeTicker } from '@/lib/tickers';
 
 /**
@@ -309,6 +310,7 @@ export async function analyzeStock(
     nonOperatingEarnings: fairValueEstimate.unavailableReason === 'non-operating-earnings',
     bearFairValuePerShare: fairValueEstimate.bear,
     financialCompany,
+    financialArm: financialArmOf(ticker),
     dataWarnings,
     equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
     uncertainValue:
