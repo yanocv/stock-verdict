@@ -11,8 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { SavedScan } from '@/lib/demo/savedData';
 import { formatSavedDate } from '@/lib/demo/savedDate';
+import { lowCoverage } from '@/lib/screener/fieldCoverage';
 import { useScreenerScan } from '../hooks/useScreenerScan';
-import { PAGE_SIZE } from '../constants';
+import { FIELD_LABEL_KEYS, PAGE_SIZE } from '../constants';
 import { countByVerdict, failedCount, filterResults, isFiltered, NO_FILTER, pageOf, industryGroupsOf, sortResults, type ScreenerFilter } from '../utils';
 import { BasketCard } from './BasketCard';
 import { HowToReadCard } from './HowToReadCard';
@@ -54,6 +55,8 @@ export function ScreenerView({ saved, canRunLive }: Props) {
   // Skeleton rows only while more stocks can still arrive on this page
   const loading = scan.scanning && !isFiltered(filter) && shown.page === shown.pages;
   const nothingYet = scan.results.length === 0;
+  // Live scan only: a key input most stocks lack means the data source changed (CALCULATIONS §1.2)
+  const missingFields = lowCoverage(scan.results);
 
   const actions = scan.savedAsOf ? (
     <>
@@ -98,6 +101,17 @@ export function ScreenerView({ saved, canRunLive }: Props) {
           {failed > 0 && !scan.scanning && (
             <Alert variant="warning" title={t('scrPartlyFailedTitle', { n: failed, total: scan.total })}>
               {t('scrPartlyFailedBody')}
+            </Alert>
+          )}
+
+          {missingFields.length > 0 && (
+            <Alert variant="warning" title={t('scrFieldsTitle')}>
+              <p>{t('scrFieldsBody')}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {missingFields.map((c) => (
+                  <li key={c.field}>{t('scrFieldsLine', { field: t(FIELD_LABEL_KEYS[c.field]), have: c.have, of: c.of })}</li>
+                ))}
+              </ul>
             </Alert>
           )}
 
