@@ -6,14 +6,15 @@ import type { Db, SqlValue } from './client';
  * `npm run db:push` (local Postgres → Neon) copy them in this order.
  */
 export const COPY_ORDER = [
+  'users', 'sessions', 'auth_accounts', 'verifications',
   'stocks', 'engine_versions', 'verdicts', 'verdict_inputs', 'company_research', 'api_usage',
   'positions', 'position_sales', 'user_rules', 'alerts', 'daily_checks', 'track_cohorts', 'track_members',
   'edinet_days', 'edinet_documents', 'edinet_figures', 'sec_companies', 'sec_figures',
 ] as const;
 
-/** Tables whose `id` comes from an identity sequence (user_rules keeps its fixed id 1). */
+/** Tables whose `id` comes from an identity sequence. */
 const IDENTITY_TABLES = new Set<string>([
-  'engine_versions', 'verdicts', 'company_research', 'api_usage', 'positions', 'position_sales',
+  'engine_versions', 'verdicts', 'company_research', 'api_usage', 'positions', 'position_sales', 'user_rules',
   'alerts', 'daily_checks', 'track_cohorts', 'track_members',
 ]);
 
