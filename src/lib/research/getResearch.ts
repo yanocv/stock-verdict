@@ -32,6 +32,14 @@ export function readResearchConfig(env: Record<string, string | undefined> = pro
 /** Research runs in progress, so two page loads don't pay for the same stock twice. */
 const inFlight = new Map<string, Promise<CompanyResearch>>();
 
+/** Runs `fn` after every earlier call has finished (a queue of one). */
+let queue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
+  const result = queue.then(fn, fn);
+  queue = result.catch(() => {});
+  return result;
+}
+
 export interface ResearchOutcome {
   status: ResearchStatus;
   /** Fresh or cached research to use (may be older than the cache window when nothing newer exists) */
@@ -56,47 +64,60 @@ export async function getCompanyResearch(
 ): Promise<ResearchOutcome> {
   const { store, config } = deps;
   const now = (deps.now ?? (() => new Date()))();
-  const cached = store.latest(input.ticker);
+  const cached = await store.latest(input.ticker);
   const ageDays = cached ? (now.getTime() - Date.parse(cached.researchedAt)) / 86_400_000 : Infinity;
   if (cached && ageDays < config.maxAgeDays) {return { status: 'cached', research: cached };}
   if (!config.enabled) {return { status: 'disabled', research: cached };}
 
-  let promise = inFlight.get(input.ticker);
-  if (!promise) {
+  // One decision at a time: the budget check and the in-flight mark must not
+  // interleave, or two page loads could both pass the check and pay twice.
+  const started = await oneAtATime(async (): Promise<{ promise: Promise<CompanyResearch> } | 'budget'> => {
+    const running = inFlight.get(input.ticker);
+    if (running) {return { promise: running };}
     // Budget guard, counted in UTC days and months, including calls still running
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-    const running = inFlight.size * FAILED_CALL_ESTIMATE_USD;
+    const runningCost = inFlight.size * FAILED_CALL_ESTIMATE_USD;
+    const [spentToday, spentMonth, callsToday] = await Promise.all([
+      store.spentUsd(dayStart), store.spentUsd(monthStart), store.callsSince(dayStart),
+    ]);
     if (
-      store.spentUsd(dayStart) + running >= config.dailyBudgetUsd ||
-      store.spentUsd(monthStart) + running >= config.monthlyBudgetUsd ||
-      store.callsSince(dayStart) + inFlight.size >= config.dailyMaxCalls
+      spentToday + runningCost >= config.dailyBudgetUsd ||
+      spentMonth + runningCost >= config.monthlyBudgetUsd ||
+      callsToday + inFlight.size >= config.dailyMaxCalls
     ) {
-      return { status: 'budget', research: cached };
+      return 'budget';
     }
 
     const run = deps.research ?? researchCompany;
-    promise = run(input, { model: config.model })
-      .then((r) => {
-        store.save(r);
-        store.recordUsage({
+    const promise = run(input, { model: config.model })
+      .then(async (r) => {
+        await store.save(r);
+        await store.recordUsage({
           purpose: 'research', ticker: input.ticker, model: r.model, inputTokens: r.usage.inputTokens,
           outputTokens: r.usage.outputTokens, webSearches: r.usage.webSearches, costUsd: r.costUsd, ok: true,
         });
         return r;
       })
-      .catch((err: unknown) => {
-        store.recordUsage({
-          purpose: 'research', ticker: input.ticker, model: config.model, inputTokens: 0, outputTokens: 0,
-          webSearches: 0, costUsd: FAILED_CALL_ESTIMATE_USD, ok: false,
-        });
+      .catch(async (err: unknown) => {
+        await store
+          .recordUsage({
+            purpose: 'research', ticker: input.ticker, model: config.model, inputTokens: 0, outputTokens: 0,
+            webSearches: 0, costUsd: FAILED_CALL_ESTIMATE_USD, ok: false,
+          })
+          .catch(() => {});
         console.error(`[research] ${input.ticker} failed:`, err);
         throw err;
       })
       .finally(() => inFlight.delete(input.ticker));
     promise.catch(() => {}); // a late failure after the page moved on must not crash the server
     inFlight.set(input.ticker, promise);
+    return { promise };
+  });
+  if (started === 'budget') {
+    return { status: 'budget', research: cached };
   }
+  const { promise } = started;
 
   const timeout = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), config.waitMs));
   try {

@@ -33,14 +33,15 @@ export type PositionSize =
 /** Tokyo trades in 100-share lots; elsewhere single shares. */
 export const lotFor = (ticker: string): number => (marketOf(ticker) === 'JP' ? 100 : 1);
 
-export function positionSizeFor(
+export async function positionSizeFor(
   store: PortfolioStore,
   live: Readonly<Record<string, LivePrice>>,
   stock: { ticker: string; price: number; currency: string; falling?: boolean }
-): PositionSize {
+): Promise<PositionSize> {
   const ticker = normalizeTicker(stock.ticker);
-  const rules = store.rules();
-  const totalJpy = buildPortfolioView(store, null, live).risk.totalJpy;
+  const rules = await store.rules();
+  const view = await buildPortfolioView(store, null, live);
+  const totalJpy = view.risk.totalJpy;
   if (totalJpy <= 0) {
     return { status: 'no-portfolio' };
   }
@@ -55,7 +56,7 @@ export function positionSizeFor(
   if (!size) {
     return { status: 'no-rate' };
   }
-  const heldShares = store.openPositions().filter((p) => p.ticker === ticker).reduce((n, p) => n + p.sharesHeld, 0);
+  const heldShares = view.positions.filter((p) => p.ticker === ticker).reduce((n, p) => n + p.sharesHeld, 0);
   return {
     status: 'ok',
     ...size,

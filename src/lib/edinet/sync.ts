@@ -43,7 +43,9 @@ export interface SyncOptions {
 export async function syncIndex(store: EdinetStore, key: string, opts: SyncOptions = {}): Promise<number> {
   const now = opts.now ?? new Date();
   const pause = opts.pauseMs ?? REQUEST_PAUSE_MS;
-  const todo = daysBack(jstDate(now), opts.days ?? INDEX_DAYS).filter((d) => needsFetch(d, store.dayFetchedAt(d)));
+  const days = daysBack(jstDate(now), opts.days ?? INDEX_DAYS);
+  const fetchedAt = await Promise.all(days.map((d) => store.dayFetchedAt(d)));
+  const todo = days.filter((d, i) => needsFetch(d, fetchedAt[i] ?? null));
   let done = 0;
   for (const date of todo) {
     let docs;
@@ -57,7 +59,7 @@ export async function syncIndex(store: EdinetStore, key: string, opts: SyncOptio
         throw err;
       }
     }
-    store.saveDay(date, docs, now.toISOString());
+    await store.saveDay(date, docs, now.toISOString());
     done++;
     opts.onProgress?.(done, todo.length);
     if (pause > 0) {
@@ -75,11 +77,11 @@ export async function annualFigures(
   opts: { fetchFn?: FetchFn; now?: Date } = {}
 ): Promise<{ filing: EdinetFiling; figures: EdinetFigures } | null> {
   const sec = secCodeOf(ticker);
-  const filing = sec ? store.latestAnnual(sec) : null;
+  const filing = sec ? await store.latestAnnual(sec) : null;
   if (!filing || !filing.csv) {
     return null;
   }
-  const cached = store.figures(filing.docId);
+  const cached = await store.figures(filing.docId);
   // Figures saved before the 5-year table was read (2026-12-10) are read again
   if (cached?.history) {
     return { filing, figures: cached };
@@ -89,7 +91,7 @@ export async function annualFigures(
     return null;
   }
   const figures = extractFigures(parseXbrlCsv(csv));
-  store.saveFigures(filing.docId, figures, (opts.now ?? new Date()).toISOString());
+  await store.saveFigures(filing.docId, figures, (opts.now ?? new Date()).toISOString());
   return { filing, figures };
 }
 

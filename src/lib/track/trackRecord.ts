@@ -20,7 +20,7 @@ export async function buildTrackRecord(
   fetchBars: (ticker: string, from: Date) => Promise<Bar[]>,
   now: Date = new Date()
 ): Promise<TrackRecord> {
-  const cohorts = store.cohorts();
+  const cohorts = await store.cohorts();
   const earliest = cohorts.map((c) => c.runAt).sort()[0] ?? now.toISOString();
   const from = new Date(Date.parse(earliest) - 40 * 86_400_000);
   const tickers = [...new Set(cohorts.flatMap((c) => c.tickers))];
