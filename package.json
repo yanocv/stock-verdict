@@ -23,6 +23,9 @@
     "edinet-check": "vitest run --config vitest.edinet.config.mts",
     "sec-check": "vitest run --config vitest.sec.config.mts",
     "backtest": "vitest run --config vitest.track.config.mts backtest",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose stop",
+    "db:copy": "vitest run --config vitest.db.config.mts",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
@@ -42,6 +45,7 @@
     "lucide-react": "^0.511.0",
     "next": "^16.2.12",
     "next-intl": "^4.5.0",
+    "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "recharts": "^3.8.1",
@@ -51,6 +55,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/eslintrc": "^3.0.0",
     "@playwright/test": "^1.66.1",
     "@swc/core": "^1.15.1",
@@ -59,6 +64,7 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@vitest/coverage-v8": "^4.1.10",
