@@ -70,7 +70,7 @@ Decided by the owner on 2026-12-25 ([#32](https://github.com/yanocv/stock-verdic
 
 | Area | Technology | Why it was chosen | Status |
 | --- | --- | --- | --- |
-| Sign-in | Better Auth (open-source library) | Email and password, and Google ([requirements 3-1](./01-requirements.md#_3-1-account)). Users and sessions are stored in our own database, next to each member's data, so deleting an account is one step and no other company holds the accounts. The session rules decided in #10 work without a paid plan: 30 days after the last visit (`expiresIn` 30 days, `updateAge` 1 day), log out on all devices (sessions can be revoked), other sessions ended when the password changes. The screens and emails follow our own designs. No fee per user | Planned |
+| Sign-in | Better Auth (open-source library) | Email and password, and Google ([requirements 3-1](./01-requirements.md#_3-1-account)). Users and sessions are stored in our own database, next to each member's data, so deleting an account is one step and no other company holds the accounts. The session rules decided in #10 work without a paid plan: 30 days after the last visit (`expiresIn` 30 days, `updateAge` 1 day), log out on all devices (sessions can be revoked), other sessions ended when the password changes. The screens and emails follow our own designs. No fee per user | Built locally 2026-12-25 (Better Auth 1.7, server side only; off on the live site) |
 | Database | PostgreSQL on Neon | Managed Postgres with a free plan (1 GB per project, 100 compute-hours a month, pauses itself when idle) and a Vercel integration that sets the connection settings. Region: the closest to Japan that Neon offers, with the Vercel functions in the same region (checked at setup) | Planned |
 
 Not chosen:
@@ -81,7 +81,7 @@ Not chosen:
 Order of work:
 1. Move the database from SQLite to Postgres as its own change: the 18 tables in `src/lib/db/schema.ts` and their stores (queries become asynchronous), tests kept in-process. Verdicts don't change. **Done 2026-12-25** (Docker locally; the owner's data copied and checked).
 2. Point the live site at it, so portfolio and track record no longer need to be local only.
-3. Accounts (#32) on Better Auth, with `user_id` on the member tables ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
+3. Accounts (#32) on Better Auth, with `user_id` on the member tables ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)). **Started 2026-12-25:** sign-up, address check, log in, 30-day sessions and password reset, local only (CALCULATIONS §14); `user_id` on the portfolio tables (positions, rules, alerts, daily checks), each member seeing only their own, the same day. The screens, the watchlist in the database and the abuse protections follow.
 
 ## Quality and delivery
 

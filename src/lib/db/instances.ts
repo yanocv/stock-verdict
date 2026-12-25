@@ -72,7 +72,9 @@ export const getVerdictLog = (): Promise<VerdictLog | null> =>
 
 export const getResearchStore = (): Promise<ResearchStore | null> => withDb(createResearchStore);
 
-export const getPortfolioStore = (): Promise<PortfolioStore | null> => withDb(createPortfolioStore);
+/** The portfolio of one member (`userId`), or of the local workspace when null (CALCULATIONS §14). */
+export const getPortfolioStore = (userId: string | null = null): Promise<PortfolioStore | null> =>
+  withDb((d) => createPortfolioStore(d, undefined, userId));
 
 export const getTrackStore = (): Promise<TrackStore | null> => withDb(createTrackStore);
 

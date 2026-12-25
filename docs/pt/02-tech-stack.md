@@ -71,7 +71,7 @@ Decidido pelo responsável em 2026-12-25 ([#32](https://github.com/yanocv/stock-
 
 | Área | Tecnologia | Por que foi escolhida | Status |
 | --- | --- | --- | --- |
-| Login | Better Auth (biblioteca de código aberto) | E-mail e senha, e Google ([requisitos 3-1](./01-requirements.md#_3-1-conta)). Usuários e sessões ficam no nosso próprio banco, junto dos dados de cada membro, então excluir uma conta é um só passo e nenhuma outra empresa guarda as contas. As regras de sessão decididas na #10 funcionam sem plano pago: 30 dias após a última visita (`expiresIn` 30 dias, `updateAge` 1 dia), sair de todos os dispositivos (sessões podem ser revogadas), outras sessões encerradas quando a senha muda. As telas e os e-mails seguem o nosso design. Sem custo por usuário | Planejada |
+| Login | Better Auth (biblioteca de código aberto) | E-mail e senha, e Google ([requisitos 3-1](./01-requirements.md#_3-1-conta)). Usuários e sessões ficam no nosso próprio banco, junto dos dados de cada membro, então excluir uma conta é um só passo e nenhuma outra empresa guarda as contas. As regras de sessão decididas na #10 funcionam sem plano pago: 30 dias após a última visita (`expiresIn` 30 dias, `updateAge` 1 dia), sair de todos os dispositivos (sessões podem ser revogadas), outras sessões encerradas quando a senha muda. As telas e os e-mails seguem o nosso design. Sem custo por usuário | Construído localmente em 2026-12-25 (Better Auth 1.7, só o lado do servidor; desligado no site ao vivo) |
 | Banco de dados | PostgreSQL no Neon | Postgres gerenciado com plano gratuito (1 GB por projeto, 100 horas de computação por mês, pausa sozinho quando ocioso) e integração com a Vercel que preenche a conexão. Região: a mais próxima do Japão que o Neon oferece, com as funções da Vercel na mesma região (conferido na configuração) | Planejada |
 
 Não escolhidos:
@@ -82,7 +82,7 @@ Não escolhidos:
 Ordem do trabalho:
 1. Migrar o banco de SQLite para Postgres como uma mudança própria: as 18 tabelas de `src/lib/db/schema.ts` e o código que as grava (as consultas passam a ser assíncronas), com os testes rodando no próprio processo. Os vereditos não mudam. **Concluído em 2026-12-25** (Docker local; os dados do responsável copiados e conferidos).
 2. Ligar o site ao vivo a esse banco, para que carteira e histórico contra o TOPIX deixem de ser só locais.
-3. Contas (#32) com Better Auth, com `user_id` nas tabelas dos membros ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
+3. Contas (#32) com Better Auth, com `user_id` nas tabelas dos membros ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)). **Iniciado em 2026-12-25:** cadastro, confirmação do e-mail, login, sessões de 30 dias e redefinição de senha, só localmente (CALCULATIONS §14); no mesmo dia, `user_id` nas tabelas da carteira (posições, regras, alertas, verificações diárias), cada membro vendo só os seus dados. As telas, a lista de acompanhamento no banco e as proteções contra abuso vêm depois.
 
 ## Qualidade e entrega
 

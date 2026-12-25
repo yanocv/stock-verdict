@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { getPortfolioStore, getVerdictLog } from '@/lib/db/instances';
+import { getVerdictLog } from '@/lib/db/instances';
+import { portfolioStoreFor } from '@/lib/portfolio/storeFor';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { buildPortfolioView } from '@/lib/portfolio/portfolioView';
 import { yearCloses } from '@/lib/portfolio/yearCloses';
@@ -14,10 +15,10 @@ import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
  * daily check first when a market has closed since the last one (step 5b.3).
  * POST: add a position.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = await getPortfolioStore();
+  const store = await portfolioStoreFor(req);
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const prices = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
   const log = await getVerdictLog();
@@ -28,7 +29,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = await getPortfolioStore();
+  const store = await portfolioStoreFor(req);
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const body = newPositionRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) {return NextResponse.json({ error: body.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });}

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getPortfolioStore, getVerdictLog } from '@/lib/db/instances';
+import { getVerdictLog } from '@/lib/db/instances';
+import { portfolioStoreFor } from '@/lib/portfolio/storeFor';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { buildPortfolioView } from '@/lib/portfolio/portfolioView';
 import { yearCloses } from '@/lib/portfolio/yearCloses';
@@ -8,10 +9,10 @@ import { priceMap, runDailyCheck } from '@/lib/portfolio/runDailyCheck';
 import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
 
 /** POST: run the daily check now with live prices (CALCULATIONS §11). */
-export async function POST() {
+export async function POST(req: Request) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = await getPortfolioStore();
+  const store = await portfolioStoreFor(req);
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const live = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
   const log = await getVerdictLog();

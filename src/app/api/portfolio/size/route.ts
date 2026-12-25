@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getPortfolioStore } from '@/lib/db/instances';
+import { portfolioStoreFor } from '@/lib/portfolio/storeFor';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { positionSizeFor } from '@/lib/portfolio/positionSize';
 import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
@@ -18,7 +18,7 @@ const query = z.object({
 export async function GET(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = await getPortfolioStore();
+  const store = await portfolioStoreFor(req);
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const q = query.safeParse(Object.fromEntries(req.nextUrl.searchParams));
   if (!q.success) {return NextResponse.json({ error: q.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });}
