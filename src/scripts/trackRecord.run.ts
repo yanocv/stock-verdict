@@ -7,16 +7,15 @@
 import { it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { openTrackStore } from '@/lib/db/trackStore';
-import { DEFAULT_DB_PATH } from '@/lib/db/verdictLog';
+import { createTrackStore } from '@/lib/db/trackStore';
+import { closeDb, scriptDb } from '@/lib/db/instances';
 import { fetchAdjustedCloses } from '@/lib/services/adjustedPrices';
 import { buildTrackRecord } from '@/lib/track/trackRecord';
 import { formatTrackRecord } from '@/lib/track/report';
 
 it('track record', async () => {
-  const store = openTrackStore(process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH);
-  const record = await buildTrackRecord(store, fetchAdjustedCloses);
-  store.close();
+  const store = createTrackStore((await scriptDb(true))!);
+  const record = await buildTrackRecord(store, fetchAdjustedCloses).finally(closeDb);
   if (record.benchmarkMissing) {
     throw new Error('No prices for the benchmark (1306.T)');
   }
