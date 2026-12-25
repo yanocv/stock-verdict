@@ -420,3 +420,31 @@ Status: all approved 2026-10-25 (§10.4). Not built yet.
 **Status:** built 2026-11-23 (reverse DCF, expectations check, research, event rules, budget guard, cache, verdict log connected, Known events card). Live research not yet run (no key).
 
 **Open / later:** measure real cost on 3–5 stocks once the key is in; consider Japanese-source quality; a scheduled refresh after earnings; per-company P/E history (§9.2 idea 2); analyst revision signals.
+
+---
+
+## 12. Member settings and custom formulas (owner decision, 2026-12-25, #11)
+
+**Why:** 01 Requirements §3-8 lets members tune the verdict. Every result must still be explainable on How it works, and no member setting may weaken the checks that stop a bad BUY.
+
+**Decision (owner, 2026-12-25):** weights and gate values within safe ranges first, with accounts (phase 2); rule-style formulas after that (phase 3); no free-form expressions.
+
+**Phase 2: weights and gates.** A member's changes override `DEFAULT_ENGINE_PARAMS` through the existing `engineParams` argument of `analyzeStock`; nothing else in the engine changes.
+
+| Setting | Param | Default | Allowed |
+|---|---|---|---|
+| Six weights (valuation, financials, health, technical, macro, news) | `weights.*` | 35 / 20 / 20 / 12 / 7 / 6% | Each 0–50%, adding up to 100% |
+| BUY: quality at least | `verdict.gates.qualityMin` | 5.5 | 4–8 |
+| BUY: valuation at least | `verdict.gates.valueBuyMin` | 8 | 6–10 |
+| BUY: reward-to-risk at least | `verdict.minRewardToRisk` | 2 | 1.5–4 |
+| AVOID: quality under | `verdict.gates.weakQualityMax` | 3 | 2–4, and at least 1 below the BUY quality |
+
+Not changeable by members: the data-warning block (5u, 5v), the need for a fair value to BUY, the durability cap, the Japan gates, fair-value methods, the stop-loss and the exit plan.
+
+**Phase 3: rule-style formulas.** Each formula is *metric, operator, value, points*: a metric from a fixed list of the engine's own figures (e.g. dividend yield, D/E, ROE, P/E), an operator `≥ ≤ > <` or `between`, and −2 to +2 points. At most 5 per member (01 §3-11). The points add up to a bonus capped at ±2, added to the 0–10 overall score after the weighted average and clipped to 0–10. **The gates read the scores before the bonus**, so a formula can never create or block a BUY or an AVOID. It only moves the score shown and the ranking. A formula whose metric is missing scores 0 and is listed on the card. No free-form expressions.
+
+**Showing it:** a verdict under a member's settings is labelled as theirs and lists each setting that differs from the default. Each formula shows as one line ("your rule: dividend yield ≥ 3% +1"). KabuCheck's default verdict is shown next to it (FIEA: these are the member's own rules). The verdict log saves the settings used. The screener's saved scan and the TOPIX track record always use the defaults.
+
+**Tables:** `user_settings` (member, changed values as JSON, updated at) in phase 2; `user_formulas` (member, metric, operator, value, points, enabled) in phase 3. Both go into DATABASE.md when built.
+
+**Status:** decided, not built (needs accounts, #32).
