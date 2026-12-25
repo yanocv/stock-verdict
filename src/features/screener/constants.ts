@@ -19,7 +19,7 @@ export const SKELETON_ROWS = 3;
 /** Message key of each key input in the missing-field warning: revenue → covRevenue */
 export const FIELD_LABEL_KEYS: Record<KeyField, string> = {
   revenue: 'covRevenue', netIncome: 'covNetIncome', operatingCashFlow: 'covOperatingCashFlow', capex: 'covCapex',
-  equity: 'covEquity', shares: 'covShares', eps: 'covEps', analystEstimate: 'covAnalystEstimate', priceHistory: 'covPriceHistory',
+  equity: 'covEquity', debt: 'covDebt', shares: 'covShares', eps: 'covEps', analystEstimate: 'covAnalystEstimate', priceHistory: 'covPriceHistory',
 };
 
 /** Rows per page of the table */

@@ -6,6 +6,10 @@ describe('toScreenerEvent', () => {
     expect(toScreenerEvent({ savedAsOf: '2026-12-11T02:02:00Z' })).toEqual({ type: 'saved', savedAsOf: '2026-12-11T02:02:00Z' });
   });
 
+  it('reads when a live scan started', () => {
+    expect(toScreenerEvent({ scannedAt: '2026-12-26T01:00:00Z', total: 225 })).toEqual({ type: 'scanned', scannedAt: '2026-12-26T01:00:00Z', total: 225 });
+  });
+
   it('reads the end of the scan, with or without a fatal error', () => {
     expect(toScreenerEvent({ done: true })).toEqual({ type: 'done', fatalError: null });
     expect(toScreenerEvent({ done: true, fatalError: 'Yahoo down' })).toEqual({ type: 'done', fatalError: 'Yahoo down' });
