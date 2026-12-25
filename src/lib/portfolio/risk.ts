@@ -14,8 +14,14 @@ export interface RiskPositionInput {
   currency: string;
   /** The stop that applies now: the trailing stop once armed, else the stop-loss */
   stop: number;
-  /** Daily closes, oldest first (only the last SWING_DAYS + 1 are used); none → no price swings */
-  closes?: readonly number[] | null;
+  /** Daily closes with their dates, oldest first (only the last SWING_DAYS + 1 are used); none → no price swings or correlation */
+  closes?: readonly DatedClose[] | null;
+}
+
+/** One daily close; `date` starts with YYYY-MM-DD */
+export interface DatedClose {
+  date: string;
+  close: number;
 }
 
 export interface PositionRisk {
@@ -53,6 +59,72 @@ export interface PortfolioRisk {
   sectors: SectorWeight[];
   /** Positions left out of the totals: no price, or a currency with no rate */
   unpriced: string[];
+  /** Pairs of holdings whose daily moves were closely related over the past year, highest first (CORRELATION_SHOW_MIN) */
+  correlated: CorrelatedPair[];
+}
+
+export interface CorrelatedPair {
+  a: string;
+  b: string;
+  correlation: number;
+}
+
+/** Pairs at or above this correlation are listed on the risk card */
+export const CORRELATION_SHOW_MIN = 0.7;
+/** At most this many pairs are listed */
+export const CORRELATION_MAX_PAIRS = 5;
+
+/**
+ * Correlation of two stocks' daily log returns over the past year (pure):
+ * only dates both traded, returns between consecutive shared dates, Pearson
+ * correlation. Null with fewer than SWING_MIN_RETURNS shared returns or no
+ * movement. A Tokyo and a New York close on the same date are hours apart,
+ * so a pair across the two markets reads lower than it is.
+ */
+export function returnCorrelation(a: readonly DatedClose[] | null | undefined, b: readonly DatedClose[] | null | undefined): number | null {
+  const day = (d: string) => d.slice(0, 10);
+  const lastYear = (x: readonly DatedClose[] | null | undefined) =>
+    (x ?? []).filter((p) => Number.isFinite(p.close) && p.close > 0).slice(-(SWING_DAYS + 1));
+  const bByDay = new Map(lastYear(b).map((p) => [day(p.date), p.close]));
+  const shared = lastYear(a).filter((p) => bByDay.has(day(p.date))).map((p) => [p.close, bByDay.get(day(p.date))!] as const);
+  if (shared.length - 1 < SWING_MIN_RETURNS) {
+    return null;
+  }
+  const ra = shared.slice(1).map((p, i) => Math.log(p[0] / shared[i]![0]));
+  const rb = shared.slice(1).map((p, i) => Math.log(p[1] / shared[i]![1]));
+  const mean = (r: number[]) => r.reduce((s, x) => s + x, 0) / r.length;
+  const ma = mean(ra);
+  const mb = mean(rb);
+  let cov = 0;
+  let va = 0;
+  let vb = 0;
+  for (let i = 0; i < ra.length; i++) {
+    cov += (ra[i]! - ma) * (rb[i]! - mb);
+    va += (ra[i]! - ma) ** 2;
+    vb += (rb[i]! - mb) ** 2;
+  }
+  return va > 0 && vb > 0 ? cov / Math.sqrt(va * vb) : null;
+}
+
+/** Pairs of different holdings at or above CORRELATION_SHOW_MIN, highest first, at most CORRELATION_MAX_PAIRS */
+export function correlatedPairs(positions: readonly Pick<RiskPositionInput, 'ticker' | 'closes'>[]): CorrelatedPair[] {
+  const byTicker = new Map<string, readonly DatedClose[]>();
+  for (const p of positions) {
+    if (p.closes && !byTicker.has(p.ticker)) {
+      byTicker.set(p.ticker, p.closes);
+    }
+  }
+  const tickers = [...byTicker.keys()];
+  const pairs: CorrelatedPair[] = [];
+  for (let i = 0; i < tickers.length; i++) {
+    for (let j = i + 1; j < tickers.length; j++) {
+      const c = returnCorrelation(byTicker.get(tickers[i]!), byTicker.get(tickers[j]!));
+      if (c !== null && c >= CORRELATION_SHOW_MIN) {
+        pairs.push({ a: tickers[i]!, b: tickers[j]!, correlation: c });
+      }
+    }
+  }
+  return pairs.sort((x, y) => y.correlation - x.correlation).slice(0, CORRELATION_MAX_PAIRS);
 }
 
 /** Converts to yen; null for a currency with no rate. */
@@ -140,7 +212,7 @@ export function portfolioRisk(
         lossToStopPct: lossPct,
         overStockCap: weight !== null && weight > rules.maxStockPct,
         overRiskPerTrade: lossPct !== null && lossPct > rules.riskPerTradePct,
-        ...priceSwings(p.closes),
+        ...priceSwings(p.closes?.map((c) => c.close)),
       };
     }),
     sectors: [...bySector.entries()]
@@ -150,6 +222,7 @@ export function portfolioRisk(
       })
       .sort((a, b) => b.valueJpy - a.valueJpy),
     unpriced: priced.filter((x) => x.value === null).map((x) => x.p.ticker),
+    correlated: correlatedPairs(positions),
   };
 }
 

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { portfolioRisk, priceSwings, sizeForRisk, splitIntoSteps, SWING_DAYS, toJpy, type RiskPositionInput } from './risk';
+import { correlatedPairs, CORRELATION_MAX_PAIRS, portfolioRisk, priceSwings, returnCorrelation, sizeForRisk, splitIntoSteps, SWING_DAYS, toJpy, type DatedClose, type RiskPositionInput } from './risk';
+
+/** Closes on consecutive calendar days from 2026-01-01 */
+const dated = (closes: number[], skip: (i: number) => boolean = () => false): DatedClose[] =>
+  closes.map((close, i) => ({ date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(), close })).filter((_, i) => !skip(i));
 
 const rules = { riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 };
 const pos = (over: Partial<RiskPositionInput>): RiskPositionInput => ({
@@ -113,9 +117,49 @@ describe('priceSwings (price swings over the past year)', () => {
 
   it('portfolioRisk carries the swings per position', () => {
     const r = portfolioRisk(
-      [{ ticker: '7203.T', sector: null, sharesHeld: 100, price: 117, currency: 'JPY', stop: 90, closes: [...Array(56).fill(100), 120, 90, 130, 117, 117] }],
+      [{ ticker: '7203.T', sector: null, sharesHeld: 100, price: 117, currency: 'JPY', stop: 90, closes: dated([...Array(56).fill(100), 120, 90, 130, 117, 117]) }],
       0, null, { riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 }
     );
     expect(r.positions[0]!.worstDrop).toBeCloseTo(-0.25, 10);
+  });
+});
+
+describe('returnCorrelation and correlatedPairs (holdings that move together)', () => {
+  // A wiggly series and transforms of it
+  const base = Array.from({ length: 120 }, (_, i) => 100 * Math.exp(0.02 * Math.sin(i * 1.7) + 0.01 * Math.cos(i * 0.9)));
+  const twin = base.map((x) => x * 3);
+  const mirror = base.map((x) => 10_000 / x);
+
+  it('is 1 for the same moves, −1 for opposite moves', () => {
+    expect(returnCorrelation(dated(base), dated(twin))).toBeCloseTo(1, 10);
+    expect(returnCorrelation(dated(base), dated(mirror))).toBeCloseTo(-1, 10);
+  });
+
+  it('uses only dates both traded (a market holiday on one side is skipped, not misaligned)', () => {
+    const withHoliday = dated(twin, (i) => i === 50);
+    expect(returnCorrelation(dated(base), withHoliday)).toBeCloseTo(1, 10);
+  });
+
+  it('is null with too little shared history or no movement', () => {
+    expect(returnCorrelation(dated(base.slice(0, 40)), dated(twin.slice(0, 40)))).toBeNull();
+    expect(returnCorrelation(dated(Array(100).fill(5)), dated(twin.slice(0, 100)))).toBeNull();
+    expect(returnCorrelation(null, dated(twin))).toBeNull();
+  });
+
+  it('lists pairs at 0.7 or more, highest first, each pair once', () => {
+    const pairs = correlatedPairs([
+      { ticker: 'A', closes: dated(base) },
+      { ticker: 'B', closes: dated(twin) },
+      { ticker: 'C', closes: dated(mirror) },
+      { ticker: 'A', closes: dated(base) },
+      { ticker: 'D', closes: null },
+    ]);
+    expect(pairs.map((p) => [p.a, p.b])).toEqual([['A', 'B']]);
+    expect(pairs[0]!.correlation).toBeCloseTo(1, 10);
+  });
+
+  it('keeps at most five pairs', () => {
+    const many = Array.from({ length: 5 }, (_, k) => ({ ticker: `T${k}`, closes: dated(base.map((x) => x * (k + 1))) }));
+    expect(correlatedPairs(many)).toHaveLength(CORRELATION_MAX_PAIRS);
   });
 });

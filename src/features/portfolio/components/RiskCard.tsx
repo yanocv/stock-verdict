@@ -107,6 +107,18 @@ export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props
           </div>
         )}
 
+        {risk.correlated.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground">{t('riskCorrTitle')}</p>
+            <ul className="list-disc pl-5 text-sm space-y-0.5">
+              {risk.correlated.map((c) => (
+                <li key={`${c.a}-${c.b}`}>{t('riskCorrLine', { a: c.a, b: c.b, value: c.correlation.toFixed(2) })}</li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">{t('riskCorrNote')}</p>
+          </div>
+        )}
+
         {risk.unpriced.length > 0 && <p className="text-xs text-muted-foreground">{t('riskUnpriced', { tickers: risk.unpriced.join(', ') })}</p>}
         {usdJpy !== null && <p className="text-xs text-muted-foreground">{t('riskFx', { rate: usdJpy.toFixed(2) })}</p>}
 
