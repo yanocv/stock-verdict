@@ -90,11 +90,16 @@ export const useWatchlistStore = create<WatchlistState>((set, get) => ({
  * Handles hydration from localStorage automatically.
  */
 export function useWatchlist() {
-  const { entries, hydrated, add, remove, update, has, _hydrate } = useWatchlistStore();
+  const { entries, hydrated, add, remove, update, _hydrate } = useWatchlistStore();
 
   useEffect(() => {
     if (!hydrated) {_hydrate();}
   }, [hydrated, _hydrate]);
+
+  // Read from `entries`, not the store's own `has` (which reads live state
+  // through get()): the React Compiler caches a call whose function and
+  // arguments haven't changed, so a getter like that would keep a stale answer.
+  const has = useCallback((ticker: string) => entries.some((e) => e.ticker === ticker), [entries]);
 
   const toggle = useCallback(
     (entry: Omit<WatchlistEntry, 'addedAt'>) => {

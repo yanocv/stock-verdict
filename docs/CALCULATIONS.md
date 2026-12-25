@@ -684,6 +684,7 @@ Shown on the portfolio page ("Portfolio value and risk"); no verdict uses it.
 | Per sector ("theme cap") | 30% | sector weight > 30% |
 
   A flag is a line in the card stating the level against the user's own limit ("7203.T is 30.0% of your portfolio, above your 20.0% limit per stock"), never an instruction to sell (FIEA).
+- **Price swings over the past year** (since 2026-12-25, ENGINE_SPEC 5c later items; `priceSwings`): per open position, from the last 253 daily closes (`SWING_DAYS` 252 returns; Yahoo price history, fetched when the page loads or the check runs). **Volatility** = sample standard deviation of daily log returns × √252. **Worst drop** = the largest fall from a high to a later low within that year (e.g. −32%). Both are blank with fewer than 60 returns (`SWING_MIN_RETURNS`) or when Yahoo sends no history. Display only, with the note that they describe the past; no limit, flag or verdict uses them. Checked 2026-12-25 on live data: Toyota 35% / −32%, Apple 25% / −13%.
 
 **Position size** (`sizeForRisk`; shown on the verdict card since 2026-12-10, §11.2): shares = the smaller of (total × risk per position) ÷ (price × stop %) and (total × per-stock limit) ÷ price, in yen, rounded down to the lot (100 shares for Tokyo, 1 elsewhere). Example: total ¥10M, 1%, 22.5% sizing stop (below), price ¥3,000 → ¥100,000 ÷ ¥675 = 148 → **100 shares** (cost ¥300,000, loss at the sizing stop ¥67,500).
 
