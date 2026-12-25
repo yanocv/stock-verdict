@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useWatchlist, useWatchlistStore } from './useWatchlist';
+import { readWatchlist, useWatchlist, useWatchlistStore } from './useWatchlist';
 
 // ── localStorage mock ──────────────────────────────────────────────────────────
 const storage: Record<string, string> = {};
@@ -150,5 +150,33 @@ describe('useWatchlist', () => {
     expect(result.current.entries).toHaveLength(2);
     expect(result.current.has('AAPL')).toBe(true);
     expect(result.current.has('7203.T')).toBe(true);
+  });
+});
+
+describe('readWatchlist (what this browser saved)', () => {
+  it('keeps good entries, gives odd fields their default, drops entries without a ticker and repeats', () => {
+    const saved = [
+      { ticker: 'AAPL', name: 'Apple Inc.', addedAt: '2026-12-01T00:00:00Z', notes: '', tags: ['US', 'nope'], targetBuyPrice: 180, targetSellPrice: null },
+      { ticker: '7203.T', name: 42, tags: 'JP', targetBuyPrice: 'cheap', targetSellPrice: Number.NaN },
+      { name: 'No ticker' },
+      { ticker: 'AAPL', name: 'Apple again' },
+      null,
+      'MSFT',
+    ];
+    expect(readWatchlist(saved)).toEqual([
+      { ticker: 'AAPL', name: 'Apple Inc.', addedAt: '2026-12-01T00:00:00Z', notes: '', tags: ['US'], targetBuyPrice: 180, targetSellPrice: null },
+      { ticker: '7203.T', name: '7203.T', addedAt: '', notes: '', tags: [], targetBuyPrice: null, targetSellPrice: null },
+    ]);
+  });
+
+  it('anything but a list is an empty watchlist', () => {
+    expect(readWatchlist({ AAPL: true })).toEqual([]);
+    expect(readWatchlist(null)).toEqual([]);
+  });
+
+  it('a broken saved value opens as an empty watchlist instead of breaking the page', () => {
+    storage['sv-watchlist-v1'] = '[{"ticker":"AAPL"},';
+    const { result } = renderHook(() => useWatchlist());
+    expect(result.current.entries).toEqual([]);
   });
 });
