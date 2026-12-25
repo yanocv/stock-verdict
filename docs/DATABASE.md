@@ -140,7 +140,7 @@ erDiagram
     }
 ```
 
-`user_rules` has no relations yet: there is one user. With sign-in, a `users` table arrives and `user_id` is added to `user_rules`, `watchlist_items`, `positions` and `alert_rules`.
+Since 2026-12-25 (#32) `users` exists and `positions`, `user_rules` and `daily_checks` carry `user_id` (see the account tables below); `watchlist_items` and `alert_rules` get theirs when they are built.
 
 ### 1a. Portfolio tables as built (2026-12-09, step 5b)
 
@@ -150,7 +150,7 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 |---|---|---|
 | `positions` | id, ticker, account (`nisa` / `taxable`), buy_price, shares, bought_on, peak_price, **last_verdict**, status, closed_on, **notes** | `last_verdict` added: the verdict at the previous daily check, so a change can be reported. No foreign key to `stocks` yet: a position can be entered before the stock has been analysed |
 | `position_sales` | id, position_id, sold_on, shares, price | as drawn |
-| `user_rules` | id (always 1), stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at; since 2026-12-10 (5c): risk_per_trade_pct (0.01), max_stock_pct (0.2), max_sector_pct (0.3, the diagram's theme_limit_pct), cash_jpy (0) | mode and language come with the settings screen. Cash is kept here because there is one user; it moves to its own table with accounts |
+| `user_rules` | id (always 1 until 2026-12-25; now from a sequence, one row per member), stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at; since 2026-12-10 (5c): risk_per_trade_pct (0.01), max_stock_pct (0.2), max_sector_pct (0.3, the diagram's theme_limit_pct), cash_jpy (0) | mode and language come with the settings screen. Cash is kept here because there is one user; it moves to its own table with accounts |
 | `alerts` | id, position_id, verdict_id, **type**, **details_json**, triggered_at, read_at | No `alert_rules` table yet: every position gets the same checks, and `type` names the rule (stop-loss, take-profit-1, take-profit-2, trailing-stop, verdict-change). `alert_rules` arrives with the watchlist alerts (buy level, results). `details_json` (price, level, shares, verdict before and after) replaces the stored `message`; the text is written in the user's language when shown |
 
 | `daily_checks` (2026-12-10) | id, checked_at, trigger (`auto` / `manual`), positions_checked, alerts, no_price_json | Not in the diagram: one row per run of the daily check, so the page knows when the next automatic check is due (CALCULATIONS §11) |
@@ -176,6 +176,19 @@ A unique index on `alerts (position_id, type)` for every type except verdict-cha
 | `api_usage` | id, at, purpose, ticker, model, input_tokens, output_tokens, web_searches, cost_usd, ok | Every paid API call, successful or not, for the budget guard and cost history |
 
 `verdict_inputs` also has `research_json`: the research a verdict used.
+
+### Account tables (added 2026-12-25, #32; Better Auth)
+
+| Table | Columns | Purpose |
+|---|---|---|
+| `users` | id, name, email (unique), email_verified, image, language (en / ja / pt), created_at, updated_at | One row per member |
+| `sessions` | id, user_id → users, token (unique), expires_at, ip_address, user_agent, created_at, updated_at | One row per logged-in device; deleted on log-out and on a password reset |
+| `auth_accounts` | id, user_id → users, account_id, provider_id (`credential` or `google`), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, password (hashed), created_at, updated_at | How a member logs in: the password hash, or the Google link |
+| `verifications` | id, identifier, value, expires_at, created_at, updated_at | One-time tokens for the address check and the password reset |
+
+**Member data (2026-12-25):** `positions`, `user_rules` and `daily_checks` have `user_id → users` (`ON DELETE CASCADE`); `position_sales` and `alerts` belong to a member through their position and are deleted with it (`ON DELETE CASCADE` on `position_id`). A row with no `user_id` is the local workspace: what was saved before accounts, and what the local app saves when nobody is signed in. Indexes: `positions_by_user (user_id, status)`, `checks_by_user (user_id, checked_at)`, unique `rules_per_user (user_id)`, and `rules_local`, which allows one rules row without a member. An existing database is changed on open by `UPGRADES` in `schema.ts`, after `ADDED_COLUMNS`: each step checks first, so it runs once (user_rules loses its `CHECK (id = 1)` and gets an id sequence starting at 2; the two position foreign keys are recreated with `ON DELETE CASCADE`). `claimLocalWorkspace` moves the local workspace to one member (CALCULATIONS §14).
+
+Better Auth reads and writes these through its own pool on the same `DATABASE_URL` ([`src/lib/auth/auth.ts`](../src/lib/auth/auth.ts) maps its models and fields to these snake_case names; a test checks with Better Auth's migration planner that nothing is missing). Unlike the other tables, the times are `TIMESTAMPTZ`, since Better Auth passes dates. Deleting a user deletes their sessions and logins (`ON DELETE CASCADE`). The watchlist (still in the browser) and verdict history per member come later. `npm run db:copy` and `db:push` copy the account tables first.
 
 ## 2. Why it looks like this
 

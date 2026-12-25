@@ -657,7 +657,7 @@ Since 2026-12-04 the report ends with **official figures vs Yahoo** for the hand
 
 Built: the tables, the check, the `/portfolio` page with its API (step 2), and the automatic check (step 3). Nothing here changes any verdict.
 
-**Where it runs:** the portfolio API (`/api/portfolio`, `/sales`, `/rules`, `/alerts`, `/check`; opening the page calls `GET /api/portfolio`, which runs the automatic check first when it is due) answers only outside production, like the debug routes, because there is no sign-in yet. Positions live in the local database (§8).
+**Where it runs:** the portfolio API (`/api/portfolio`, `/sales`, `/rules`, `/alerts`, `/check`; opening the page calls `GET /api/portfolio`, which runs the automatic check first when it is due) answers only outside production, like the debug routes, because sign-in isn't on the live site yet. Positions live in the local database (§8); each request sees only the signed-in member's portfolio, or the local workspace when nobody is signed in (§14).
 
 **Positions** ([`db/portfolioStore.ts`](../src/lib/db/portfolioStore.ts)). A position records ticker (normalised: `7203` → `7203.T`), account (`nisa` or `taxable`), buy price, shares bought, date, the highest price since buying (starts at the buy price) and the verdict at the last check (or when bought). Sales are recorded separately. Shares held = shares bought − shares sold. A sale of more than the shares held is refused, and the position closes when none are left.
 
@@ -827,3 +827,20 @@ The same cohorts (signal "every stock") judged with different stops (`STOP_VARIA
 | No stop | +1.4% | +3.1% | 0% | — |
 
 What it says, with survivorship bias in mind (every stop looks worse than it was): the −15% daily stop sold more than a third of positions within a year, and most of them recovered. Checking on weekly closes or widening to −20% gives back 3–6 points a year while the basket's worst drawdown barely changes (−21.7% → −22.5%), because the stop mostly sold stocks that came back, not the ones that sank further. A tight trailing stop is the worst rule here. **Owner decision 2026-12-10:** −20% on weekly closes everywhere (`verdict.stopLossPct` 0.2, `verdict.stopBasis` 'weekly' in `params.ts`): the app's default rule (`DEFAULT_USER_RULES.stopLossPct`), the downside in the 2 : 1 gate, the exit levels, "your size" (sized on the stop plus `weeklyStopSizingBuffer` 2.5 points, §11.2) and the track record's rules (§12, dated in `track/rulesHistory.ts`; changed before the first counted cohort).
+
+## 14. Accounts and sign-in ([`auth/auth.ts`](../src/lib/auth/auth.ts), since 2026-12-25, #32; **local only**)
+
+Better Auth 1.7 on our own Postgres (02 Tech Stack), tables in [DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md). Off on the live site: `ACCOUNTS_ENABLED` ([`localFeatures.ts`](../src/lib/localFeatures.ts)) is the same rule as the portfolio's for now, and `/api/auth/*` answers 404 while it is off or there is no database. It becomes an environment switch once Neon and an email service are set up. No screens yet.
+
+- **Sign-up:** name, email, password of at least **8** characters (`MIN_PASSWORD_LENGTH`); stored as a hash in `auth_accounts`. Language `en` by default (`users.language`).
+- **Address check before the first login** (§3-1): sign-up sends a link; logging in before it is opened is refused (403). Opening the link confirms the address and logs the member in. Links work for **1 hour** (`LINK_HOURS`).
+- **Session:** **30 days after the last visit** (`SESSION_DAYS`), renewed at most once a day (`SESSION_RENEW_DAYS`), owner decision #10. No "keep me logged in" choice.
+- **Password reset:** a link by email; setting the new password **ends every session** of that member (`revokeSessionsOnPasswordReset`).
+- **Google:** turned on only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
+- **Email:** no email service is chosen yet; locally the link is written to the server log (`logMailer`, "[auth] no email service, open this link: …"). Tests read it from memory (`memoryMailer`).
+- **Secret:** `BETTER_AUTH_SECRET` signs the cookies; locally a fixed development secret is used when it isn't set (never on the live site, where accounts are off). `BETTER_AUTH_URL` is the app's address (default `http://localhost:3000`).
+- **Whose portfolio:** positions (with their sales and alerts), the exit rules, the cash and the daily-check runs carry the member's `user_id`; rows without one are the **local workspace**, the portfolio as it was before accounts. Every portfolio request reads the session cookie (`portfolioStoreFor`, [`portfolio/storeFor.ts`](../src/lib/portfolio/storeFor.ts)): signed in → only that member's rows; not signed in → the local workspace (local only, so it is the owner's own machine). `createPortfolioStore(db, now, userId)` limits every read and write to that owner: another member's position reads as missing, so it can't be sold, checked or have its alerts marked read (tested in `portfolioStore.test.ts`). Each member has one rules row; without one the defaults apply (§11).
+- **Moving the local workspace to an account:** `claimLocalWorkspace(db, userId)` gives every local position (with its sales and alerts) and check run to one member in one transaction; the local rules and cash move only when the member has no rules of their own. Running it again moves nothing. Not called by any screen yet: it is for the owner's first account.
+- **Deleting a member** deletes their sessions, logins, positions, sales, alerts, rules and check runs (`ON DELETE CASCADE`).
+- **Not built yet** (next steps of #32 and #33): the watchlist in the database (it is still in the browser), verdict history per member; the screens; terms acceptance at sign-up; log out on all devices and password again before sensitive changes (§3-1); 5 wrong passwords → 15-minute lock, rate limits per address, CAPTCHA and the invite code (§6).
+
