@@ -8,7 +8,7 @@ Next.js app that turns one ticker (US like `AAPL`, Tokyo like `7203` / `7203.T`)
 - `docs/01-requirements.md`, `docs/03-business-flow.md` — what the product does (the numbered doc set is the source of truth)
 - `docs/CALCULATIONS.md` — how the system calculates everything today (as built), step by step
 - `docs/DATA_PLAN.md` — proposal (2026-12-03): calculate every ratio ourselves from raw figures, compare with official sources (EDINET, J-Quants Free, SEC EDGAR)
-- `docs/DATABASE.md` — ER diagram (Mermaid) for the SQLite database: verdict log first, then watchlist, positions, rules, alerts
+- `docs/DATABASE.md` — ER diagram (Mermaid) for the Postgres database: verdict log first, then watchlist, positions, rules, alerts; engine and setup in §5
 - `docs/ENGINE_SPEC.md` — source of truth for the verdict engine plans: current gaps, planned layers and gate order, owner decisions (§8, §9.6, §10.4), investing principles (§10), **the plan (§10.3)**
 - `docs/archive/` — retired docs (old summary, features, philosophy, parameters, pitch, knowledge base): background only; where they disagree with the numbered docs, ENGINE_SPEC or the code, those win
 
@@ -27,21 +27,23 @@ Node 24 (see `engines`).
 
 ```sh
 npm ci
+npm run db:up       # Postgres 17 in Docker (docker-compose.yml, port 5433); DATABASE_URL in .env.local; db:down stops it
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 0 warnings)
 npm run typecheck
-npm run test:run    # vitest; 826 tests as of 2026-12-25
+npm run test:run    # vitest; 831 tests as of 2026-12-25
 npm run test:e2e    # Playwright (#53): main flows in Chromium against a production build on port 3200 (builds first; E2E_SKIP_BUILD=1 reuses the last build); every /api call answered from data/demo/ + e2e/fixtures/, no live Yahoo or AI; a console error or hydration warning fails a test; first run: npx playwright install chromium
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md
 npm run demo-snapshot  # refresh the saved demo data in data/demo/ (committed): Nikkei scan + full analysis of 7203.T, 6762.T, 4751.T, AAPL, 7011.T (`DEMO_ONLY=7011.T` saves only the named stocks, no scan); the live site falls back to it when Yahoo fails or takes >10 s, and the screener opens on the saved scan, with Run a new scan also on the live site since 2026-12-24 (`SCREENER_SOURCE=saved` turns it off; CALCULATIONS §1.2)
 npm run cohort      # TOPIX track record: on the first trading day of each month (after the 15:30 close), log the screener's BUYs as that month's cohort (COHORT_PILOT=1: pilot, not counted)
 npm run track-record  # judge every cohort vs TOPIX by the fixed rules → data/track/track-record.md
+npm run db:copy       # once: copies the old SQLite file data/kabucheck.db into an empty Postgres, keeping every id (DATABASE.md §5)
 npm run backtest      # price-only signals (falling, momentum) and stop rules on today's Nikkei 225, 6 years, by the TOPIX rules → data/backtest/price-signals.md (~40 s)
 npm run sec-check     # SEC EDGAR (US 10-K) vs Yahoo for 30 large US companies → data/sec/check.md; no key (SEC_USER_AGENT optional); SEC_TICKERS=AAPL,MSFT for a few
 npm run edinet-check  # EDINET (official annual reports) vs Yahoo → data/edinet/check.md; also saves the figures the verdict uses to correct Yahoo (rerun after the June filing season); needs EDINET_API_KEY; EDINET_TICKERS=7203,8253 for a few
 ```
 
-Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI summary and AI research are skipped without it; research has its own budget settings, see `.env.example`); `ANTHROPIC_MODEL` defaults to `claude-haiku-5-5`. `EDINET_API_KEY` (free, optional) is for `npm run edinet-check`.
+Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI summary and AI research are skipped without it; research has its own budget settings, see `.env.example`); `ANTHROPIC_MODEL` defaults to `claude-haiku-5-5`. `EDINET_API_KEY` (free, optional) is for `npm run edinet-check`. `DATABASE_URL` (address in `.env.example`): without it the app runs with no database; the scripts read only this one value from `.env.local`.
 
 ## Code map
 
@@ -49,7 +51,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Lenses and filters: `scoring/buffettScore.ts`, `grahamScore.ts`, `lynchScore.ts`, `japanFilter.ts` (6 TOPIX gates), `macroRegime.ts`, `macroScore.ts`
 - Formulas: `src/lib/formulas/` — `cyclical.ts` (cyclical industries: lower of trailing EPS and 3–5-year average, no forecasts, zero growth), `ownRatios.ts` (every ratio calculated by us from raw figures: 12-month EPS from quarters, P/E, P/B, ROE, margins, weekly beta vs TOPIX/S&P 500; `dataChecks` compares each with Yahoo's), `fairValue.ts` (`estimateFairValue`: method choice, P/B–ROE for financials, sanity cap; the fair value the verdict uses), `dcfAdvanced.ts` (`runAdvancedDCFForStock`, cash-flow base, risk-free rate per market, growth estimate + fade, ADR currency check), `indexTrend.ts`, `valuation.ts`, `rsi.ts`, `health.ts`, `ratios.ts`
 - AI research: `src/lib/research/` — `researchService.ts` (Claude Opus 5.5 + web search + strict `report_research` tool; drops events whose source wasn't retrieved), `getResearch.ts` (cache, budget guard, wait/pending), `eventAdjustment.ts` (events → fair value by fixed rules), `pricing.ts`; UI `features/verdict/components/KnownEventsCard.tsx`; SDK `@anthropic-ai/sdk` 1.x
-- Database: `src/lib/db/` — `instances.ts` (shared handles; null if the DB can't open), `researchStore.ts`, `schema.ts` (`ADDED_COLUMNS` for columns added to existing tables), `portfolioStore.ts`, `verdictLog.ts` (`openVerdictLog`, append-only verdict log on Node's built-in `node:sqlite`; file `data/kabucheck.db`, git-ignored)
+- Database (Postgres 17 since 2026-12-25, DATABASE.md §5): `src/lib/db/` — `client.ts` (`Db` interface: `query` with `$1` placeholders, `exec`, `transaction`; `openPostgres` on `pg`; `loadDatabaseUrl` for scripts; `num` because `pg` returns BIGINT/COUNT/SUM as text), `schema.ts` (`SCHEMA`, `applySchema` under an advisory lock, `ADDED_COLUMNS` via `ADD COLUMN IF NOT EXISTS`), `instances.ts` (one shared pool from `DATABASE_URL`; `getVerdictLog()` etc. return promises, null without a database; `scriptDb`, `closeDb` for scripts), stores `createVerdictLog` (append-only, trigger), `createResearchStore`, `createPortfolioStore`, `createTrackStore`, `createEdinetStore`, `createSecStore` (every method async), `copyFromSqlite.ts` (`npm run db:copy`, runner `src/scripts/dbCopy.run.ts` via `vitest.db.config.mts`); tests use `testDb.ts` (`openTestDb`: PGlite in the test process, one per file, `resetTestDb` between tests; never imported by app code)
 - Portfolio (step 5b): `src/lib/portfolio/dailyCheck.ts` (`checkPosition`: stop-loss, take-profit 1–2, trailing stop, verdict change against the user's rules), `runDailyCheck.ts` (all open positions vs the latest logged verdict; `autoCheckIfDue` runs it when the page opens after a market close), `src/lib/markets/marketClose.ts` (Tokyo 15:30 / New York 16:00 closes; `finishedBars`); `risk.ts` (5c: value in yen incl. cash, loss if every stop is hit, stock and sector weights vs the user's limits, `sizeForRisk`), `positionSize.ts` ("your size" on BUY cards via `api/portfolio/size` and `usePositionSize`; split into steps when falling); falling = price under both moving averages (`scoring/trend.ts`); `portfolioView.ts` (what the page shows), `requests.ts` (zod bodies); store `src/lib/db/portfolioStore.ts`; prices `services/quoteService.ts`; page `src/app/(member)/portfolio`, cards and hooks `src/features/portfolio/`; CALCULATIONS §11. API `api/portfolio/*` is local only (404 in production, no sign-in yet). No scheduled run or notifications (5b options B/C not chosen)
 - TOPIX track record: `src/lib/track/` — `evaluate.ts` (fixed rules of ENGINE_SPEC §10.5: next-day entry, −15% stop, 0.1% per side, 6/12 months vs 1306.T; `summarize` judges only after 12 finished cohorts and 30 BUYs), `report.ts`, `trackRecord.ts` (`buildTrackRecord`, shared by the page and the script); page `src/app/(member)/track-record` + `api/track-record` (local only), cards and hook `src/features/track-record/` (#28: `TrackRecordView` with tiles `TrackTiles`, `CohortCard`, sticky `TrackRulesCard` / `TrackWhyCard`; `trackTiles` in `utils.ts`); rules dates in `track/rulesHistory.ts`; store `db/trackStore.ts`; prices `services/adjustedPrices.ts`; runners `src/scripts/trackCohort.run.ts`, `trackRecord.run.ts` via `vitest.track.config.mts`; CALCULATIONS §12
 - EDINET (official Japanese filings): `src/lib/edinet/` — `client.ts` (API v2: daily lists, type=5 CSV ZIP, `secCodeOf`), `zip.ts`, `xbrlCsv.ts` (`extractFigures`: element IDs per standard), `sync.ts` (`syncIndex` 400 days, `annualFigures`, `checkAgainstYahoo` within 1%), `report.ts`, `apply.ts` (`applyFiling`: saved filing's net income, equity, operating cash flow replace Yahoo's when >1% apart; called by `analyzeStock`, CALCULATIONS §2.3.1; `EDINET_CORRECTIONS=false` turns it off); `durability.ts` (`durabilityOf`: 5-year table 経営指標等; loss in ≥2 of 5 years → at most WAIT; `filingYears` feed the cyclical average; CALCULATIONS §2.3.2; card `features/verdict/components/DurabilityCard.tsx`); store `db/edinetStore.ts` (`latestSavedAnnual`); runner `src/scripts/edinetCheck.run.ts` via `vitest.edinet.config.mts`; CALCULATIONS §2.3
@@ -74,6 +76,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 - Missing data is `null` and must stay neutral in scoring; it lowers confidence and is listed in `verdict.missingData`
 - Per-share fair value: use `estimateFairValue(...).value` (not `dcfAnalysis.baseCase` directly); never mix statement currency and price currency (`getCurrencyMismatch`)
 - Tests that hit live Yahoo need `// @vitest-environment node` (the default jsdom environment blocks the requests with CORS)
+- Tests that touch the database use `openTestDb()` from `src/lib/db/testDb.ts` (in-process Postgres; open once per file in `beforeAll`, `resetTestDb` in `beforeEach`) with `// @vitest-environment node`; never a real `DATABASE_URL`. Every store call returns a promise: await it
 - Tests sit next to the code (`*.test.ts`); end-to-end tests in `e2e/` (`*.spec.ts`, import `test` / `expect` from `e2e/fixtures.ts`, which mocks the API and fails on console errors; check words via the message files, values via the saved demo data, never live prices). A page that calls a new `/api` route needs a fixture there, or its tests fail
 - On Windows, run vitest from the path with an uppercase drive letter (`C:/Users/...`). From `c:/...` every suite fails with "Cannot read properties of undefined (reading 'config')" because vitest gets loaded twice
 - Balance sheet: use `completeBalanceSheet(stockData.balanceSheet, history)`; the raw snapshot has 0 for equity, assets and liabilities
@@ -84,7 +87,7 @@ What was built and decided before 2026-12-10, in order: `docs/archive/STATE_LOG.
 
 ## Next
 
-The plan and its status live in `docs/ENGINE_SPEC.md` §10.3 (approved by the owner). In short: verdict log in SQLite (decision journal) → backtest harness (price-only signals first) → Quality / Value / Expectations split with gates → position and portfolio layers.
+The plan and its status live in `docs/ENGINE_SPEC.md` §10.3 (approved by the owner). In short: verdict log in the database (decision journal) → backtest harness (price-only signals first) → Quality / Value / Expectations split with gates → position and portfolio layers.
 
 Diagrams (owner request, 2026-10-25):
 - ER diagram: draw it when the database and backend work starts (verdict log, watchlist, positions, alerts, rules). Screen list, transitions and screen contents: `docs/04-screen-transitions.md` (draft 2026-12-10); Figma designs follow in 05 Design (there is no `docs/design/` folder).

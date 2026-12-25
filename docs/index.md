@@ -45,7 +45,7 @@ flowchart LR
 
 ## Built with
 
-Next.js · TypeScript · Tailwind CSS · TanStack Query · Zod · Vitest · SQLite · Claude API · VitePress
+Next.js · TypeScript · Tailwind CSS · TanStack Query · Zod · Vitest · PostgreSQL · Claude API · VitePress
 
 ::: info Disclaimer
 KabuCheck provides information, not financial advice.
