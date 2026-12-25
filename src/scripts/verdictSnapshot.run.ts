@@ -30,7 +30,7 @@ import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { analyzeStock, fetchIndexPrices, fetchStockInputs, marketInputs, type MarketInputs } from '@/lib/analysis/analyzeStock';
 import {
   checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
-  comparisonFile, formatCoverageAlerts, formatOfficialChecks, formatSplitComparison, pickBaseSnapshot, toSnapshotRow,
+  comparisonFile, formatCoverageAlerts, formatOfficialChecks, formatSources, formatSplitComparison, pickBaseSnapshot, toSnapshotRow,
   type OfficialCheck, type Snapshot, type SnapshotRow, type SplitPair,
 } from '@/lib/snapshot/verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
@@ -45,6 +45,8 @@ const RETRY_DELAY_MS = 2000;
 const SPLIT = process.env.SNAPSHOT_SPLIT === '1';
 const SPLIT_PARAMS = { ...DEFAULT_ENGINE_PARAMS, split: { ...DEFAULT_ENGINE_PARAMS.split, enabled: true } };
 const splitPairs: SplitPair[] = [];
+// Stocks whose verdict used a saved annual report (the five-year record), for the report header
+let withFiling = 0;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -53,6 +55,7 @@ async function analyzeOne(ticker: string, name: string, sector: string, market: 
     try {
       const inputs = await fetchStockInputs(ticker);
       const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
+      if (analysis.durability) {withFiling++;}
       if (SPLIT) {
         const split = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector, engineParams: SPLIT_PARAMS });
         splitPairs.push({ ticker, name: analysis.overview.name ?? name, off: analysis.verdict, on: split.verdict });
@@ -77,7 +80,8 @@ afterAll(closeDb);
 
 it('verdict snapshot', async () => {
   // Saved EDINET filings and the SEC cache feed the verdict (CALCULATIONS §2.3.1), as on the stock page
-  await scriptDb(false);
+  // vitest hides console warnings, so the report itself says whether the database was there
+  const database = (await scriptDb(false)) !== null;
   const only = process.env.SNAPSHOT_TICKERS?.split(',').map((t) => t.trim()).filter(Boolean);
   const universe = only?.length
     ? only.map((t) => NIKKEI_UNIVERSE.find((u) => u.ticker === t) ?? { ticker: t, name: t, sector: '' })
@@ -93,7 +97,7 @@ it('verdict snapshot', async () => {
   }
 
   const takenAt = new Date().toISOString();
-  const snapshot: Snapshot = { takenAt, rows };
+  const snapshot: Snapshot = { takenAt, rows, sources: { database, filings: withFiling } };
   mkdirSync(DIR, { recursive: true });
   const file = `${takenAt.replace(/[:.]/g, '-')}${only?.length ? '-partial' : ''}.json`;
   writeFileSync(path.join(DIR, file), JSON.stringify(snapshot, null, 1));
@@ -105,7 +109,7 @@ it('verdict snapshot', async () => {
     ? only?.length ? { ...prev.snapshot, rows: prev.snapshot.rows.filter((r) => tickers.has(r.ticker)) } : prev.snapshot
     : null;
   // Missing-field alerts go first: a broken source explains many changes at once (step 5aa)
-  const alerts = formatCoverageAlerts(coverageAlerts(base, snapshot));
+  const alerts = formatSources(snapshot.sources, prev?.snapshot.sources) + formatCoverageAlerts(coverageAlerts(base, snapshot));
   let report: string;
   if (prev && base) {
     report = `Snapshot ${file} compared with ${prev.file}\n\n${alerts}` + formatComparison(base, snapshot, compareSnapshots(base, snapshot));
@@ -131,6 +135,6 @@ it('verdict snapshot', async () => {
   writeFileSync(path.join(DIR, comparisonFile(Boolean(only?.length))), report);
   if (SPLIT) {
     splitPairs.sort((a, b) => a.ticker.localeCompare(b.ticker));
-    writeFileSync(path.join(DIR, only?.length ? 'split-comparison-partial.md' : 'split-comparison.md'), formatSplitComparison(splitPairs, takenAt));
+    writeFileSync(path.join(DIR, only?.length ? 'split-comparison-partial.md' : 'split-comparison.md'), formatSplitComparison(splitPairs, takenAt, snapshot.sources));
   }
 }, 30 * 60_000);
