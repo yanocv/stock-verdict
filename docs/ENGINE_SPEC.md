@@ -515,7 +515,8 @@ From `archive/docs_MASTER_PARAMETERS.md` module 6 (owner approved the move, 2026
 2. **Before accounts go live** (#77; `ACCOUNTS_ENABLED` on in production, CALCULATIONS §14):
    - an email service: in production no link is written to the log, so without one nobody can confirm an address or reset a password;
    - `BETTER_AUTH_SECRET` (32 or more random characters) and an `https://` `BETTER_AUTH_URL` set in Vercel; sign-in stays off in production without them (CALCULATIONS §14);
-   - which of the protections in 01 Requirements §6 come first: 5 wrong passwords → 15-minute lock, a CAPTCHA (which service: it needs its own entry in the security headers, CALCULATIONS §1.4), the invite code;
+   - the invite codes in `SIGNUP_INVITE_CODES`, or `REGISTRATION_OPEN=true` (without either nobody can sign up in production). The log-in lock (5 wrong passwords → 15 minutes) and the invite code from 01 Requirements §6 were built on 2026-12-26 (CALCULATIONS §14);
+   - the CAPTCHA (§6): which service; it needs its own keys and an entry in the security headers (CALCULATIONS §1.4);
    - Neon set up and the local data pushed (DATABASE.md §5).
 3. **A rate limit across every server instance** (#73): the app's own limits count per instance (CALCULATIONS §1.4). A rate-limit rule in Vercel's Firewall on `/api/stock` and `/api/screener`, per visitor address, is the hard cap; suggested at the app's own limits (30 a minute, 3 new scans an hour).
 4. **Dependency alerts** (#74): turn on Dependabot alerts and Dependabot security updates in the GitHub repository settings. `.github/dependabot.yml` only proposes version updates, once a week; CI already fails on a high or critical advisory in the app's own packages.
