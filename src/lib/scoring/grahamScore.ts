@@ -53,14 +53,15 @@ export function evaluateGraham(
     explanation: 'Buying near book value provides a margin of safety on assets.',
   });
 
-  // 3. Balance sheet: net cash, or a current ratio above the bar
-  const netCash = balanceSheet.cash - balanceSheet.totalDebt;
+  // 3. Balance sheet: net cash, or a current ratio above the bar. Net cash
+  // needs a known debt figure: unknown debt is not "no debt"
+  const hasNetCash = balanceSheet.totalDebt !== null && balanceSheet.cash - balanceSheet.totalDebt > 0;
   const cr = metrics.currentRatio;
   const crMin = p.grahamCurrentRatioMin;
   checks.push({
     label: `Net cash or current ratio > ${crMin}`,
-    passed: netCash > 0 || (cr !== null && cr > crMin),
-    value: netCash > 0 ? 'Net cash' : cr !== null ? cr.toFixed(2) : 'N/A',
+    passed: hasNetCash || (cr !== null && cr > crMin),
+    value: hasNetCash ? 'Net cash' : cr !== null ? cr.toFixed(2) : 'N/A',
     threshold: `net cash or > ${crMin}`,
     explanation: 'Graham required a strong balance sheet; his current ratio of 2.0 predates modern working-capital management.',
   });

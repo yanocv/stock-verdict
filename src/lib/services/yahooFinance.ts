@@ -2,6 +2,7 @@
 import YahooFinance from 'yahoo-finance2';
 import type { StockOverview, FinancialMetrics, BalanceSheet, IncomeStatement, CalendarData, AnalystConsensus } from '@/types';
 import { classifyCapSize } from '@/lib/classifiers/capSize';
+import { normalizeTicker } from '@/lib/tickers';
 
 export const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 const yahooFinance = yf;
@@ -35,9 +36,8 @@ function numOrNull(value: unknown): number | null {
  * Supports both US tickers (AAPL) and Japanese tickers (7203.T).
  */
 export async function fetchStockData(ticker: string): Promise<YahooStockData> {
-  // Normalize Japanese tickers: "7203" → "7203.T"
-  const normalizedTicker =
-    /^\d{4}$/.test(ticker) ? `${ticker}.T` : ticker.toUpperCase();
+  // Same rule as everywhere else: "7203" → "7203.T", "285A" → "285A.T" (lib/tickers.ts)
+  const normalizedTicker = normalizeTicker(ticker);
 
   // yahoo-finance2's quoteSummary with strict module typing
   const result: any = await yahooFinance.quoteSummary(normalizedTicker, {
@@ -126,12 +126,13 @@ export async function fetchStockData(ticker: string): Promise<YahooStockData> {
   const psRatio: number | null = numOrNull(summary.priceToSalesTrailing12Months);
   const pegRatio: number | null = numOrNull(keyStats.pegRatio);
 
-  // Debt ratios
-  const totalDebt = num(finData.totalDebt) || num(latestBS.longTermDebt);
+  // Debt ratios. Debt Yahoo doesn't send stays null (unknown), not 0: a
+  // missing figure must not make a company look debt-free
+  const totalDebt: number | null = numOrNull(finData.totalDebt) ?? numOrNull(latestBS.longTermDebt);
   const debtToEquity: number | null =
     numOrNull(finData.debtToEquity) !== null
       ? (finData.debtToEquity as number) / 100 // Yahoo returns as percentage
-      : (shareholderEquity > 0 ? totalDebt / shareholderEquity : null);
+      : (shareholderEquity > 0 && totalDebt !== null ? totalDebt / shareholderEquity : null);
   const currentRatio: number | null = numOrNull(finData.currentRatio);
 
   // Dividend

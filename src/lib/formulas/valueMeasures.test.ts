@@ -55,6 +55,11 @@ describe('valueMeasures', () => {
     expect(valueMeasures(input({ pbRatio: null })).pbBelowOne).toBe(false);
   });
 
+  it('gives no EV/EBIT when the debt is unknown', () => {
+    const history = { incomeAnnual: annual.map((y) => ({ ...y, operatingIncome: 330_000 })), incomeQuarterly: [] };
+    expect(valueMeasures(input({ history, balanceSheet: { totalDebt: null, cash: 200_000 } })).evToEbit).toBeNull();
+  });
+
   it('P/E history needs 3 years with a profit and a price near the year end', () => {
     // a loss year and a year with no price within 10 days are left out
     const rows = [year('2023-03-31', -10), year('2024-03-31', 125), year('2025-03-31', 200), year('2026-03-31', 250)];

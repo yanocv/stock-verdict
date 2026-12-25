@@ -46,3 +46,17 @@ describe('completeBalanceSheet', () => {
     expect(completeBalanceSheet(snapshot, { balanceAnnual: [], balanceQuarterly: [] })).toEqual(snapshot);
   });
 });
+
+describe('completeBalanceSheet: unknown debt', () => {
+  const noDebt = { ...snapshot, totalDebt: null };
+
+  it('fills unknown debt (null) from the newest statement', () => {
+    const history = { balanceAnnual: [period('2026-03-31', { totalDebt: 1_200 })], balanceQuarterly: [] };
+    expect(completeBalanceSheet(noDebt, history).totalDebt).toBe(1_200);
+  });
+
+  it('keeps it unknown when no statement has it, never 0', () => {
+    const history = { balanceAnnual: [period('2026-03-31', { shareholderEquity: 5, totalDebt: null })], balanceQuarterly: [] };
+    expect(completeBalanceSheet(noDebt, history).totalDebt).toBeNull();
+  });
+});

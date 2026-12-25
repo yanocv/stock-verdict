@@ -1,6 +1,7 @@
 import type { FinancialMetrics } from '@/types';
 import type { GateResult, JapanFilterResult, JapanFilterOverall } from '@/types';
 import { resolveSectorKey } from '@/lib/benchmarks/industries';
+import { isTokyoTicker } from '@/lib/tickers';
 
 /**
  * TOPIX sector thresholds for the Japan 6-gate filter.
@@ -118,9 +119,9 @@ export function getTopixThresholds(sector: string, industry = ''): TopixSectorTh
   return (key !== undefined ? TOPIX_SECTOR_THRESHOLDS[key] : undefined) ?? DEFAULT_TOPIX_THRESHOLDS;
 }
 
-/** Returns true if the ticker is a Japanese-listed stock (ends in .T or is a 4-digit number) */
+/** Returns true if the ticker is a Japanese-listed stock (ends in .T, or a Tokyo code such as 7203 or 285A; `isTokyoTicker`) */
 export function isJapaneseTicker(ticker: string): boolean {
-  return ticker.endsWith('.T') || /^\d{4}$/.test(ticker);
+  return isTokyoTicker(ticker);
 }
 
 /**
@@ -226,22 +227,23 @@ function evaluateGate2PEG(
 /**
  * Evaluates Gate 3: Debt/Equity vs. sector ceiling.
  *
- * Special rule: net-cash companies (negative netDebt) automatically PASS.
+ * Special rule: net-cash companies (negative netDebt) automatically PASS;
+ * that needs a known debt figure (unknown debt is not "no debt").
  * Hard fail: D/E > 3× sector ceiling (distress territory).
  * Soft fail: D/E above ceiling but below 3× ceiling.
  */
 function evaluateGate3DE(
   de: number | null,
   cash: number,
-  totalDebt: number,
+  totalDebt: number | null,
   thresholds: TopixSectorThresholds
 ): GateResult {
   const gate = 3;
   const name = 'Debt / Equity';
 
   // Net-cash auto-pass (per investment philosophy)
-  const netDebt = totalDebt - cash;
-  if (netDebt < 0) {
+  const netDebt = totalDebt === null ? null : totalDebt - cash;
+  if (netDebt !== null && netDebt < 0) {
     return {
       gate, name, status: 'PASS',
       value: `Net cash: ¥${Math.abs(netDebt / 1e9).toFixed(1)}B`,
@@ -464,7 +466,7 @@ function evaluateGate6RevenueGrowth(
 export function runJapanFilter(
   ticker: string,
   financials: FinancialMetrics,
-  balanceSheet: { cash: number; totalDebt: number },
+  balanceSheet: { cash: number; totalDebt: number | null },
   sector: string,
   industry = ''
 ): JapanFilterResult {

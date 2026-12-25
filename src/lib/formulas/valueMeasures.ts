@@ -91,7 +91,10 @@ export function valueMeasures(input: ValueMeasureInputs): ValueMeasures {
 
   const ebit = twelveMonths(input.history, (p) => p.operatingIncome);
   const evToEbit =
-    usable && ebit !== null && ebit.value > 0 ? (marketValue! + bs.totalDebt - bs.cash) / ebit.value : null;
+    // Enterprise value needs the debt: unknown debt gives no ratio rather than one that reads as debt-free
+    usable && ebit !== null && ebit.value > 0 && bs.totalDebt !== null
+      ? (marketValue! + bs.totalDebt - bs.cash) / ebit.value
+      : null;
 
   const peHistory = input.currencyMismatch ? null : peHistoryOf(input.history, input.priceHistory, sharesOutstanding);
   const peVsHistory =

@@ -101,18 +101,30 @@ describe('missing-field check (step 5aa)', () => {
 
   it('reads presence from the raw inputs', () => {
     const p = fieldPresence({
-      stockData: { financials: { eps: 10, forwardEps: null } },
+      stockData: { financials: { eps: 10, forwardEps: null }, balanceSheet: { totalDebt: null } },
       financialHistory: {
         incomeAnnual: [{ revenue: null, netIncome: 5 }, { revenue: 100, netIncome: null }],
-        balanceAnnual: [{ shareholderEquity: 50 }],
+        balanceAnnual: [{ shareholderEquity: 50, totalDebt: 20 }],
         cashFlowAnnual: [{ operatingCashFlow: 7, capitalExpenditures: null }],
       },
       priceHistory: [],
     } as unknown as Parameters<typeof fieldPresence>[0]);
     expect(p).toEqual({
-      revenue: true, netIncome: true, operatingCashFlow: true, capex: false, equity: true, shares: false,
+      revenue: true, netIncome: true, operatingCashFlow: true, capex: false, equity: true, debt: true, shares: false,
       eps: true, analystEstimate: false, priceHistory: false,
     });
+  });
+
+  it('counts debt as present from the quote or any annual statement, not when both lack it', () => {
+    const presence = (quoteDebt: number | null, statementDebt: number | null) =>
+      fieldPresence({
+        stockData: { financials: { eps: 10 }, balanceSheet: { totalDebt: quoteDebt } },
+        financialHistory: { incomeAnnual: [], balanceAnnual: [{ totalDebt: statementDebt }], cashFlowAnnual: [] },
+        priceHistory: [],
+      } as unknown as Parameters<typeof fieldPresence>[0]).debt;
+    expect(presence(0, null)).toBe(true);
+    expect(presence(null, 5)).toBe(true);
+    expect(presence(null, null)).toBe(false);
   });
 });
 

@@ -14,11 +14,12 @@ const FIELDS = [
 ] as const satisfies ReadonlyArray<keyof BalanceSheet & keyof FinancialPeriod>;
 
 /**
- * Fills balance sheet fields the quote snapshot left at 0 with the most
- * recent value from the statement history (quarterly or annual, whichever is
- * newer). Yahoo's snapshot module returns no balance sheet since Nov 2024, so
- * equity, assets and liabilities arrive as 0; debt and cash come from another
- * module and are kept when present, since they are more current.
+ * Fills balance sheet fields the quote snapshot left at 0 (or, for debt,
+ * null: unknown) with the most recent value from the statement history
+ * (quarterly or annual, whichever is newer). Yahoo's snapshot module returns
+ * no balance sheet since Nov 2024, so equity, assets and liabilities arrive
+ * as 0; debt and cash come from another module and are kept when present,
+ * since they are more current. Debt neither source has stays null.
  */
 export function completeBalanceSheet(
   snapshot: BalanceSheet,
@@ -31,7 +32,8 @@ export function completeBalanceSheet(
 
   const filled = { ...snapshot };
   for (const field of FIELDS) {
-    if (snapshot[field] !== 0) {continue;}
+    const current = snapshot[field];
+    if (current !== 0 && current !== null) {continue;}
     const value = newestFirst.map((p) => p[field]).find((v) => typeof v === 'number' && Number.isFinite(v));
     if (typeof value === 'number') {filled[field] = value;}
   }

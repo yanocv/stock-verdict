@@ -4,10 +4,12 @@
  *
  * Key raw inputs whose coverage across a scan is tracked. On 2026-12-08
  * Yahoo stopped sending `totalRevenue` overnight and revenue went missing for
- * every stock; this makes such a break visible.
+ * every stock; this makes such a break visible. Debt is watched too: a
+ * missing debt figure stays unknown (never "no debt"), so if Yahoo stopped
+ * sending it, D/E would go missing everywhere and this would say so.
  */
 export const KEY_FIELDS = [
-  'revenue', 'netIncome', 'operatingCashFlow', 'capex', 'equity', 'shares', 'eps', 'analystEstimate', 'priceHistory',
+  'revenue', 'netIncome', 'operatingCashFlow', 'capex', 'equity', 'debt', 'shares', 'eps', 'analystEstimate', 'priceHistory',
 ] as const;
 export type KeyField = (typeof KEY_FIELDS)[number];
 
@@ -19,13 +21,19 @@ export const LIVE_COVERAGE_MIN_ROWS = 50;
 
 export interface FieldCoverage { field: KeyField; have: number; of: number; share: number }
 
-/** Share of the rows (failed fetches and rows without field records left out) that have each field; null when none record fields */
+/**
+ * Share of the rows (failed fetches and rows without field records left out)
+ * that have each field; null when none record fields. A field no row records
+ * (added to KEY_FIELDS after an older snapshot was taken) is left out, so it
+ * reads as "not recorded" rather than 0%.
+ */
 export function coverageOf(rows: readonly { fields?: Partial<Record<KeyField, boolean>>; error?: string | null }[]): FieldCoverage[] | null {
   const counted = rows.filter((r) => !r.error && r.fields);
   if (counted.length === 0) {return null;}
-  return KEY_FIELDS.map((field) => {
+  return KEY_FIELDS.flatMap((field) => {
+    if (!counted.some((r) => r.fields !== undefined && field in r.fields)) {return [];}
     const have = counted.filter((r) => r.fields?.[field]).length;
-    return { field, have, of: counted.length, share: have / counted.length };
+    return [{ field, have, of: counted.length, share: have / counted.length }];
   });
 }
 
