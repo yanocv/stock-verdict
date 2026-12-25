@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import type { Verdict } from '@/types';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
-import { DatabaseSync } from 'node:sqlite';
-import { openVerdictLog, hashParams, type VerdictLogEntry } from './verdictLog';
-import { SCHEMA } from './schema';
+import { createVerdictLog, hashParams, type VerdictLogEntry } from './verdictLog';
+import type { Db } from './client';
+import { DB_HOOK_TIMEOUT, openTestDb, resetTestDb } from './testDb';
 
 const verdict: Verdict = {
   recommendation: 'WAIT',
@@ -38,48 +38,65 @@ const clock = () => {
   return () => new Date((t += 60_000));
 };
 
-describe('verdict log (SQLite)', () => {
-  it('saves a verdict and reads it back', () => {
-    const log = openVerdictLog(':memory:', clock());
-    const id = log.save(entry());
-    const v = log.latest('6762.T')!;
+describe('verdict log (Postgres)', () => {
+  let db: Db;
+  beforeAll(async () => {
+    db = await openTestDb();
+  }, DB_HOOK_TIMEOUT);
+  afterAll(async () => {
+    await db.close();
+  });
+  beforeEach(async () => {
+    await resetTestDb(db);
+  }, DB_HOOK_TIMEOUT);
+
+  it('saves a verdict and reads it back', async () => {
+    const log = createVerdictLog(db, clock());
+    const id = await log.save(entry());
+    const v = (await log.latest('6762.T'))!;
     expect(v.id).toBe(id);
     expect(v).toMatchObject({ recommendation: 'WAIT', scoreOverall: 6.5, fairValue: 4215, fairValueBear: 3168, rewardToRisk: 5.7, source: 'full' });
-    log.close();
   });
 
-  it('returns the most recent verdict and filters by source', () => {
-    const log = openVerdictLog(':memory:', clock());
-    log.save(entry());
-    log.save(entry({ source: 'screener', price: 2300 }));
-    expect(log.latest('6762.T')!.source).toBe('screener');
-    expect(log.latest('6762.T', 'full')!.price).toBe(2274);
-    expect(log.list({ source: 'screener' })).toHaveLength(1);
-    expect(log.list()).toHaveLength(2);
-    log.close();
+  it('returns the most recent verdict and filters by source', async () => {
+    const log = createVerdictLog(db, clock());
+    await log.save(entry());
+    await log.save(entry({ source: 'screener', price: 2300 }));
+    expect((await log.latest('6762.T'))!.source).toBe('screener');
+    expect((await log.latest('6762.T', 'full'))!.price).toBe(2274);
+    expect(await log.list({ source: 'screener' })).toHaveLength(1);
+    expect(await log.list()).toHaveLength(2);
+    expect(await log.list({ ticker: '6762.T', since: '2026-11-19T00:01:30Z', limit: 5 })).toHaveLength(1);
   });
 
-  it('shares one engine version while the params are the same', () => {
-    const log = openVerdictLog(':memory:', clock());
-    log.save(entry());
-    log.save(entry());
-    log.save(entry({ params: { ...DEFAULT_ENGINE_PARAMS, verdict: { ...DEFAULT_ENGINE_PARAMS.verdict, buyMin: 7.5 } } }));
-    const [c, b, a] = log.list();
+  it('shares one engine version while the params are the same', async () => {
+    const log = createVerdictLog(db, clock());
+    await log.save(entry());
+    await log.save(entry());
+    await log.save(entry({ params: { ...DEFAULT_ENGINE_PARAMS, verdict: { ...DEFAULT_ENGINE_PARAMS.verdict, buyMin: 7.5 } } }));
+    const [c, b, a] = await log.list();
     expect(a!.engineVersionId).toBe(b!.engineVersionId);
     expect(c!.engineVersionId).not.toBe(a!.engineVersionId);
-    log.close();
   });
 
-  it('is append-only: verdicts cannot be changed or deleted', () => {
-    const db = new DatabaseSync(':memory:');
-    db.exec(SCHEMA);
-    db.exec(`INSERT INTO stocks (ticker, market, updated_at) VALUES ('6762.T', 'JP', 'x');
-      INSERT INTO engine_versions (params_hash, params_json, created_at) VALUES ('h', '{}', 'x');
-      INSERT INTO verdicts (ticker, engine_version_id, created_at, source, price, recommendation, score_overall,
-        confidence, missing_data_json, reasons_json) VALUES ('6762.T', 1, 'x', 'full', 1, 'WAIT', 5, 50, '[]', '{}');`);
-    expect(() => db.exec("UPDATE verdicts SET recommendation = 'BUY'")).toThrow(/append-only/);
-    expect(() => db.exec('DELETE FROM verdicts')).toThrow(/append-only/);
-    db.close();
+  it('keeps full precision for prices and values (DOUBLE PRECISION, not 4-byte REAL)', async () => {
+    const log = createVerdictLog(db, clock());
+    await log.save(entry({ price: 2274.123456789 }));
+    expect((await log.latest('6762.T'))!.price).toBe(2274.123456789);
+  });
+
+  it('is append-only: verdicts cannot be changed or deleted', async () => {
+    await createVerdictLog(db, clock()).save(entry());
+    await expect(db.exec("UPDATE verdicts SET recommendation = 'BUY'")).rejects.toThrow(/append-only/);
+    await expect(db.exec('DELETE FROM verdicts')).rejects.toThrow(/append-only/);
+  });
+
+  it('rolls back the whole save when a part fails', async () => {
+    const log = createVerdictLog(db, clock());
+    const bad = entry({ verdict: { ...verdict, recommendation: 'SELL' as never } });
+    await expect(log.save(bad)).rejects.toThrow();
+    expect(await db.query('SELECT * FROM stocks')).toHaveLength(0);
+    expect(await db.query('SELECT * FROM engine_versions')).toHaveLength(0);
   });
 
   it('hashes params deterministically', () => {
