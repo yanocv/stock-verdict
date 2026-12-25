@@ -141,6 +141,48 @@ export function expectationsScore(
   return Math.round(Math.max(0, Math.min(10, score)) * 10) / 10;
 }
 
+/** A number that isn't finite (NaN, ±∞) is missing, not a value */
+function finiteOrNull(v: number | null | undefined): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** A copy with every number field that isn't finite set to null */
+function withFiniteFields<T extends object>(obj: T): T {
+  const out = { ...obj } as Record<string, unknown>;
+  for (const [key, v] of Object.entries(out)) {
+    if (typeof v === 'number' && !Number.isFinite(v)) {out[key] = null;}
+  }
+  return out as T;
+}
+
+/**
+ * The inputs with every number that isn't finite (NaN, ±∞) made missing
+ * (CALCULATIONS §6.4b): one bad division upstream then counts as missing data,
+ * neutral and listed, instead of slipping past a gate. Inputs with a default
+ * (macro and news scores, shares, the regime's extra discount) fall back to
+ * it; the price has no missing value, so a broken one becomes 0, which no BUY passes.
+ */
+function finiteInputs(params: VerdictEngineParams): VerdictEngineParams {
+  const orDefault = (v: number | undefined) => finiteOrNull(v) ?? undefined;
+  return {
+    ...params,
+    financials: withFiniteFields(params.financials),
+    price: Number.isFinite(params.price) ? params.price : 0,
+    macroScore: orDefault(params.macroScore),
+    newsScore: orDefault(params.newsScore),
+    technicalIndicators: params.technicalIndicators ? withFiniteFields(params.technicalIndicators) : params.technicalIndicators,
+    // Not given (undefined) lets the fallback run; given but broken is "no reliable fair value"
+    dcfFairValuePerShare: params.dcfFairValuePerShare === undefined ? undefined : finiteOrNull(params.dcfFairValuePerShare),
+    sharesOutstanding: orDefault(params.sharesOutstanding),
+    requiredMosBonus: orDefault(params.requiredMosBonus),
+    equityToAssets: finiteOrNull(params.equityToAssets),
+    impliedGrowth: finiteOrNull(params.impliedGrowth),
+    modelGrowth: finiteOrNull(params.modelGrowth),
+    bearFairValuePerShare: finiteOrNull(params.bearFairValuePerShare),
+    durability: params.durability ? { ...params.durability, medianRoe: finiteOrNull(params.durability.medianRoe) } : params.durability,
+  };
+}
+
 /**
  * GARP-aligned weighted scoring (Mode 1 — Value Hunter):
  * - Valuation:  35%  ← highest priority for value investors
@@ -156,7 +198,8 @@ export function expectationsScore(
  * is incorporated directly into the valuation score. A stock trading
  * 50%+ below its DCF fair value receives a major valuation boost.
  */
-export function generateVerdict(params: VerdictEngineParams): Verdict {
+export function generateVerdict(input: VerdictEngineParams): Verdict {
+  const params = finiteInputs(input);
   const {
     financials,
     price,
@@ -417,8 +460,10 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // Too good to be true (step 5v): a fair value more than 2× the price is far
   // more often a data or model error than a real bargain (JAL +400%, Kioxia
   // +142%), so it is treated as a data warning: no BUY until checked
+  // Every BUY check below is written "passes only if", so a value that can't
+  // be compared (NaN) fails it instead of passing (CALCULATIONS §6.4b)
   const allWarnings: DataWarning[] =
-    displayFairValue !== null && price > 0 && displayFairValue > price * p.dataWarnings.maxFairValueToPrice
+    displayFairValue !== null && price > 0 && !(displayFairValue <= price * p.dataWarnings.maxFairValueToPrice)
       ? [...dataWarnings, { code: 'too-good', ours: displayFairValue, yahoo: price }]
       : dataWarnings;
 
@@ -445,7 +490,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const gate0Missing = gate0Inputs.filter(([, v]) => v === null).map(([n]) => n);
   const gate0FcfMissing = !financialCompany && financials.freeCashFlow === null;
   // Gate 5 (step 8, split model only): the price already assumes good news → at most WAIT
-  const failsExpectations = expectations !== null && expectations >= p.split.expectationsCap;
+  const failsExpectations = expectations !== null && !(expectations < p.split.expectationsCap);
   const failsDataGate = splitOn && (gate0FcfMissing || gate0Missing.length >= p.split.dataMaxMissing);
   const rawConfidence = Math.round(
     Math.max(
@@ -465,7 +510,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     const downsideTo = bearFairValuePerShare !== null ? Math.min(bearFairValuePerShare, stopPrice) : stopPrice;
     rewardToRisk = Math.round(((displayFairValue - price) / (price - downsideTo)) * 10) / 10;
   }
-  const failsRewardToRisk = rewardToRisk !== null && rewardToRisk < p.verdict.minRewardToRisk;
+  const failsRewardToRisk = rewardToRisk !== null && !(rewardToRisk >= p.verdict.minRewardToRisk);
 
   // Verdict by gates, not by the average (owner, 2026-11-23; ENGINE_SPEC §3).
   // The average squeezes scores toward 5, and a cheap stock usually has a
@@ -475,7 +520,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const g = p.verdict.gates;
   const qualityOk = quality >= g.qualityMin;
   // Gate 4 (step 8, split model only): in a risk-off market only a strong business is a BUY
-  const failsRiskOff = splitOn && marketRegime === 'risk-off' && quality < p.split.riskOffQualityMin;
+  const failsRiskOff = splitOn && marketRegime === 'risk-off' && !(quality >= p.split.riskOffQualityMin);
   const priceOk = scores.valuation >= g.valueBuyMin;
   // AVOID is for a weak business only (owner, 2026-11-23; §8.2): a sound
   // business at a high price is WAIT, however low the average gets
@@ -483,12 +528,13 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // step 5ac): the score steps alone let NEC be BUY 29% under fair value while
   // its Buy Below (fair value × 0.60) was well under the price
   const entryFactor = p.suggestedBuy.fairValueFactor - mosBonus;
-  const aboveBuyBelow = displayFairValue !== null && price > displayFairValue * entryFactor;
+  const aboveBuyBelow = displayFairValue !== null && !(price <= displayFairValue * entryFactor);
   // Survival first (since 2026-12-10, ENGINE_SPEC §10.5 item 4): a company
   // that lost money in 2 or more of the last 5 years is not a BUY, however cheap
   const failsDurability = durability !== null && !durability.passes;
+  // A BUY also needs a real price: 0 or below (or a broken one, made 0 above) never passes
   const passesBuyGates =
-    qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk && !aboveBuyBelow && !failsDurability;
+    price > 0 && qualityOk && priceOk && displayFairValue !== null && !failsRewardToRisk && !aboveBuyBelow && !failsDurability;
   // A figure that looks wrong blocks a BUY until it is confirmed (step 5u)
   const blockedByData = passesBuyGates && allWarnings.length > 0;
   // Split model gates 0, 1 and 1b (ENGINE_SPEC §3; CALCULATIONS §6.8)

@@ -1066,3 +1066,86 @@ describe('expectationsScore', () => {
     expect(e).toBe(0.5);
   });
 });
+
+describe('numbers that are not finite (CALCULATIONS §6.4b)', () => {
+  // strongMetrics at 150 with a fair value of 300 is a clean BUY
+  const base = {
+    financials: strongMetrics,
+    balanceSheet,
+    price: 150,
+    industryBenchmarks: DEFAULT_BENCHMARKS,
+    dcfFairValuePerShare: 300,
+  };
+  const P = DEFAULT_ENGINE_PARAMS;
+
+  it('starts from a clean BUY', () => {
+    expect(generateVerdict(base).recommendation).toBe('BUY');
+  });
+
+  it('counts a NaN or infinite ratio as missing: listed, neutral, and confidence drops as for null', () => {
+    const missing = generateVerdict({ ...base, financials: { ...strongMetrics, roe: null } });
+    for (const roe of [NaN, Infinity, -Infinity]) {
+      const r = generateVerdict({ ...base, financials: { ...strongMetrics, roe } });
+      expect(r.missingData).toContain('ROE');
+      expect(r.scores).toEqual(missing.scores);
+      expect(r.confidence).toBe(missing.confidence);
+      expect(r.recommendation).toBe(missing.recommendation);
+    }
+  });
+
+  it('takes the stop-loss as the downside when the bear value is NaN, so reward-to-risk stays a number', () => {
+    const r = generateVerdict({ ...base, bearFairValuePerShare: NaN });
+    expect(r.rewardToRisk).toBe(generateVerdict({ ...base, bearFairValuePerShare: null }).rewardToRisk);
+    expect(Number.isFinite(r.rewardToRisk)).toBe(true);
+  });
+
+  it('reads a fair value that is not a number as no reliable fair value: no BUY, no fallback', () => {
+    for (const fv of [NaN, Infinity]) {
+      const r = generateVerdict({ ...base, dcfFairValuePerShare: fv });
+      expect(r.fairValue).toBeNull();
+      expect(r.recommendation).toBe('WAIT');
+    }
+  });
+
+  it('never gives a BUY for a price of 0, below 0 or not a number', () => {
+    for (const price of [0, -5, NaN, Infinity]) {
+      const r = generateVerdict({ ...base, price });
+      expect(r.recommendation).not.toBe('BUY');
+      expect(Number.isNaN(r.suggestedBuyPrice)).toBe(false);
+    }
+  });
+
+  it('uses the defaults for macro, news, shares and the regime discount when they are not numbers', () => {
+    const r = generateVerdict({ ...base, macroScore: NaN, newsScore: Infinity, requiredMosBonus: NaN, sharesOutstanding: NaN });
+    const plain = generateVerdict(base);
+    expect(r.scores).toEqual(plain.scores);
+    expect(r.suggestedBuyPrice).toBe(plain.suggestedBuyPrice);
+    expect(r.recommendation).toBe('BUY');
+  });
+
+  it('ignores a 52-week position or average that is not a number', () => {
+    const tech: TechnicalIndicators = {
+      rsi: 50, rsiSignal: 'neutral', fiftyTwoWeekPosition: NaN, sma50: NaN, sma200: Infinity,
+      trendVsSma50: null, trendVsSma200: null,
+    };
+    const r = generateVerdict({ ...base, technicalIndicators: tech });
+    expect(r.scores.technical).toBe(5);
+  });
+
+  it('fails a BUY check whose limit cannot be compared ("passes only if")', () => {
+    const wait = (engineParams: typeof P) => generateVerdict({ ...base, engineParams }).recommendation;
+    expect(wait({ ...P, verdict: { ...P.verdict, minRewardToRisk: NaN } })).toBe('WAIT');
+    expect(wait({ ...P, suggestedBuy: { ...P.suggestedBuy, fairValueFactor: NaN } })).toBe('WAIT');
+    expect(wait({ ...P, dataWarnings: { ...P.dataWarnings, maxFairValueToPrice: NaN } })).toBe('WAIT');
+  });
+
+  it('fails the split model gates 4 and 5 when their limits cannot be compared', () => {
+    const pass = (gate: number) => ({ gate, name: `g${gate}`, status: 'PASS' as const });
+    const split = { ...P, split: { ...P.split, enabled: true } };
+    const run = (engineParams: typeof P, marketRegime: 'risk-off' | null = null) =>
+      generateVerdict({ ...base, japanGates: [1, 2, 3, 4, 5, 6].map(pass), engineParams, marketRegime });
+    expect(run(split).recommendation).toBe('BUY');
+    expect(run({ ...split, split: { ...split.split, expectationsCap: NaN } }).recommendation).toBe('WAIT');
+    expect(run({ ...split, split: { ...split.split, riskOffQualityMin: NaN } }, 'risk-off').recommendation).toBe('WAIT');
+  });
+});
