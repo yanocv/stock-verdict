@@ -11,7 +11,7 @@ test.describe('Languages', () => {
     });
 
     // The guard fails the test on any hydration warning in the console
-    for (const url of ['/', '/?ticker=7203.T', '/screener', '/how-it-works', '/simulator']) {
+    for (const url of ['/', '/?ticker=7203.T', '/screener', '/how-it-works', '/simulator', '/legal']) {
       test(`${locale.toUpperCase()} ${url} loads without hydration warnings`, async ({ page }) => {
         await useLocale(page, locale);
         await page.goto(url);
