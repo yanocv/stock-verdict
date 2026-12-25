@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import type { Db } from './client';
 import { DB_HOOK_TIMEOUT, openTestDb, resetTestDb } from './testDb';
-import { copyFromSqlite } from './copyFromSqlite';
+import { copyFromPostgres, copyFromSqlite, tableCounts } from './copyDatabase';
 import { createPortfolioStore } from './portfolioStore';
 
 /** A few tables of the old SQLite file, as it was before the move (no user_rules risk columns). */
@@ -59,5 +59,37 @@ describe('copyFromSqlite (npm run db:copy)', () => {
     await copyFromSqlite(src, db);
     await expect(copyFromSqlite(src, db)).rejects.toThrow(/already has rows/);
     src.close();
+  });
+});
+
+describe('copyFromPostgres (npm run db:push)', () => {
+  let src: Db;
+  let target: Db;
+  beforeAll(async () => {
+    [src, target] = await Promise.all([openTestDb(), openTestDb()]);
+  }, DB_HOOK_TIMEOUT);
+  afterAll(async () => {
+    await Promise.all([src.close(), target.close()]);
+  });
+  beforeEach(async () => {
+    await Promise.all([resetTestDb(src), resetTestDb(target)]);
+  }, DB_HOOK_TIMEOUT);
+
+  it('copies every table with its ids, row counts match, and new ids continue after the copied ones', async () => {
+    await copyFromSqlite(oldSqlite(), src);
+    await src.query("INSERT INTO sec_companies (ticker, cik, fetched_at) VALUES ('AAPL', 320193, '2026-12-20')");
+    const result = await copyFromPostgres(src, target);
+    expect(result).toEqual(await tableCounts(src));
+    expect(await tableCounts(target)).toEqual(await tableCounts(src));
+    const [aapl] = await target.query<{ ticker: string; cik: unknown }>('SELECT ticker, cik FROM sec_companies');
+    expect([aapl?.ticker, Number(aapl?.cik)]).toEqual(['AAPL', 320193]);
+    const store = createPortfolioStore(target);
+    expect(await store.addPosition({ ticker: '6762', account: 'taxable', buyPrice: 2000, shares: 100, boughtOn: '2026-12-03' })).toBe(8);
+  });
+
+  it('refuses a target that already has data', async () => {
+    await copyFromSqlite(oldSqlite(), src);
+    await copyFromPostgres(src, target);
+    await expect(copyFromPostgres(src, target)).rejects.toThrow(/already has rows in stocks/);
   });
 });

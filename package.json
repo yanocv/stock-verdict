@@ -25,7 +25,8 @@
     "backtest": "vitest run --config vitest.track.config.mts backtest",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose stop",
-    "db:copy": "vitest run --config vitest.db.config.mts",
+    "db:copy": "vitest run --config vitest.db.config.mts dbCopy",
+    "db:push": "vitest run --config vitest.db.config.mts dbPush",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"

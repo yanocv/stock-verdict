@@ -2,7 +2,8 @@ import type { Db, SqlValue } from './client';
 
 /**
  * Tables in an order that respects the foreign keys (parents first). Every
- * table of the old SQLite file; `npm run db:copy` copies them into Postgres.
+ * table the app has; `npm run db:copy` (old SQLite file → Postgres) and
+ * `npm run db:push` (local Postgres → Neon) copy them in this order.
  */
 export const COPY_ORDER = [
   'stocks', 'engine_versions', 'verdicts', 'verdict_inputs', 'company_research', 'api_usage',
@@ -19,6 +20,10 @@ const IDENTITY_TABLES = new Set<string>([
 /** Rows per INSERT: Postgres takes at most 65,535 parameters per statement. */
 const BATCH_ROWS = 200;
 
+type Row = Record<string, SqlValue>;
+/** Every row of one table, or null when the source has no such table. */
+type ReadTable = (table: string) => Promise<Row[] | null>;
+
 /** The read side of `node:sqlite`'s DatabaseSync, so this file needs no SQLite import. */
 export interface SqliteSource {
   prepare(sql: string): { all(...params: string[]): unknown[] };
@@ -29,31 +34,31 @@ export interface CopyResult {
   rows: number;
 }
 
-const tableExists = (src: SqliteSource, table: string) =>
-  src.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").all(table).length > 0;
-
-/**
- * Copies every row of the old SQLite database into an empty Postgres database,
- * keeping the ids (so verdict, position and cohort links still match), then
- * moves each id sequence past the highest copied id. One transaction: on any
- * error nothing is copied. Refuses a target that already holds data, so it
- * can't run twice.
- */
-export async function copyFromSqlite(src: SqliteSource, db: Db): Promise<CopyResult[]> {
+/** Row count of every table, in COPY_ORDER (also used to check a copy). */
+export async function tableCounts(db: Db): Promise<CopyResult[]> {
+  const out: CopyResult[] = [];
   for (const table of COPY_ORDER) {
     const rows = await db.query<{ n: unknown }>(`SELECT COUNT(*) AS n FROM ${table}`);
-    if (Number(rows[0]?.n) > 0) {
-      throw new Error(`Postgres already has rows in ${table}; db:copy only fills an empty database`);
-    }
+    out.push({ table, rows: Number(rows[0]?.n) });
+  }
+  return out;
+}
+
+/**
+ * Copies every row into an empty Postgres database, keeping the ids (so
+ * verdict, position and cohort links still match), then moves each id
+ * sequence past the highest copied id. One transaction: on any error nothing
+ * is copied. Refuses a target that already holds data, so it can't run twice.
+ */
+async function copyTables(read: ReadTable, db: Db): Promise<CopyResult[]> {
+  const filled = (await tableCounts(db)).find((c) => c.rows > 0);
+  if (filled) {
+    throw new Error(`The target already has rows in ${filled.table}; the copy only fills an empty database`);
   }
   return db.transaction(async (tx) => {
     const results: CopyResult[] = [];
     for (const table of COPY_ORDER) {
-      if (!tableExists(src, table)) {
-        results.push({ table, rows: 0 });
-        continue;
-      }
-      const rows = src.prepare(`SELECT * FROM ${table}`).all() as Record<string, SqlValue>[];
+      const rows = (await read(table)) ?? [];
       if (rows.length > 0) {
         const columns = Object.keys(rows[0]!);
         for (let i = 0; i < rows.length; i += BATCH_ROWS) {
@@ -72,4 +77,16 @@ export async function copyFromSqlite(src: SqliteSource, db: Db): Promise<CopyRes
     }
     return results;
   });
+}
+
+/** `npm run db:copy`: the old SQLite file → Postgres (tables it never had are skipped). */
+export function copyFromSqlite(src: SqliteSource, db: Db): Promise<CopyResult[]> {
+  const tableExists = (table: string) =>
+    src.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").all(table).length > 0;
+  return copyTables(async (table) => (tableExists(table) ? (src.prepare(`SELECT * FROM ${table}`).all() as Row[]) : null), db);
+}
+
+/** `npm run db:push`: one Postgres (local Docker) → another (Neon), both on the current schema. */
+export function copyFromPostgres(src: Db, db: Db): Promise<CopyResult[]> {
+  return copyTables((table) => src.query<Row>(`SELECT * FROM ${table}`), db);
 }
