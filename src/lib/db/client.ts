@@ -51,7 +51,12 @@ const fromPgClient = (c: PgLike, close: () => Promise<void>): Db => {
 /** Opens a pool on a Postgres connection string (Docker locally, Neon on the live site). */
 export async function openPostgres(url: string): Promise<Db> {
   const { Pool } = await import('pg');
-  const pool = new Pool({ connectionString: url, max: 5 });
+  // A connection attempt gives up after 10 s instead of hanging a request
+  const pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10_000 });
+  // An idle connection the server closes (Neon suspending, a network drop) is
+  // reported here; without a listener Node would crash the whole process. The
+  // pool drops that connection and opens a new one on the next query.
+  pool.on('error', (err) => console.error('[db] idle connection closed:', err.message));
   return {
     async query<T>(sql: string, params: readonly SqlValue[] = []) {
       return (await pool.query(sql, [...params])).rows as T[];
