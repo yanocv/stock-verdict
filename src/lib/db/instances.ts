@@ -6,27 +6,59 @@ import { createTrackStore, type TrackStore } from './trackStore';
 import { createEdinetStore, type EdinetStore } from './edinetStore';
 import { createSecStore, type SecStore } from './secStore';
 
+/** After a failed connection, requests go on without a database for this long, then the next one tries again. */
+export const DB_RETRY_MS = 30_000;
+
+/**
+ * Opens the database on first use and shares it. A failure is not remembered
+ * forever: for DB_RETRY_MS every caller gets null at once (no waiting on a
+ * database that is down), then the next call tries again. So a network blip,
+ * or Neon waking a suspended database, never leaves a server without one.
+ */
+export function createDbGetter(
+  open: (url: string) => Promise<Db>,
+  env: () => string | undefined = () => process.env.DATABASE_URL,
+  now: () => number = Date.now
+) {
+  let db: Promise<Db | null> | undefined;
+  let failedAt: number | null = null;
+  return {
+    get(): Promise<Db | null> {
+      if (failedAt !== null && now() - failedAt >= DB_RETRY_MS) {
+        db = undefined;
+        failedAt = null;
+      }
+      if (db === undefined) {
+        const url = env();
+        db = url
+          ? open(url).catch((err: unknown) => {
+              console.error(`[db] database unavailable, retrying in ${DB_RETRY_MS / 1000} s:`, err);
+              failedAt = now();
+              return null;
+            })
+          : Promise.resolve(null);
+      }
+      return db;
+    },
+    async close(): Promise<void> {
+      const d = await db;
+      db = undefined;
+      failedAt = null;
+      await d?.close();
+    },
+  };
+}
+
 /**
  * Shared database handles for the API routes, opened on first use from
  * DATABASE_URL (Docker Postgres locally, Neon on the live site). Null when
  * DATABASE_URL isn't set or the database can't be reached: the app then works
  * without logging or cached research instead of failing.
  */
-let db: Promise<Db | null> | undefined;
+const shared = createDbGetter(openDatabase);
 
-/** The shared connection pool, or null (no DATABASE_URL, or it can't be reached). */
-export function getDb(): Promise<Db | null> {
-  if (db === undefined) {
-    const url = process.env.DATABASE_URL;
-    db = url
-      ? openDatabase(url).catch((err: unknown) => {
-          console.error('[db] database unavailable:', err);
-          return null;
-        })
-      : Promise.resolve(null);
-  }
-  return db;
-}
+/** The shared connection pool, or null (no DATABASE_URL, or it can't be reached right now). */
+export const getDb = (): Promise<Db | null> => shared.get();
 
 const withDb = async <T>(make: (d: Db) => T, enabled = true): Promise<T | null> => {
   if (!enabled) {return null;}
@@ -52,11 +84,7 @@ export const getSecStore = (): Promise<SecStore | null> =>
   withDb(createSecStore, process.env.EDINET_CORRECTIONS !== 'false' && process.env.SEC_CORRECTIONS !== 'false');
 
 /** Ends the shared pool (scripts call it when done, so the process can exit). */
-export async function closeDb(): Promise<void> {
-  const d = await db;
-  db = undefined;
-  await d?.close();
-}
+export const closeDb = (): Promise<void> => shared.close();
 
 /**
  * For scripts (run under vitest, which doesn't load .env.local): reads
