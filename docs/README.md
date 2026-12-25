@@ -10,7 +10,7 @@ Written in this order; each builds on the ones above it.
 
 | # | Document | File | Status |
 |---|---|---|---|
-| 1 | Requirements Definition | `01-requirements.md` | Draft 2026-12-25 (v1.3) |
+| 1 | Requirements Definition | `01-requirements.md` | Draft 2026-12-25 (v1.4) |
 | 2 | Tech Stack | `02-tech-stack.md` | Draft 2026-12-25 (v1.3) |
 | 3 | Business Flow | `03-business-flow.md` | Draft 2026-12-10 |
 | 4 | Screen Transitions | `04-screen-transitions.md` | Draft 2026-12-12 (v1.2) |

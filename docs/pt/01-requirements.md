@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 01 Definição de Requisitos |
-| Versão | 1.3 |
+| Versão | 1.4 |
 | Atualizado | 2026-12-25 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.3](../01-requirements.md) |
+| Original | Tradução da [versão em inglês v1.4](../01-requirements.md) |
 
 ## 1. Visão geral
 
@@ -199,10 +199,16 @@ Fontes externas: Yahoo Finance (preços, finanças, notícias, eventos) e EDINET
 | Área | Requisito |
 | --- | --- |
 | Autenticação | Senhas são guardadas com hash. O login com Google usa OAuth. A sessão termina após 30 dias sem visita. O membro pode sair de todos os dispositivos. Alterar o e-mail ou a senha, ou excluir a conta, exige a senha de novo (seção 3-1) |
-| Autorização | O membro só vê e altera os próprios dados e configurações |
+| Autorização | O membro só vê e altera os próprios dados e configurações. Toda consulta a dados de membros é limitada ao membro conectado, e um teste automático para cada endpoint de membros prova que um membro não consegue ler nem alterar os dados de outro |
 | Segredos | Chaves de API e credenciais ficam só no servidor, nunca no navegador nem no repositório de código |
 | Proteção de dados | Todo o tráfego usa HTTPS. Os dados pessoais são apagados quando o membro exclui a conta |
-| Prevenção de abuso | Tentativas de login e pedidos de análise têm limite de frequência |
+| Prevenção de abuso | Tentativas de login e pedidos de análise têm limite de frequência. Após 5 senhas erradas em 15 minutos, a conta fica bloqueada por 15 minutos. Pedidos de cadastro, login e redefinição de senha têm limite por endereço |
+| Bots | Cadastro e redefinição de senha são protegidos por CAPTCHA (por exemplo Cloudflare Turnstile), e a conta só funciona depois que o e-mail é confirmado (seção 3-1) |
+| Lançamento | O cadastro exige um código de convite até o responsável abrir o registro a todos |
+| Backups | O banco ao vivo pode ser restaurado para um momento anterior (janela de restauração do serviço de hospedagem), e uma cópia é exportada toda noite e guardada fora do serviço de hospedagem por 30 dias |
+| Proteção de custos | Serviços pagos param ou avisam em vez de cobrar sem limite: a trava de orçamento da IA (limites diário e mensal), limites de gasto em todo plano pago de hospedagem e alertas de uso para o responsável |
+| Ataques ao site | A proteção do provedor contra enxurradas de requisições (DDoS) fica ativa; durante um ataque, o modo de desafio do provedor é ligado até parar |
+| Revisão | Uma revisão de segurança do código e uma checklist destas linhas são concluídas antes de abrir o registro e antes de cada recurso que lida com dados de membros |
 | Aviso legal | Todas as telas informam que o KabuCheck fornece informações, não recomendações de investimento |
 
 ## 7. Fases de lançamento
