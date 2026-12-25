@@ -7,8 +7,8 @@ aside: false
 | Item | Value |
 | --- | --- |
 | Document | 04 Screen Transitions |
-| Version | 1.3 |
-| Updated | 2026-12-14 |
+| Version | 1.4 |
+| Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md), [03 Business Flow](./03-business-flow.md) |
 
@@ -37,7 +37,7 @@ This document lists every screen of KabuCheck, how users move between them, and 
 | Track record vs TOPIX | `/track-record` | All | 3 | Built, local only |
 | Profit simulator | `/simulator` | All | 1 | Built |
 | How it works | `/how-it-works` | All | 1 | Built (#26) |
-| Terms of use and privacy policy | `/legal` | All | 2 | Not built |
+| Terms of use and privacy policy | `/legal` | All | 2 | Built (#29); `/legal#terms`, `/legal#privacy` |
 
 ### Dialogs
 
@@ -184,7 +184,7 @@ The verdict explained step by step: data used, the six scores, the BUY condition
 
 ### Terms of use and privacy policy
 
-The terms of use and the privacy policy (how personal data is stored and deleted, under Japan's APPI), each with its effective date. Linked from the footer and from Sign up.
+The terms of use and the privacy policy (how personal data is stored and deleted, under Japan's APPI), on one page with one effective date and a sticky "On this page" menu from 1,024 px. Linked from the footer (Terms of use → `#terms`, Privacy policy → `#privacy`) and, once accounts exist, from Sign up. Built 2026-12-25 (#29); the wording is the owner's to review, and the date changes with every change of wording.
 
 ## 4. States every screen needs
 
