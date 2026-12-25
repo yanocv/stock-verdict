@@ -1,4 +1,5 @@
 import type { SearchSuggestion } from '@/app/api/search/route';
+import { normalizeTicker } from '@/lib/tickers';
 
 /**
  * Characters a search may contain: letters of any script (Toyota, トヨタ, Nestlé),
@@ -30,14 +31,15 @@ export type SearchPick = { ticker: string; name: string | null };
  * name such as "Toyota" opens 7203.T); -1 when there are none.
  */
 export function defaultPickIdx(query: string, suggestions: SearchSuggestion[]): number {
-  const text = query.trim().toUpperCase();
+  const text = query.normalize('NFKC').trim().toUpperCase();
   const exact = suggestions.findIndex((s) => s.ticker.toUpperCase() === text || displayTicker(s.ticker).toUpperCase() === text);
   return exact >= 0 ? exact : suggestions.length > 0 ? 0 : -1;
 }
 
 /**
  * What "Check" opens: the highlighted suggestion, else the default one
- * (`defaultPickIdx`), else the text as typed (suggestions not loaded or none found).
+ * (`defaultPickIdx`), else the text as typed, normalised (`normalizeTicker`:
+ * 7203 → 7203.T, full-width ７２０３ too) when suggestions aren't loaded or none were found.
  */
 export function pickSearch(query: string, suggestions: SearchSuggestion[], activeIdx: number): SearchPick | null {
   const text = query.trim();
@@ -45,7 +47,7 @@ export function pickSearch(query: string, suggestions: SearchSuggestion[], activ
     return null;
   }
   const chosen = suggestions[activeIdx >= 0 ? activeIdx : defaultPickIdx(text, suggestions)];
-  return chosen ? { ticker: chosen.ticker, name: chosen.name } : { ticker: text.toUpperCase(), name: null };
+  return chosen ? { ticker: chosen.ticker, name: chosen.name } : { ticker: normalizeTicker(text), name: null };
 }
 
 /** Which designed error state a failed check shows on Home (Figma 01/02 error frames) */
@@ -63,6 +65,7 @@ const CODE_KIND: Record<string, StockErrorKind> = {
   not_found: 'notFound',
   timeout: 'timeout',
   live_down: 'liveDown',
+  busy: 'busy',
   server: 'server',
 };
 

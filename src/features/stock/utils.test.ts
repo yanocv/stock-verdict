@@ -59,6 +59,15 @@ describe('pickSearch', () => {
     expect(pickSearch('unknownco', [], -1)).toEqual({ ticker: 'UNKNOWNCO', name: null });
     expect(pickSearch('   ', [toyota], 0)).toBeNull();
   });
+
+  it('normalises a typed Tokyo code, full-width or with a letter, when there are no suggestions', () => {
+    expect(pickSearch('７２０３', [], -1)).toEqual({ ticker: '7203.T', name: null });
+    expect(pickSearch('285a', [], -1)).toEqual({ ticker: '285A.T', name: null });
+  });
+
+  it('matches a full-width code against the suggestions', () => {
+    expect(pickSearch('７２０５', [toyota, hino], -1)).toEqual({ ticker: '7205.T', name: 'Hino Motors' });
+  });
 });
 
 describe('stockErrorKind', () => {
@@ -67,6 +76,7 @@ describe('stockErrorKind', () => {
     expect(stockErrorKind(504, 'timeout')).toBe('timeout');
     expect(stockErrorKind(503, 'live_down')).toBe('liveDown');
     expect(stockErrorKind(500, 'server')).toBe('server');
+    expect(stockErrorKind(429, 'busy')).toBe('busy');
   });
 
   it('falls back to the status without a code', () => {

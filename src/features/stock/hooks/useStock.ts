@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import type { StockVerdictResponse } from '@/types';
 import { useLangStore } from '@/state/langStore';
+import { normalizeTicker } from '@/lib/tickers';
 import { StockCheckError, stockErrorKind } from '../utils';
 
 async function fetchStockVerdict(ticker: string, locale: string): Promise<StockVerdictResponse> {
   let res: Response;
   try {
-    res = await fetch(`/api/stock/${encodeURIComponent(ticker)}`, {
-      headers: { 'x-locale': locale },
-    });
+    // The language is part of the URL, so a cached answer is never in another language (CALCULATIONS §1.4)
+    res = await fetch(`/api/stock/${encodeURIComponent(ticker)}?lang=${encodeURIComponent(locale)}`);
   } catch {
     // The request never reached us: no connection, or our server is unreachable
     throw new StockCheckError(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'server');
@@ -26,7 +26,7 @@ async function fetchStockVerdict(ticker: string, locale: string): Promise<StockV
 
 /**
  * Custom hook to fetch and cache stock verdict data via TanStack Query.
- * Forwards the current locale so Claude responds in the user's language.
+ * Sends the current language (?lang=) so the AI summary is written in it.
  * Fails with a StockCheckError whose `kind` picks the designed error state.
  *
  * @param ticker - Stock ticker symbol (e.g. "AAPL", "7203")
@@ -35,7 +35,7 @@ async function fetchStockVerdict(ticker: string, locale: string): Promise<StockV
 export function useStock(ticker: string, enabled: boolean = false) {
   const { locale } = useLangStore();
   return useQuery<StockVerdictResponse, StockCheckError>({
-    queryKey: ['stock-verdict', ticker.toUpperCase(), locale],
+    queryKey: ['stock-verdict', normalizeTicker(ticker), locale],
     queryFn: () => fetchStockVerdict(ticker, locale),
     enabled: enabled && ticker.trim().length > 0,
     staleTime: 5 * 60 * 1000, // 5 minutes

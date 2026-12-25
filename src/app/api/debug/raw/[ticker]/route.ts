@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { NextRequest} from 'next/server';
 import { NextResponse } from 'next/server';
+import { isTickerShape, normalizeTicker } from '@/lib/tickers';
 import { yf } from '@/lib/services/yahooFinance';
 
 export async function GET(
@@ -13,7 +14,10 @@ export async function GET(
   }
 
   const { ticker } = await params;
-  const t = /^\d{4}$/.test(ticker) ? `${ticker}.T` : ticker.toUpperCase();
+  const t = normalizeTicker(ticker);
+  if (!isTickerShape(t)) {
+    return NextResponse.json({ error: 'Not a ticker', code: 'not_found' }, { status: 400 });
+  }
 
   const result: any = await yf.quoteSummary(t, {
     modules: [

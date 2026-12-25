@@ -7,6 +7,7 @@ import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { stockHref } from '@/constants/routes';
 import { cn } from '@/lib/utils';
+import { normalizeTicker } from '@/lib/tickers';
 
 /** Search box in the header (and How it works' menu): Enter runs the check for that ticker */
 export function HeaderSearch({ className, autoFocus, onDone, placeholder }: {
@@ -26,7 +27,7 @@ export function HeaderSearch({ className, autoFocus, onDone, placeholder }: {
       className={cn('relative', className)}
       onSubmit={(e) => {
         e.preventDefault();
-        const ticker = query.trim().toUpperCase();
+        const ticker = normalizeTicker(query);
         if (!ticker) {
           return;
         }

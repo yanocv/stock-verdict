@@ -118,6 +118,12 @@ describe('SEC client', () => {
     expect(isUsTicker('BRK.B')).toBe(true);
     expect(isUsTicker('7203.T')).toBe(false);
     expect(isUsTicker('7203')).toBe(false);
+    expect(isUsTicker('BRK-B')).toBe(true);
+    expect(isUsTicker('285A.T')).toBe(false);
+    expect(isUsTicker('VOD.L')).toBe(false);
+    expect(isUsTicker('SAP.DE')).toBe(false);
+    expect(isUsTicker('RY.TO')).toBe(false);
+    expect(isUsTicker('^GSPC')).toBe(false);
   });
 
   it('finds the company number by exact ticker', async () => {
