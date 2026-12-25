@@ -1,5 +1,7 @@
 # Stock Verdict (KabuCheck) — Project Summary
 
+> **Superseded (2026-12-25).** Kept as background only. What still applies now lives in the numbered docs ([01 Requirements](../01-requirements.md), [03 Business flow](../03-business-flow.md)), [CALCULATIONS.md](../CALCULATIONS.md), [ENGINE_SPEC.md](../ENGINE_SPEC.md) and the repo’s CLAUDE.md. Where this file disagrees with them, they win.
+
 > Non-technical overview for onboarding another AI agent. Covers purpose, philosophy, product, progress and plan.
 > **Date:** 2026-10-20
 

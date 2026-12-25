@@ -448,6 +448,35 @@ export function formatSplitComparison(pairs: SplitPair[], takenAt: string): stri
       return `| ${p.ticker} ${p.name} | ${p.off.recommendation} | ${p.on.recommendation} | ${p.off.scores.overall} → ${p.on.scores.overall} | ${s ? `${s.quality} / ${s.value} / ${s.expectations}` : '—'} | ${caps} |`;
     }),
     '',
+    ...gate5Candidates(pairs),
   ];
   return lines.join('\n');
+}
+
+/** Thresholds tried for gate 5 (Expectations ≥ threshold → at most WAIT), ENGINE_SPEC step 8 */
+export const GATE5_CANDIDATES = [8, 8.5, 9, 9.5] as const;
+
+/**
+ * Gate 5 is not built: this shows, per candidate threshold, how many stocks
+ * reach it and which split-model BUYs it would cap, so the owner can choose
+ * one (CALCULATIONS §6.8).
+ */
+export function gate5Candidates(pairs: SplitPair[]): string[] {
+  const buys = pairs.filter((p) => p.on.recommendation === 'BUY');
+  const e = (p: SplitPair) => p.on.split?.expectations ?? null;
+  return [
+    '## Gate 5 (Expectations cap): candidate thresholds',
+    '',
+    '| Threshold | Stocks at or above | BUYs it would cap |',
+    '|---|---|---|',
+    ...GATE5_CANDIDATES.map((t) => {
+      const capped = buys.filter((p) => (e(p) ?? -1) >= t).map((p) => p.ticker);
+      return `| ≥ ${t} | ${pairs.filter((p) => (e(p) ?? -1) >= t).length} | ${capped.length ? capped.join(', ') : 'none'} |`;
+    }),
+    '',
+    '| BUY (split model) | Quality | Value | Expectations |',
+    '|---|---|---|---|',
+    ...buys.map((p) => `| ${p.ticker} ${p.name} | ${p.on.split?.quality ?? '—'} | ${p.on.split?.value ?? '—'} | ${e(p) ?? '—'} |`),
+    '',
+  ];
 }

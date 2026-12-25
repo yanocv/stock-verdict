@@ -1,5 +1,7 @@
 # 📚 Stock Verdict — Project Knowledge Base
 
+> **Superseded (2026-12-25).** Kept as background only. What still applies now lives in [02 Tech stack](../02-tech-stack.md), [CALCULATIONS.md](../CALCULATIONS.md) and [ENGINE_SPEC.md](../ENGINE_SPEC.md). Where this file disagrees with them, they win.
+
 > **Last updated:** 2026-06-27
 > **Repo:** [yanocv/stock-verdict](https://github.com/yanocv/stock-verdict)
 > **Description:** A stock trading support tool for tracking U.S. and Japanese markets, currency trends, and related financial news. Designed to assist investors by providing tailored insights based on real-time and scraped data.

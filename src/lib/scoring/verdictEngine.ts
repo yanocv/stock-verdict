@@ -67,6 +67,11 @@ export interface VerdictEngineParams {
   financialCompany?: boolean;
   /** Shareholder equity ÷ total assets (decimal), used for financials' Health */
   equityToAssets?: number | null;
+  /**
+   * Why the group's debt includes a bank or card arm (`financialArmOf`), or
+   * null: split model only, a debt hard fail is then at most WAIT, not AVOID
+   */
+  financialArm?: string | null;
   /** Growth the price implies (reverse DCF, decimal) and the model's own starting growth */
   impliedGrowth?: number | null;
   modelGrowth?: number | null;
@@ -166,6 +171,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     growthCapped = false,
     bearFairValuePerShare = null,
     financialCompany = false,
+    financialArm = null,
     impliedGrowth = null,
     modelGrowth = null,
     extraReasons,
@@ -434,6 +440,8 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   ];
   const gate0Missing = gate0Inputs.filter(([, v]) => v === null).map(([n]) => n);
   const gate0FcfMissing = !financialCompany && financials.freeCashFlow === null;
+  // Gate 5 (step 8, split model only): the price already assumes good news → at most WAIT
+  const failsExpectations = expectations !== null && expectations >= p.split.expectationsCap;
   const failsDataGate = splitOn && (gate0FcfMissing || gate0Missing.length >= p.split.dataMaxMissing);
   const rawConfidence = Math.round(
     Math.max(
@@ -487,14 +495,16 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // ROE, falling revenue or no dividend is not proof of a weak business: at most WAIT
   const lowRoeConfirmed =
     durability?.medianRoe != null && durability.medianRoe < p.split.lowRoeMedian;
+  // A debt figure swollen by a consolidated bank or card arm is not proof of
+  // a weak business either (Aeon, 2026-12-25): its gate 3 fail stays a WAIT
   const japanBusinessFails = splitOn
-    ? hardFailed([3, 4]).filter((jg) => jg.gate === 3 || lowRoeConfirmed)
+    ? hardFailed([3, 4]).filter((jg) => (jg.gate === 3 && financialArm === null) || (jg.gate === 4 && lowRoeConfirmed))
     : [];
   const japanPriceFails = splitOn
-    ? hardFailed([1, 2, 4, 5, 6]).filter((jg) => !japanBusinessFails.includes(jg))
+    ? hardFailed([1, 2, 3, 4, 5, 6]).filter((jg) => !japanBusinessFails.includes(jg))
     : [];
   const cashBurnWithDebt =
-    splitOn && fcf !== null && fcf < 0 && de !== Infinity && de > industryBenchmarks.debtToEquity.high;
+    splitOn && financialArm === null && fcf !== null && fcf < 0 && de !== Infinity && de > industryBenchmarks.debtToEquity.high;
   if (failsDataGate) {
     caps.push({
       gate: '0',
@@ -522,7 +532,9 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
       reason:
         jg.gate <= 2
           ? `Japan gate ${jg.gate} (${jg.name}) failed hard: the price can still fall`
-          : `Japan gate ${jg.gate} (${jg.name}) failed hard this year`,
+          : jg.gate === 3 && financialArm !== null
+            ? `Japan gate 3 (${jg.name}) failed hard, but the debt includes a financial arm: ${financialArm}`
+            : `Japan gate ${jg.gate} (${jg.name}) failed hard this year`,
     });
   }
   if (splitOn) {
@@ -531,6 +543,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     if (!priceOk) {caps.push({ gate: '3', to: 'WAIT', reason: `Value ${scores.valuation.toFixed(1)} is below ${g.valueBuyMin}` });}
     else if (displayFairValue === null) {caps.push({ gate: '3', to: 'WAIT', reason: 'No reliable fair value' });}
     else if (aboveBuyBelow) {caps.push({ gate: '3', to: 'WAIT', reason: 'Price is above Buy Below' });}
+    if (failsExpectations) {caps.push({ gate: '5', to: 'WAIT', reason: `Expectations ${expectations?.toFixed(1)} of 10: the price already assumes good news` });}
     if (failsRewardToRisk) {caps.push({ gate: '6', to: 'WAIT', reason: `Upside vs downside ${rewardToRisk?.toFixed(1)} : 1 is below ${p.verdict.minRewardToRisk} : 1` });}
     if (failsDurability) {caps.push({ gate: 'durability', to: 'WAIT', reason: `Lost money in ${durability.lossYears} of the last ${durability.judgedYears} years` });}
     if (allWarnings.length > 0) {caps.push({ gate: 'data', to: 'WAIT', reason: 'A figure looks wrong and needs checking' });}
@@ -539,7 +552,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const recommendation: VerdictRecommendation =
     quality < g.weakQualityMax || hardAvoid
       ? 'AVOID'
-      : passesBuyGates && !blockedByData && !failsDataGate && japanPriceFails.length === 0
+      : passesBuyGates && !blockedByData && !failsDataGate && !failsExpectations && japanPriceFails.length === 0
         ? 'BUY'
         : 'WAIT';
   // Falling knife (5c step 3): price under both its 50- and 200-day averages.

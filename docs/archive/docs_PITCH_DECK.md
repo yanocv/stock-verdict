@@ -1,5 +1,7 @@
 # KabuCheck — Investor Pitch Document
 
+> **Out of date (2026-12-25).** Written before the numbered docs; a refresh is still open (CLAUDE.md housekeeping). Product facts: [01 Requirements](../01-requirements.md).
+
 > *The AI investment analyst in your pocket. Built for the US and Japan markets.*
 
 ---

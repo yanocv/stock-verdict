@@ -168,4 +168,16 @@ describe('formatSplitComparison', () => {
     expect(md).toContain('| 1111.T A | BUY | AVOID | 6 → 5.2 | 6 / 8 / 4 | 1: Japan gate 4 (ROE) failed hard |');
     expect(md).not.toContain('| 2222.T');
   });
+
+  it('shows which split-model BUYs each candidate gate 5 threshold would cap', () => {
+    const buy = (ticker: string, expectations: number) => ({
+      ticker, name: ticker, off: { recommendation: 'BUY' as const, scores, confidence: 70 },
+      on: { recommendation: 'BUY' as const, scores, confidence: 70, split: { quality: 7, value: 9, expectations, overall: 7 }, caps: [] },
+    });
+    const wait = { ...buy('W', 9.5), on: { ...buy('W', 9.5).on, recommendation: 'WAIT' as const } };
+    const md = formatSplitComparison([buy('B1', 8.5), buy('B2', 6), wait], '2026-12-25T00:00:00Z');
+    expect(md).toContain('| ≥ 8 | 2 | B1 |');
+    expect(md).toContain('| ≥ 9 | 1 | none |');
+    expect(md).toContain('| B2 B2 | 7 | 9 | 6 |');
+  });
 });
