@@ -49,11 +49,29 @@ const fromPgClient = (c: PgLike, close: () => Promise<void>): Db => {
   return db;
 };
 
+/**
+ * Pool settings for a connection string, so Neon's string can be pasted as
+ * it is (`?sslmode=require&channel_binding=require`). `pg` 8 already treats
+ * `require` as `verify-full` (encrypted, certificate and host checked) but
+ * warns that `pg` 9 will weaken it; asking for `verify-full` keeps today's
+ * check after an upgrade. `channel_binding` isn't read from the string by
+ * `pg`, so it is passed as its own option.
+ */
+export function poolConfig(url: string) {
+  const u = new URL(url);
+  if (u.searchParams.get('sslmode') === 'require') {
+    u.searchParams.set('sslmode', 'verify-full');
+  }
+  const enableChannelBinding = u.searchParams.get('channel_binding') === 'require';
+  u.searchParams.delete('channel_binding');
+  // A connection attempt gives up after 10 s instead of hanging a request
+  return { connectionString: u.toString(), max: 5, connectionTimeoutMillis: 10_000, enableChannelBinding };
+}
+
 /** Opens a pool on a Postgres connection string (Docker locally, Neon on the live site). */
 export async function openPostgres(url: string): Promise<Db> {
   const { Pool } = await import('pg');
-  // A connection attempt gives up after 10 s instead of hanging a request
-  const pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10_000 });
+  const pool = new Pool(poolConfig(url));
   // An idle connection the server closes (Neon suspending, a network drop) is
   // reported here; without a listener Node would crash the whole process. The
   // pool drops that connection and opens a new one on the next query.
