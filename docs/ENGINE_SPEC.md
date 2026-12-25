@@ -427,17 +427,19 @@ Status: all approved 2026-10-25 (§10.4). Not built yet.
 
 **Why:** 01 Requirements §3-8 lets members tune the verdict. Every result must still be explainable on How it works, and no member setting may weaken the checks that stop a bad BUY.
 
-**Decision (owner, 2026-12-25):** weights and gate values within safe ranges first, with accounts (phase 2); rule-style formulas after that (phase 3); no free-form expressions.
+**Decision (owner, 2026-12-25):** weights, and gate values that are stricter than the default only, first, with accounts (phase 2); rule-style formulas after that (phase 3); no free-form expressions.
 
 **Phase 2: weights and gates.** A member's changes override `DEFAULT_ENGINE_PARAMS` through the existing `engineParams` argument of `analyzeStock`; nothing else in the engine changes.
 
 | Setting | Param | Default | Allowed |
 |---|---|---|---|
 | Six weights (valuation, financials, health, technical, macro, news) | `weights.*` | 35 / 20 / 20 / 12 / 7 / 6% | Each 0–50%, adding up to 100% |
-| BUY: quality at least | `verdict.gates.qualityMin` | 5.5 | 4–8 |
-| BUY: valuation at least | `verdict.gates.valueBuyMin` | 8 | 6–10 |
-| BUY: reward-to-risk at least | `verdict.minRewardToRisk` | 2 | 1.5–4 |
-| AVOID: quality under | `verdict.gates.weakQualityMax` | 3 | 2–4, and at least 1 below the BUY quality |
+| BUY: quality at least | `verdict.gates.qualityMin` | 5.5 | 5.5–8 |
+| BUY: valuation at least | `verdict.gates.valueBuyMin` | 8 | 8–10 |
+| BUY: reward-to-risk at least | `verdict.minRewardToRisk` | 2 | 2–4 |
+| AVOID: quality under | `verdict.gates.weakQualityMax` | 3 | 3–4, and at least 1 below the BUY quality |
+
+**Gates only get stricter (owner, 2026-12-25).** Every allowed range starts at the default, so a member can raise a bar but never lower it. A member's settings can therefore move a verdict only down: a default BUY can become WAIT, and a default WAIT can become AVOID (with a higher AVOID quality), but a default WAIT never becomes BUY and a default AVOID never becomes WAIT or BUY. The weights don't break this: the verdict is decided by the gates (quality = average of financials and health, the valuation score, the fair value, reward-to-risk, `verdictEngine.ts`), not by the weighted overall, so weights change only the overall score and the confidence shown.
 
 Not changeable by members: the data-warning block (5u, 5v), the need for a fair value to BUY, the durability cap, the Japan gates, fair-value methods, the stop-loss and the exit plan.
 
