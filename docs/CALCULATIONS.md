@@ -570,7 +570,7 @@ Display only: the page explains the rules of this document and changes nothing. 
 
 ### 7.4 Value measures (since 2026-12-25, ENGINE_SPEC §10.5 item 3, [`formulas/valueMeasures.ts`](../src/lib/formulas/valueMeasures.ts))
 
-Display only: a card on the stock check's Financials tab (`ValueMeasuresCard`, under Key metrics); no score, gate or fair value uses them until a backtest supports it (§10.5 rules). `valueMeasures` in the stock response (missing in data saved before 2026-12-25, then the card is hidden).
+Display only: a card on the stock check's Financials tab (`ValueMeasuresCard`, under Key metrics); no score, gate or fair value uses them until a backtest supports it (§10.5 rules). `valueMeasures` in the stock response. Saved demo data from before 2026-12-25 has none; `withValueMeasures` (`demo/savedData.ts`) fills them in on read from the figures saved with the stock, both in the stock route's fallback and in the end-to-end fixtures, so the saved verdict is unchanged and the card shows in demo mode.
 
 - **Free cash flow yield** = free cash flow (§2, operating cash flow − capex) ÷ market value (price × shares).
 - **EV / operating profit** = (market value + total debt − cash, from the completed balance sheet) ÷ operating profit over 12 months (four quarters, else the latest year; `twelveMonths`). None when operating profit is zero or negative. It counts every debt on the group balance sheet, so a company with a finance arm looks dearer than its business is (Toyota 17.8 on 2026-12-25, with Toyota Financial Services' debt in).
