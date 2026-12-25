@@ -28,9 +28,11 @@ describe('failureResponse', () => {
     expect(failureResponse(new StockFailure('not_found', 'x')).status).toBe(404);
     expect(failureResponse(new StockFailure('timeout', 'x')).status).toBe(504);
     expect(failureResponse(new StockFailure('live_down', 'x')).status).toBe(503);
+    expect(failureResponse(new StockFailure('busy', 'x')).status).toBe(429);
   });
 
-  it('treats anything else as a server error', () => {
-    expect(failureResponse(new TypeError('boom'))).toEqual({ status: 500, body: { error: 'boom', code: 'server' } });
+  it('treats anything else as a server error, and never sends the message', () => {
+    expect(failureResponse(new TypeError('boom'))).toEqual({ status: 500, body: { code: 'server' } });
+    expect(failureResponse(new StockFailure('not_found', new Error('Quote not found for symbol: X-INJECTED'))).body).toEqual({ code: 'not_found' });
   });
 });

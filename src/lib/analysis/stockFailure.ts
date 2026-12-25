@@ -3,22 +3,23 @@ import { LiveTimeoutError } from '@/lib/demo/savedData';
 /**
  * Why a stock check failed (CALCULATIONS §1.2), sent to the browser as `code`
  * so the page shows the matching designed state in the user's language and
- * never the raw message: not_found (no such ticker), timeout (Yahoo took
- * longer than LIVE_TIMEOUT_MS), live_down (Yahoo failed otherwise), server
- * (anything on our side).
+ * never the raw message: not_found (no such ticker, or not a ticker at all),
+ * timeout (Yahoo took longer than LIVE_TIMEOUT_MS), live_down (Yahoo failed
+ * otherwise), busy (too many checks from one address, CALCULATIONS §1.4),
+ * server (anything on our side).
  */
-export type StockFailureCode = 'not_found' | 'timeout' | 'live_down' | 'server';
+export type StockFailureCode = 'not_found' | 'timeout' | 'live_down' | 'busy' | 'server';
 
 export const FAILURE_STATUS: Record<StockFailureCode, number> = {
   not_found: 404,
   timeout: 504,
   live_down: 503,
+  busy: 429,
   server: 500,
 };
 
-/** The route's error body */
+/** The route's error body: the code only; the message stays in the server log */
 export interface StockFailureBody {
-  error: string;
   code: StockFailureCode;
 }
 
@@ -46,5 +47,5 @@ export function liveFailure(error: unknown): StockFailure {
 /** Status and body for any error the stock route catches */
 export function failureResponse(error: unknown): { status: number; body: StockFailureBody } {
   const failure = error instanceof StockFailure ? error : new StockFailure('server', error);
-  return { status: FAILURE_STATUS[failure.code], body: { error: failure.message, code: failure.code } };
+  return { status: FAILURE_STATUS[failure.code], body: { code: failure.code } };
 }

@@ -45,6 +45,9 @@ const CONDITION_TIMEOUT_MS = 10_000;
 /** Calendar days of daily bars read per index: enough for the sparkline's sessions */
 const HISTORY_DAYS = 100;
 
+/** Past this, an index is left out (Home shows the others) */
+const INDEX_TIMEOUT_MS = 10_000;
+
 async function fetchCondition(): Promise<MarketCondition | null> {
   try {
     const macro = await withTimeout(fetchMacroData(), CONDITION_TIMEOUT_MS);
@@ -69,7 +72,7 @@ const SYMBOLS: { symbol: string; name: string; place: IndexPlace; market: Market
 async function fetchIndex(meta: (typeof SYMBOLS)[number], now: Date): Promise<MarketIndex | null> {
   try {
     const period1 = new Date(now.getTime() - HISTORY_DAYS * 86_400_000);
-    const chart = (await yf.chart(meta.symbol, { period1, interval: '1d' })) as unknown as { quotes?: ChartBar[] };
+    const chart = (await withTimeout(yf.chart(meta.symbol, { period1, interval: '1d' }), INDEX_TIMEOUT_MS)) as unknown as { quotes?: ChartBar[] };
     const series = indexSeries(chart.quotes ?? [], meta.market, now);
     return series ? { symbol: meta.symbol, name: meta.name, place: meta.place, ...series } : null;
   } catch (err) {
