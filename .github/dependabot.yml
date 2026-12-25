@@ -1,0 +1,41 @@
+# Weekly update PRs into dev (security fixes come as soon as an advisory is out, if alerts are on in the repo settings)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for every minor and patch update; each major comes on its own
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # eslint-plugin-react, -import and -jsx-a11y (in eslint-config-next) don't support ESLint 10 yet
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      # typescript-eslint supports TypeScript below 6.1 only
+      - dependency-name: typescript
+        versions: ['>= 6.1.0']
+      # vitepress-plugin-mermaid supports mermaid 10 and 11 only
+      - dependency-name: mermaid
+        update-types: ['version-update:semver-major']
+      # Node types follow the Node major we run (engines in package.json, CI)
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Tokyo
+    groups:
+      actions:
+        patterns: ['*']
