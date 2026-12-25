@@ -1,5 +1,9 @@
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import type { Db } from '@/lib/db/client';
+import { authGuards } from './guards';
 import type { AuthMailer } from './mail';
+import type { SignUpRule } from './settings';
+import { createSignInLock } from './signInLock';
 
 /**
  * Sign-in (#32; 01 Requirements §3-1, §6; 02 Tech Stack): Better Auth on our
@@ -9,8 +13,16 @@ import type { AuthMailer } from './mail';
  *
  * - email and password; the address must be confirmed before the first login
  *   (the link logs the member in), Google when its keys are set;
+ * - sign-up needs an invite code until registration opens (`signUp`), and
+ *   Google then logs in existing members only;
+ * - 5 wrong passwords in 15 minutes lock the address for 15 minutes
+ *   (signInLock.ts, guards.ts);
  * - a session lasts 30 days after the last visit, renewed at most once a day;
- * - a password reset ends every session of that member;
+ * - a password reset ends every session of that member and the lock on the
+ *   address; the member can end every session too (log out on all devices,
+ *   `/revoke-sessions`);
+ * - changing the email (a link to the new address) or deleting the account
+ *   needs the password again; a member without one logs in again first;
  * - tries per client address are limited (AUTH_RATE_LIMITS), in production.
  */
 
@@ -44,7 +56,11 @@ export type AuthDatabase = NonNullable<BetterAuthOptions['database']>;
 
 export interface AuthConfig {
   database: AuthDatabase;
+  /** The app's database, for the log-in lock (`sign_in_failures`, `sign_in_locks`) */
+  db: Db;
   mailer: AuthMailer;
+  /** Everyone may sign up, or only with an invite code (`signUpRule`) */
+  signUp: SignUpRule;
   /** At least 32 characters; signs the session cookies (BETTER_AUTH_SECRET) */
   secret: string;
   /** Where the app runs, e.g. http://localhost:3000 (BETTER_AUTH_URL) */
@@ -56,7 +72,8 @@ export interface AuthConfig {
 }
 
 export function authOptions(config: AuthConfig): BetterAuthOptions {
-  const { mailer } = config;
+  const { mailer, signUp } = config;
+  const lock = createSignInLock(config.db);
   return {
     database: config.database,
     secret: config.secret,
@@ -68,6 +85,10 @@ export function authOptions(config: AuthConfig): BetterAuthOptions {
         // The member's language for the app and the emails (§3-1)
         language: { type: 'string', required: false, defaultValue: 'en', input: true, fieldName: 'language' },
       },
+      // Both need the password again (guards.ts). A new address gets a link
+      // and changes only when it is opened; a taken one gets nothing
+      changeEmail: { enabled: true },
+      deleteUser: { enabled: true, afterDelete: async (user) => { await lock.clear(user.email); } },
     },
     session: {
       modelName: 'sessions',
@@ -97,6 +118,8 @@ export function authOptions(config: AuthConfig): BetterAuthOptions {
       resetPasswordTokenExpiresIn: LINK_HOURS * 60 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => mailer({ kind: 'reset-password', to: user.email, url }),
+      // The reset link proves the address is the member's: the lock ends with it
+      onPasswordReset: async ({ user }) => { await lock.clear(user.email); },
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -111,12 +134,14 @@ export function authOptions(config: AuthConfig): BetterAuthOptions {
       fields: { lastRequest: 'last_request' },
       customRules: AUTH_RATE_LIMITS,
     },
+    hooks: authGuards({ lock, signUp }),
     advanced: {
       // The client address as Vercel sets it (it replaces any value a client
       // sends), read the same way as the app's own limits (lib/rateLimit.ts)
       ipAddress: { ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'] },
     },
-    ...(config.google ? { socialProviders: { google: config.google } } : {}),
+    // Google can't create an account while sign-up needs an invite code
+    ...(config.google ? { socialProviders: { google: { ...config.google, disableSignUp: !signUp.open } } } : {}),
   };
 }
 

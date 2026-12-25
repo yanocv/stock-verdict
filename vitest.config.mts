@@ -13,8 +13,8 @@ export default defineConfig({
       // Every source file counts, also those no test imports (components are covered by the Playwright tests)
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.fixtures.ts', 'src/scripts/**', 'src/lib/db/testDb.ts', 'src/types/**', 'src/**/*.d.ts'],
-      // A floor just under today's (2026-12-26: lines 61.8%, statements 63.1%, branches 61.7%, functions 56.7%): raise it, never lower it
-      thresholds: { lines: 61, statements: 62, branches: 61, functions: 56 },
+      // A floor just under today's (2026-12-26: lines 62.6%, statements 63.9%, branches 62.3%, functions 57.4%): raise it, never lower it
+      thresholds: { lines: 62, statements: 63, branches: 62, functions: 57 },
     },
   },
   resolve: {
