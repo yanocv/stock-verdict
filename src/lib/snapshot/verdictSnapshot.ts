@@ -59,6 +59,36 @@ export interface SnapshotRow {
 export interface Snapshot {
   takenAt: string;
   rows: SnapshotRow[];
+  /** What the run could read besides Yahoo; missing in snapshots before 2026-12-25 */
+  sources?: SnapshotSources;
+}
+
+/** Whether the run reached the database, and for how many stocks a saved annual report fed the verdict */
+export interface SnapshotSources {
+  database: boolean;
+  /** Stocks with a five-year record from a saved annual report (EDINET or SEC) */
+  filings: number;
+}
+
+/**
+ * One line for the top of every report (CALCULATIONS §10): without the
+ * database the saved filings are skipped and verdicts differ from the stock
+ * page's, so a run without it says so in bold. Also warns when the base was
+ * taken with a different database state, since the comparison then mixes the two.
+ */
+export function formatSources(after: SnapshotSources | undefined, before?: SnapshotSources | undefined): string {
+  if (!after) {return '';}
+  const lines = [
+    after.database
+      ? `Database: connected; a saved annual report fed the verdict for ${after.filings} stocks.`
+      : '**Database: not connected.** Saved annual reports, the SEC cache and saved research were skipped, so verdicts and fair values differ from the stock page\'s. Set `DATABASE_URL` and start Postgres (`npm run db:up`).',
+  ];
+  if (before && before.database !== after.database) {
+    lines.push(
+      `**The base snapshot was taken ${before.database ? 'with' : 'without'} the database**, this one ${after.database ? 'with' : 'without'}: many of the changes below come from that, not from a rule or the data.`
+    );
+  }
+  return `${lines.join('\n\n')}\n\n`;
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -412,7 +442,7 @@ export interface SplitPair {
  * models, every stock whose verdict changes with the gates that decided it,
  * and how often each new gate fires.
  */
-export function formatSplitComparison(pairs: SplitPair[], takenAt: string): string {
+export function formatSplitComparison(pairs: SplitPair[], takenAt: string, sources?: SnapshotSources): string {
   const recs = ['BUY', 'WAIT', 'AVOID'] as const;
   const count = (pick: (p: SplitPair) => string) => recs.map((r) => `${r} ${pairs.filter((p) => pick(p) === r).length}`).join(', ');
   const changed = pairs.filter((p) => p.off.recommendation !== p.on.recommendation);
@@ -427,6 +457,7 @@ export function formatSplitComparison(pairs: SplitPair[], takenAt: string): stri
     '',
     `Run ${takenAt}, ${pairs.length} stocks, same inputs for both models.`,
     '',
+    ...(sources ? [formatSources(sources).trimEnd(), ''] : []),
     `- Today's model: ${count((p) => p.off.recommendation)}`,
     `- Split model: ${count((p) => p.on.recommendation)}`,
     `- Verdict changed: ${changed.length}`,

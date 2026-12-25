@@ -12,6 +12,7 @@ import { formatMoney, formatWeight } from '@/utils/format';
 import { confidenceLabelKey, SCORE_COLOR, SCORE_TEXT_COLOR, scoreLabelKey, scoreTone } from '@/utils/score';
 import { lensInfo, LYNCH_CATEGORY_KEY, SCORE_DIMENSIONS } from '../constants';
 import { VerdictBadge, useVerdictWord } from './VerdictBadge';
+import { SplitModelCard } from './SplitModelCard';
 
 interface VerdictExplanationPanelProps {
   verdict: Verdict;
@@ -91,7 +92,7 @@ function SignalCard({ title, titleClass, icon: TitleIcon, items, itemIcon: ItemI
 export function VerdictExplanationPanel({ verdict, investorVerdicts, currency }: VerdictExplanationPanelProps) {
   const t = useTranslations('common');
   const verdictWord = useVerdictWord();
-  const { recommendation, confidence, scores, reasons, lynchCategory, fairValue, suggestedBuyPrice } = verdict;
+  const { recommendation, confidence, scores, reasons, lynchCategory, fairValue, suggestedBuyPrice, split, caps } = verdict;
   const lenses = [investorVerdicts.buffett, investorVerdicts.graham, investorVerdicts.lynch];
   const agreeing = lenses.filter((l) => l.recommendation === recommendation).length;
   const overallHex = hexFor(scores.overall);
@@ -150,6 +151,8 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts, currency }:
         </CardContent>
       </Card>
 
+      {split && <SplitModelCard split={split} caps={caps} />}
+
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -172,13 +175,14 @@ export function VerdictExplanationPanel({ verdict, investorVerdicts, currency }:
             </div>
           ))}
 
-          <div className="mt-3 pt-3 border-t text-[11px] text-muted-foreground space-y-1">
+          {/* With the split model on, the overall is the blended score above, not this average */}
+          {!split && <div className="mt-3 pt-3 border-t text-[11px] text-muted-foreground space-y-1">
             <p className="font-medium text-foreground text-xs">{t('overallFormulaTitle')}</p>
             <p>
               {SCORE_DIMENSIONS.map(({ key, weight }) => `(${scores[key].toFixed(1)} × ${formatWeight(weight)})`).join(' + ')} ={' '}
               <span className="font-bold text-foreground">{scores.overall.toFixed(2)}/10</span>
             </p>
-          </div>
+          </div>}
         </CardContent>
       </Card>
 

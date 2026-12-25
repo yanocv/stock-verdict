@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   checkOfficialFigures, compareSnapshots, coverageAlerts, errorRow, fieldPresence, formatComparison, formatCoverage,
-  formatCoverageAlerts, formatOfficialChecks, formatSplitComparison, KEY_FIELDS, comparisonFile, pickBaseSnapshot, type Snapshot, type SnapshotRow,
+  formatCoverageAlerts, formatOfficialChecks, formatSources, formatSplitComparison, KEY_FIELDS, comparisonFile, pickBaseSnapshot, type Snapshot, type SnapshotRow,
 } from './verdictSnapshot';
 import { HAND_CHECKED } from '@/lib/formulas/handChecked.fixtures';
 
@@ -179,5 +179,24 @@ describe('formatSplitComparison', () => {
     expect(md).toContain('| ≥ 8 | 2 | B1 |');
     expect(md).toContain('| ≥ 9 | 1 | none |');
     expect(md).toContain('| B2 B2 | 7 | 9 | 6 |');
+  });
+});
+
+describe('formatSources', () => {
+  it('says whether the run reached the database, and warns when the base differs', () => {
+    expect(formatSources({ database: true, filings: 198 })).toBe('Database: connected; a saved annual report fed the verdict for 198 stocks.\n\n');
+    expect(formatSources({ database: false, filings: 0 })).toMatch(/^\*\*Database: not connected\.\*\*/);
+    const mixed = formatSources({ database: true, filings: 198 }, { database: false, filings: 0 });
+    expect(mixed).toContain('**The base snapshot was taken without the database**, this one with');
+    // Same state, or a base from before the field existed: no warning
+    expect(formatSources({ database: true, filings: 198 }, { database: true, filings: 190 })).not.toContain('base snapshot');
+    expect(formatSources({ database: true, filings: 198 }, undefined)).not.toContain('base snapshot');
+    expect(formatSources(undefined)).toBe('');
+  });
+
+  it('heads the split report', () => {
+    const md = formatSplitComparison([], '2026-12-25T00:00:00Z', { database: false, filings: 0 });
+    expect(md).toContain('**Database: not connected.**');
+    expect(formatSplitComparison([], '2026-12-25T00:00:00Z')).not.toContain('Database:');
   });
 });

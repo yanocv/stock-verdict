@@ -15,6 +15,10 @@
  * (comma-separated) and writes only their files: no scan, `screener.json`
  * and the other stocks are left as they are.
  *
+ * Needs the database (saved annual reports feed the verdict, as on the stock
+ * page); without it the run stops before writing anything. `DEMO_NO_DB=1`
+ * saves without it on purpose.
+ *
  * Nothing is written when more than 10% of the stocks fail (a Yahoo outage
  * must not replace good saved data). About 2–3 minutes. Run from the path
  * with an uppercase drive letter on Windows (CLAUDE.md).
@@ -55,8 +59,9 @@ function writeStock(ticker: string, analysis: StockAnalysis, savedAt: string) {
 afterAll(closeDb);
 
 it('demo snapshot', async () => {
-  // Saved EDINET filings and the SEC cache feed the verdict (CALCULATIONS §2.3.1), as on the stock page
-  await scriptDb(false);
+  // Saved EDINET filings and the SEC cache feed the verdict (CALCULATIONS §2.3.1), as on the stock page.
+  // Committed demo data saved without them would carry verdicts the stock page doesn't give, so it is required
+  await scriptDb(process.env.DEMO_NO_DB !== '1');
   const [macroData, indexPrices] = await Promise.all([fetchMacroData(), fetchIndexPrices()]);
   const market = marketInputs(macroData, indexPrices);
 

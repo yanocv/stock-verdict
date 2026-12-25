@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Activity, DollarSign, Gauge, Globe, Landmark, Newspaper, Ruler, Search, ShieldCheck, TrendingUp } from 'lucide-react';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
-import type { InvestorLens, LynchCategory, StockVerdictResponse, VerdictScore } from '@/types';
+import type { InvestorLens, LynchCategory, StockVerdictResponse, VerdictCap, VerdictScore } from '@/types';
 import type { WatchlistTag } from './hooks/useWatchlist';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
@@ -107,6 +107,27 @@ export const VALUE_MEASURES: { labelKey: string; value: (v: ValueMeasures) => nu
   { labelKey: 'vmPeMedian', value: (v) => v.peHistory?.median ?? null, kind: 'times' },
   { labelKey: 'vmPeVsHistory', value: (v) => v.peVsHistory, kind: 'signed' },
 ];
+
+/** Split model (CALCULATIONS §6.8): the gate behind each cap, as a short name */
+export const CAP_GATE_KEY: Record<VerdictCap['gate'], string> = {
+  '0': 'capGate0',
+  '1': 'capGate1',
+  '1b': 'capGate1b',
+  '2': 'capGate2',
+  '3': 'capGate3',
+  '4': 'capGate4',
+  '5': 'capGate5',
+  '6': 'capGate6',
+  durability: 'capGateDurability',
+  data: 'capGateData',
+};
+
+/** Split model scores in the order shown; Expectations runs the other way (high = the price assumes good news) */
+export const SPLIT_SCORES = [
+  { key: 'quality', labelKey: 'splitQuality', descKey: 'splitQualityDesc', weight: DEFAULT_ENGINE_PARAMS.split.weights.quality, inverted: false },
+  { key: 'value', labelKey: 'splitValue', descKey: 'splitValueDesc', weight: DEFAULT_ENGINE_PARAMS.split.weights.value, inverted: false },
+  { key: 'expectations', labelKey: 'splitExpectations', descKey: 'splitExpectationsDesc', weight: DEFAULT_ENGINE_PARAMS.split.weights.expectations, inverted: true },
+] as const;
 
 /** Tabs of the stock page, in order */
 export const RESULT_TABS = [

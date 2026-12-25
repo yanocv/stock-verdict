@@ -47,3 +47,36 @@ test.describe('Stock check', () => {
     await expect(page.getByRole('button', { name: en.wlWatching })).toHaveAttribute('aria-pressed', 'true');
   });
 });
+
+test.describe('Stock check with the split model on', () => {
+  test('Why this verdict shows the three scores and the gates that held it down', async ({ page }) => {
+    // The saved verdict comes from today's model; give it a split result, as the engine would with split.enabled
+    const caps = [{ gate: '5', to: 'WAIT', reason: 'Expectations 9.0 of 10: the price already assumes good news' }];
+    await page.route('**/api/stock/*', (route) =>
+      route.fulfill({
+        json: {
+          ...saved.analysis,
+          verdict: { ...saved.analysis.verdict, split: { quality: 6.3, value: 8, expectations: 9, overall: 5.9 }, caps },
+          aiNarrative: null,
+          aiNarrativeFailed: false,
+          savedAsOf: saved.savedAt,
+        },
+      })
+    );
+    await page.goto(`/?ticker=${TICKER}`);
+    await page.getByRole('tab', { name: en.tabWhyVerdict }).click();
+    await expect(page.getByText(en.splitTitle)).toBeVisible();
+    await expect(page.getByText(en.splitExpectations, { exact: true })).toBeVisible();
+    await expect(page.getByText(en.capGate5, { exact: true })).toBeVisible();
+    await expect(page.getByText(caps[0]!.reason, { exact: false })).toBeVisible();
+    // The six-weight formula belongs to today's model, not to the blended overall
+    await expect(page.getByText(en.overallFormulaTitle)).toHaveCount(0);
+  });
+
+  test('today\'s model shows no split card', async ({ page }) => {
+    await page.goto(`/?ticker=${TICKER}`);
+    await page.getByRole('tab', { name: en.tabWhyVerdict }).click();
+    await expect(page.getByText(en.overallFormulaTitle)).toBeVisible();
+    await expect(page.getByText(en.splitTitle)).toHaveCount(0);
+  });
+});
