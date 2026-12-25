@@ -2,6 +2,7 @@ import type { StockAnalysis, StockInputs } from '@/lib/analysis/analyzeStock';
 import type { FinancialHistory, FinancialPeriod, Verdict, VerdictRecommendation } from '@/types';
 import { yearEndShares, type HandCheckedCompany } from '@/lib/formulas/handChecked.fixtures';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
+import { COVERAGE_LIMITS, coverageOf, type FieldCoverage, type KeyField } from '@/lib/screener/fieldCoverage';
 
 /**
  * Verdict snapshot (ENGINE_SPEC §10.3 step 5t, CALCULATIONS §10). One row
@@ -306,18 +307,8 @@ export function formatOfficialChecks(checks: OfficialCheck[]): string {
 
 // --- Missing-field check (ENGINE_SPEC step 5aa) ---------------------------
 
-/**
- * Key raw inputs whose coverage across the scan is tracked. On 2026-12-08
- * Yahoo stopped sending `totalRevenue` overnight and revenue went missing for
- * every stock; this makes such a break visible at the top of the report.
- */
-export const KEY_FIELDS = [
-  'revenue', 'netIncome', 'operatingCashFlow', 'capex', 'equity', 'shares', 'eps', 'analystEstimate', 'priceHistory',
-] as const;
-export type KeyField = (typeof KEY_FIELDS)[number];
-
-/** Alert when fewer than `minShare` of the stocks have a field, or the share fell `maxDrop` or more since the last run */
-export const COVERAGE_LIMITS = { minShare: 0.5, maxDrop: 0.15 } as const;
+// Field list and limits live in lib/screener/fieldCoverage.ts (shared with the live screener)
+export { KEY_FIELDS, COVERAGE_LIMITS, type KeyField, type FieldCoverage } from '@/lib/screener/fieldCoverage';
 
 const anyRow = (rows: FinancialPeriod[] | undefined, key: keyof FinancialPeriod) =>
   (rows ?? []).some((p) => num(p[key]) !== null);
@@ -340,16 +331,9 @@ export function fieldPresence(inputs: Pick<StockInputs, 'stockData' | 'financial
   };
 }
 
-export interface FieldCoverage { field: KeyField; have: number; of: number; share: number }
-
 /** Share of the analysed stocks (failed fetches left out) that have each field; null when no row records fields */
 export function fieldCoverage(snapshot: Snapshot): FieldCoverage[] | null {
-  const rows = snapshot.rows.filter((r) => !r.error && r.fields);
-  if (rows.length === 0) {return null;}
-  return KEY_FIELDS.map((field) => {
-    const have = rows.filter((r) => r.fields?.[field]).length;
-    return { field, have, of: rows.length, share: have / rows.length };
-  });
+  return coverageOf(snapshot.rows);
 }
 
 export interface CoverageAlert { field: KeyField; before: number | null; after: number; reason: 'low' | 'drop' }
