@@ -88,7 +88,7 @@ Ordem do trabalho:
 
 | Área | Ferramenta | Detalhes |
 | --- | --- | --- |
-| Testes | Vitest 4.1 + Testing Library | 831 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
+| Testes | Vitest 4.1 + Testing Library | 834 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
 | Testes de ponta a ponta | Playwright 1.66 (Chromium) | Os fluxos principais num navegador real contra um build de produção (`npm run test:e2e`, testes em `e2e/`): Início, análise da ação, screener, Como funciona, simulador, 404, idiomas, modo escuro, sem rolagem lateral em 390 / 1440 px. Toda chamada à API é respondida com os dados de demonstração salvos, sem Yahoo nem IA ao vivo; um erro no console ou aviso de hidratação reprova o teste |
 | Lint e formatação | ESLint 9, Prettier 3.5 | 0 erros, 0 avisos. Regras exigem chaves, imports só de tipo, igualdade estrita e nada de `any` |
 | Integração contínua | GitHub Actions | A cada push e pull request: instalação, lint, verificação de tipos, testes, cobertura e depois os testes de ponta a ponta (relatório e traces guardados quando um falha) |

@@ -87,7 +87,7 @@ Order of work:
 
 | Area | Tool | Details |
 | --- | --- | --- |
-| Tests | Vitest 4.1 + Testing Library | 831 tests next to the code, including figures hand-checked against companies' own earnings reports |
+| Tests | Vitest 4.1 + Testing Library | 834 tests next to the code, including figures hand-checked against companies' own earnings reports |
 | End-to-end tests | Playwright 1.66 (Chromium) | The main flows in a real browser against a production build (`npm run test:e2e`, tests in `e2e/`): Home, stock check, screener, How it works, simulator, 404, languages, dark mode, no sideways scroll at 390 / 1440 px. Every API call is answered from the saved demo data, so no live Yahoo or AI; a console error or hydration warning fails the test |
 | Lint and format | ESLint 9, Prettier 3.5 | 0 errors, 0 warnings. Rules enforce braces, type-only imports, strict equality and no `any` |
 | Continuous integration | GitHub Actions | On every push and pull request: install, lint, type check, tests, coverage, then the end-to-end tests (report and traces kept when one fails) |
