@@ -7,8 +7,8 @@ aside: false
 | Item | Valor |
 | --- | --- |
 | Documento | 04 Transição de Telas |
-| Versão | 1.3 |
-| Atualizado | 2026-12-14 |
+| Versão | 1.4 |
+| Atualizado | 2026-12-25 |
 | Responsável | Hayato Yano (PM) |
 | Original | Tradução da [versão em inglês v1.2](../04-screen-transitions.md) |
 | Base | [01 Definição de Requisitos](./01-requirements.md), [03 Fluxo de Negócio](./03-business-flow.md) |
@@ -37,8 +37,8 @@ Este documento lista todas as telas do KabuCheck, como o usuário se move entre 
 | Configurações da conta | `/settings/account` | Membro | 2 | Não feita |
 | Histórico contra o TOPIX | `/track-record` | Todos | 3 | Pronta, só local |
 | Simulador de resultado | `/simulator` | Todos | 1 | Pronta |
-| Como funciona | `/how-it-works` | Todos | 1 | Hoje é uma página do site de documentação, não do app |
-| Termos de uso e política de privacidade | `/legal` | Todos | 2 | Não feita |
+| Como funciona | `/how-it-works` | Todos | 1 | Feita (#26) |
+| Termos de uso e política de privacidade | `/legal` | Todos | 2 | Feita (#29); `/legal#terms`, `/legal#privacy` |
 
 ### Diálogos
 
@@ -185,7 +185,7 @@ O veredito explicado passo a passo: dados usados, as seis notas, as condições 
 
 ### Termos de uso e política de privacidade
 
-Os termos de uso e a política de privacidade (como os dados pessoais são guardados e apagados, segundo a lei japonesa APPI), cada um com sua data de vigência. Link no rodapé e na Cadastro.
+Os termos de uso e a política de privacidade (como os dados pessoais são guardados e apagados, segundo a lei japonesa APPI), numa só página com uma data de vigência e o menu "Nesta página" fixo a partir de 1.024 px. Link no rodapé (Termos de uso → `#terms`, Política de privacidade → `#privacy`) e, quando houver contas, no Cadastro. Feita em 2026-12-25 (#29); o texto é revisado pelo dono, e a data muda a cada mudança de texto.
 
 ## 4. Estados de que toda tela precisa
 

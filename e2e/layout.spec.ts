@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-const PAGES = ['/', '/?ticker=7203.T', '/screener', '/how-it-works', '/simulator', '/no-such-page'];
+const PAGES = ['/', '/?ticker=7203.T', '/screener', '/how-it-works', '/simulator', '/legal', '/no-such-page'];
 
 for (const width of [390, 1440]) {
   for (const url of PAGES) {
