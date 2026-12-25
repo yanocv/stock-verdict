@@ -4,6 +4,7 @@ import type { VerdictLog } from '@/lib/db/verdictLog';
 import { USD_JPY, type LivePrice } from '@/lib/services/quoteService';
 import { positionLevels, type PositionLevels, type UserRules } from './dailyCheck';
 import { portfolioRisk, type DatedClose, type PortfolioRisk } from './risk';
+import { vsIndex, type IndexCloses, type VsIndex } from './vsIndex';
 
 export interface PositionView {
   id: number;
@@ -38,6 +39,8 @@ export interface PortfolioView {
   /** Yen per US dollar used for the totals, null when Yahoo had none */
   usdJpy: number | null;
   risk: PortfolioRisk;
+  /** Open positions against TOPIX / S&P 500 since each was bought (empty without index closes) */
+  vsIndex: VsIndex;
 }
 
 /** Fallback when Yahoo sent no currency: Tokyo tickers are yen. */
@@ -50,7 +53,9 @@ export async function buildPortfolioView(
   prices: Readonly<Record<string, LivePrice>>,
   now: Date = new Date(),
   /** Dated daily closes for the price swings and correlation (the routes pass `yearCloses`); left out → neither */
-  closesFor?: (ticker: string) => Promise<DatedClose[] | null>
+  closesFor?: (ticker: string) => Promise<DatedClose[] | null>,
+  /** Index closes for the comparison with the market (the routes pass `fetchIndexPrices()`) */
+  indexes: IndexCloses = {}
 ): Promise<PortfolioView> {
   const rules = await store.rules();
   const open = await store.openPositions();
@@ -100,5 +105,6 @@ export async function buildPortfolioView(
   );
   return {
     positions, rules, alerts, pricedAt: now.toISOString(), lastCheck, cashJpy, usdJpy, risk,
+    vsIndex: vsIndex(positions, indexes),
   };
 }

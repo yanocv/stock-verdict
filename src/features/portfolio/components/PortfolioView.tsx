@@ -7,6 +7,7 @@ import { CheckBar } from './CheckBar';
 import { AlertList } from './AlertList';
 import { PositionsTable } from './PositionsTable';
 import { RiskCard } from './RiskCard';
+import { VsIndexCard } from './VsIndexCard';
 import { AddPositionForm } from './AddPositionForm';
 import { RulesEditor } from './RulesEditor';
 
@@ -41,6 +42,7 @@ export function PortfolioView() {
             cashPending={actions.saveCash.isPending}
             onSaveCash={(c) => actions.saveCash.mutate(c)}
           />
+          <VsIndexCard vs={data.vsIndex} />
           <AddPositionForm
             pending={actions.addPosition.isPending}
             error={actions.addPosition.error?.message ?? null}

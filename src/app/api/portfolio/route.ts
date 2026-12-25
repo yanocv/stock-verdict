@@ -4,6 +4,7 @@ import { getPortfolioStore, getVerdictLog } from '@/lib/db/instances';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { buildPortfolioView } from '@/lib/portfolio/portfolioView';
 import { yearCloses } from '@/lib/portfolio/yearCloses';
+import { fetchIndexPrices } from '@/lib/analysis/analyzeStock';
 import { newPositionRequest } from '@/lib/portfolio/requests';
 import { autoCheckIfDue } from '@/lib/portfolio/runDailyCheck';
 import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
@@ -21,7 +22,7 @@ export async function GET() {
   const prices = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
   const log = await getVerdictLog();
   const autoCheck = await autoCheckIfDue(store, log, prices);
-  return NextResponse.json({ ...(await buildPortfolioView(store, log, prices, new Date(), yearCloses)), autoCheck });
+  return NextResponse.json({ ...(await buildPortfolioView(store, log, prices, new Date(), yearCloses, await fetchIndexPrices())), autoCheck });
 }
 
 export async function POST(req: NextRequest) {
