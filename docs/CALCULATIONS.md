@@ -783,18 +783,18 @@ What it says, with the bias in mind:
 
 ### 13.1 Stop rules compared (`compareStops`, since 2026-12-10)
 
-The same cohorts (signal "every stock") judged with different stops (`STOP_VARIANTS`); only the stop changes. `evaluateCohort` takes an optional `StopRule` (`pct`, `basis` daily or weekly, `trailing`); the track record always uses the fixed rule (`TRACK_STOP`: 15% under the entry close, daily closes). Weekly = checked only on the last trading day of each week. Trailing = level under the highest close since entry. "Positions stopped" = share of stock positions closed by the stop within 12 months.
+The same cohorts (signal "every stock") judged with different stops (`STOP_VARIANTS`); only the stop changes. `evaluateCohort` takes an optional `StopRule` (`pct`, `basis` daily or weekly, `trailing`); the track record always uses its fixed rule (`TRACK_STOP`: 20% under the entry close, weekly closes, since 2026-12-10; 15% on daily closes before). Weekly = checked only on the last trading day of each week. Trailing = level under the highest close since entry. "Positions stopped" = share of stock positions closed by the stop within 12 months.
 
 **First run (2026-12-10, 50 cohorts)**, vs TOPIX:
 
 | Stop | 6 months | 12 months | Positions stopped | Worst drawdown (12 m) |
 |---|---|---|---|---|
-| −15%, daily closes (track-record rule, app default) | −1.4% | −4.4% | 37% | −21.7% |
+| −15%, daily closes (track-record rule and app default until 2026-12-10) | −1.4% | −4.4% | 37% | −21.7% |
 | −20%, daily closes | −0.3% | −1.7% | 24% | −22.4% |
 | −25%, daily closes | +0.5% | +0.3% | 15% | −23.0% |
 | −15%, weekly closes | +0.2% | −1.0% | 28% | −21.9% |
-| −20%, weekly closes | +0.8% | +0.8% | 18% | −22.5% |
+| −20%, weekly closes (track-record rule and app default since 2026-12-10) | +0.8% | +0.8% | 18% | −22.5% |
 | −20% trailing, daily closes | −2.0% | −8.5% | 61% | −19.5% |
 | No stop | +1.4% | +3.1% | 0% | — |
 
-What it says, with survivorship bias in mind (every stop looks worse than it was): the −15% daily stop sold more than a third of positions within a year, and most of them recovered. Checking on weekly closes or widening to −20% gives back 3–6 points a year while the basket's worst drawdown barely changes (−21.7% → −22.5%), because the stop mostly sold stocks that came back, not the ones that sank further. A tight trailing stop is the worst rule here. No rule has been changed: the stop sets the app's default rule (`DEFAULT_USER_RULES.stopLossPct`), the downside in the 2 : 1 gate, the exit levels and "your size", and the track record's rules (§12) change only by a dated owner decision (ENGINE_SPEC §10.5).
+What it says, with survivorship bias in mind (every stop looks worse than it was): the −15% daily stop sold more than a third of positions within a year, and most of them recovered. Checking on weekly closes or widening to −20% gives back 3–6 points a year while the basket's worst drawdown barely changes (−21.7% → −22.5%), because the stop mostly sold stocks that came back, not the ones that sank further. A tight trailing stop is the worst rule here. **Owner decision 2026-12-10:** −20% on weekly closes everywhere (`verdict.stopLossPct` 0.2, `verdict.stopBasis` 'weekly' in `params.ts`): the app's default rule (`DEFAULT_USER_RULES.stopLossPct`), the downside in the 2 : 1 gate, the exit levels, "your size" (sized on the stop plus `weeklyStopSizingBuffer` 2.5 points, §11.2) and the track record's rules (§12, dated in `track/rulesHistory.ts`; changed before the first counted cohort).
