@@ -8,7 +8,7 @@
 import { it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { copyFromSqlite } from '@/lib/db/copyFromSqlite';
+import { copyFromSqlite } from '@/lib/db/copyDatabase';
 import { closeDb, scriptDb } from '@/lib/db/instances';
 
 it('copy SQLite → Postgres', async () => {
