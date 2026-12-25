@@ -4,6 +4,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import type EnMessages from '../src/messages/en/common.json';
 import type { StockAnalysis } from '../src/lib/analysis/analyzeStock';
 import { withValueMeasures } from '../src/lib/demo/savedData';
+import { normalizeTicker } from '../src/lib/tickers';
 
 /**
  * Shared set-up for every E2E test (#53):
@@ -43,10 +44,9 @@ export function savedStock(ticker: string): SavedStock | null {
   }
 }
 
-/** The ticker as the API normalises it: 7203 → 7203.T */
+/** The ticker as the API normalises it: 7203 → 7203.T (the app's own rule) */
 function normalise(raw: string): string {
-  const t = decodeURIComponent(raw).trim().toUpperCase();
-  return /^\d{4}$/.test(t) ? `${t}.T` : t;
+  return normalizeTicker(decodeURIComponent(raw));
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
@@ -67,13 +67,15 @@ async function mockApi(page: Page, unexpected: string[]) {
   });
   await page.route('**/api/market', (route) => route.fulfill({ json: MARKET }));
   await page.route(/\/api\/search(\?|$)/, (route) => route.fulfill({ json: [] }));
+  // Error screens send what they caught to the server log
+  await page.route('**/api/report-error', (route) => route.fulfill({ status: 204 }));
   // Portfolio and track record are local only (404 on the live site and in a production build)
-  await page.route('**/api/portfolio/**', (route) => route.fulfill({ status: 404, json: { error: 'Not found' } }));
+  await page.route('**/api/portfolio/**', (route) => route.fulfill({ status: 404, json: { code: 'not_found' } }));
   await page.route('**/api/stock/*', (route) => {
     const ticker = normalise(new URL(route.request().url()).pathname.split('/').pop() ?? '');
     const saved = savedStock(ticker);
     if (!saved) {
-      return route.fulfill({ status: 404, json: { error: `Quote not found for symbol: ${ticker}`, code: 'not_found' } });
+      return route.fulfill({ status: 404, json: { code: 'not_found' } });
     }
     // Same fill-in as the stock route's saved-data fallback (value measures for files saved before them)
     const analysis = withValueMeasures(saved.analysis as unknown as StockAnalysis);
