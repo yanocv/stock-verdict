@@ -16,6 +16,7 @@ import { FinancialStatementsPanel } from './FinancialStatementsPanel';
 import { HowItWorksPanel } from './HowItWorksPanel';
 import { InvestorLensCard } from './InvestorLensCard';
 import { KeyMetricsCard } from './KeyMetricsCard';
+import { ValueMeasuresCard } from './ValueMeasuresCard';
 import { KnownEventsCard } from './KnownEventsCard';
 import { MacroCalendarPanel } from './MacroCalendarPanel';
 import { NewsPanel } from './NewsPanel';
@@ -91,6 +92,7 @@ export function StockCheckView({ data, positionSize, onRetry }: StockCheckViewPr
 
         <TabsContent value="financials" className="mt-0 flex flex-col gap-6">
           <KeyMetricsCard financials={data.financials} dataChecks={data.dataChecks} />
+          {data.valueMeasures && <ValueMeasuresCard measures={data.valueMeasures} />}
           <FinancialStatementsPanel history={financialHistory} currency={currency} />
         </TabsContent>
 
