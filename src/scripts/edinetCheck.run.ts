@@ -10,8 +10,8 @@
 import { it } from 'vitest';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { openEdinetStore } from '@/lib/db/edinetStore';
-import { DEFAULT_DB_PATH } from '@/lib/db/verdictLog';
+import { createEdinetStore } from '@/lib/db/edinetStore';
+import { closeDb, scriptDb } from '@/lib/db/instances';
 import { edinetKey } from '@/lib/edinet/client';
 import { syncIndex, annualFigures, checkAgainstYahoo } from '@/lib/edinet/sync';
 import { formatEdinetCheck, type CompanyCheck } from '@/lib/edinet/report';
@@ -38,7 +38,8 @@ it('EDINET check', async () => {
   if (!key) {
     throw new Error('EDINET_API_KEY is not set. Register for a free key on the EDINET site and add EDINET_API_KEY=... to .env.local');
   }
-  const store = openEdinetStore(process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH);
+  const db = await scriptDb(true);
+  const store = createEdinetStore(db!);
   try {
     const fetched = await syncIndex(store, key, {
       onProgress: (done, total) => {
@@ -80,6 +81,6 @@ it('EDINET check', async () => {
     writeFileSync(path.join(dir, file), formatEdinetCheck(companies, new Date().toISOString()));
     console.warn(`EDINET check: ${companies.length} companies → data/edinet/${file}`);
   } finally {
-    store.close();
+    await closeDb();
   }
 }, 60 * 60_000);

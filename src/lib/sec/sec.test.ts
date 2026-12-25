@@ -1,9 +1,22 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
-import { openSecStore } from '@/lib/db/secStore';
+import { describe, expect, it, beforeAll, afterAll, beforeEach } from 'vitest';
+import type { Db } from '@/lib/db/client';
+import { DB_HOOK_TIMEOUT, openTestDb, resetTestDb } from '@/lib/db/testDb';
+import { createSecStore } from '@/lib/db/secStore';
 import { annualValues, secAnnualFigures, type CompanyFacts, type SecFact } from './facts';
 import { cikFor, isUsTicker } from './client';
 import { secFilingFor, SEC_FIGURES_MAX_AGE_MS } from './load';
+
+let testDb: Db;
+beforeAll(async () => {
+  testDb = await openTestDb();
+}, DB_HOOK_TIMEOUT);
+afterAll(async () => {
+  await testDb.close();
+});
+beforeEach(async () => {
+  await resetTestDb(testDb);
+}, DB_HOOK_TIMEOUT);
 
 const year = (end: string, val: number, over: Partial<SecFact> = {}): SecFact => {
   const start = new Date(Date.parse(end) - 364 * 86_400_000).toISOString().slice(0, 10);
@@ -41,13 +54,13 @@ function apple(): CompanyFacts {
 }
 
 describe('SEC company facts → annual figures', () => {
-  it('annual values: 10-K full years only, latest filing wins', () => {
+  it('annual values: 10-K full years only, latest filing wins', async () => {
     const v = annualValues(apple(), 'NetIncomeLoss', 'USD', 'duration');
     expect(v.get('2025-09-27')?.val).toBe(112_010e6);
     expect(v.has('2026-06-27')).toBe(false);
   });
 
-  it('latest year with four before it, the year ends as filed; ROE on average equity', () => {
+  it('latest year with four before it, the year ends as filed; ROE on average equity', async () => {
     const f = secAnnualFigures(apple())!;
     expect(f.periodEnd).toBe('2026-09-26');
     expect(f.docId).toBe('0000320193-26-000026');
@@ -64,7 +77,7 @@ describe('SEC company facts → annual figures', () => {
     expect(f.figures.history?.[2]?.roe).toBeCloseTo(93_736 / 56_950, 6); // no opening equity: closing alone
   });
 
-  it('AT&T: only the total including minority interests → total minus MinorityInterest; never the total alone', () => {
+  it('AT&T: only the total including minority interests → total minus MinorityInterest; never the total alone', async () => {
     const att = (minority: boolean): CompanyFacts => ({
       cik: 732717,
       facts: {
@@ -94,13 +107,13 @@ describe('SEC company facts → annual figures', () => {
     expect(secAnnualFigures(visa(24_500e6))?.figures.equity).toBeNull(); // a real minority share: unknown
   });
 
-  it('null without a 10-K (foreign filers: 20-F, IFRS)', () => {
+  it('null without a 10-K (foreign filers: 20-F, IFRS)', async () => {
     expect(secAnnualFigures({ cik: 1, facts: { 'ifrs-full': {} } })).toBeNull();
   });
 });
 
 describe('SEC client', () => {
-  it('US tickers only', () => {
+  it('US tickers only', async () => {
     expect(isUsTicker('AAPL')).toBe(true);
     expect(isUsTicker('BRK.B')).toBe(true);
     expect(isUsTicker('7203.T')).toBe(false);
@@ -117,7 +130,7 @@ describe('SEC client', () => {
 
 describe('secFilingFor: cache', () => {
   it('fetches once, reuses for 7 days, refetches after; keeps stale figures when SEC fails', async () => {
-    const store = openSecStore(':memory:');
+    const store = createSecStore(testDb);
     const calls: string[] = [];
     let fail = false;
     const fetchFn = async (url: string) => {
@@ -138,6 +151,5 @@ describe('secFilingFor: cache', () => {
     expect((await secFilingFor('AAPL', store, { fetchFn, now: later }))?.periodEnd).toBe('2026-09-26');
     expect(calls).toHaveLength(3);
     expect(await secFilingFor('7203.T', store, { fetchFn, now })).toBeNull();
-    store.close();
   });
 });

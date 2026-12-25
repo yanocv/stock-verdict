@@ -9,8 +9,8 @@
 import { it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { openSecStore } from '@/lib/db/secStore';
-import { DEFAULT_DB_PATH } from '@/lib/db/verdictLog';
+import { createSecStore } from '@/lib/db/secStore';
+import { closeDb, scriptDb } from '@/lib/db/instances';
 import { secFilingFor } from '@/lib/sec/load';
 import { checkAgainstYahoo } from '@/lib/edinet/sync';
 import { formatEdinetCheck, type CompanyCheck } from '@/lib/edinet/report';
@@ -26,7 +26,8 @@ const US_SAMPLE = [
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 it('SEC check', async () => {
-  const store = openSecStore(process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH);
+  const db = await scriptDb(true);
+  const store = createSecStore(db!);
   try {
     const wanted = process.env.SEC_TICKERS?.split(',').map((t) => t.trim().toUpperCase()).filter(Boolean);
     const companies: CompanyCheck[] = [];
@@ -53,6 +54,6 @@ it('SEC check', async () => {
     writeFileSync(path.join(dir, file), formatEdinetCheck(companies, new Date().toISOString(), 'SEC'));
     console.warn(`SEC check: ${companies.length} companies → data/sec/${file}`);
   } finally {
-    store.close();
+    await closeDb();
   }
 }, 30 * 60_000);

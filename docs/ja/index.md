@@ -45,7 +45,7 @@ flowchart LR
 
 ## 使用技術
 
-Next.js · TypeScript · Tailwind CSS · TanStack Query · Zod · Vitest · SQLite · Claude API · VitePress
+Next.js · TypeScript · Tailwind CSS · TanStack Query · Zod · Vitest · PostgreSQL · Claude API · VitePress
 
 ::: info 免責事項
 KabuCheck は情報の提供を目的としており、投資助言ではありません。

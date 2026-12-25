@@ -44,16 +44,21 @@ export interface PortfolioView {
 const currencyOf = (ticker: string, live: LivePrice | undefined) => live?.currency ?? (ticker.endsWith('.T') ? 'JPY' : 'USD');
 
 /** Everything the portfolio page shows, built on the server (CALCULATIONS §11). */
-export function buildPortfolioView(
+export async function buildPortfolioView(
   store: PortfolioStore,
   verdictLog: VerdictLog | null,
   prices: Readonly<Record<string, LivePrice>>,
   now: Date = new Date()
-): PortfolioView {
-  const rules = store.rules();
-  const positions = store.openPositions().map((p): PositionView => {
+): Promise<PortfolioView> {
+  const rules = await store.rules();
+  const open = await store.openPositions();
+  const positions = await Promise.all(open.map(async (p): Promise<PositionView> => {
     const live = prices[p.ticker];
-    const latest = verdictLog?.latest(p.ticker) ?? null;
+    const [latest, sector, fired] = await Promise.all([
+      verdictLog ? verdictLog.latest(p.ticker) : null,
+      store.sectorOf(p.ticker),
+      store.firedTypes(p.id),
+    ]);
     const price = live?.price ?? null;
     return {
       id: p.id,
@@ -65,16 +70,16 @@ export function buildPortfolioView(
       boughtOn: p.boughtOn,
       peakPrice: Math.max(p.peakPrice, price ?? 0),
       notes: p.notes,
-      sector: store.sectorOf(p.ticker),
+      sector,
       price,
       currency: currencyOf(p.ticker, live),
       gainPct: price === null ? null : (price - p.buyPrice) / p.buyPrice,
       gainAmount: price === null ? null : (price - p.buyPrice) * p.sharesHeld,
-      levels: positionLevels(p, latest?.fairValue ?? null, store.firedTypes(p.id), rules),
+      levels: positionLevels(p, latest?.fairValue ?? null, fired, rules),
       verdict: latest ? { recommendation: latest.recommendation, fairValue: latest.fairValue, at: latest.createdAt } : null,
     };
-  });
-  const cashJpy = store.cashJpy();
+  }));
+  const [cashJpy, alerts, lastCheck] = await Promise.all([store.cashJpy(), store.alerts({ limit: 50 }), store.lastCheck()]);
   const usdJpy = prices[USD_JPY]?.price ?? null;
   const risk = portfolioRisk(
     positions.map((p) => ({
@@ -90,6 +95,6 @@ export function buildPortfolioView(
     rules
   );
   return {
-    positions, rules, alerts: store.alerts({ limit: 50 }), pricedAt: now.toISOString(), lastCheck: store.lastCheck(), cashJpy, usdJpy, risk,
+    positions, rules, alerts, pricedAt: now.toISOString(), lastCheck, cashJpy, usdJpy, risk,
   };
 }

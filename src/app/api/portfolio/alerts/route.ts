@@ -8,10 +8,10 @@ import { markReadRequest } from '@/lib/portfolio/requests';
 export async function PATCH(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = getPortfolioStore();
+  const store = await getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const body = markReadRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) {return NextResponse.json({ error: 'Invalid request' }, { status: 400 });}
-  if ('id' in body.data) {store.markRead(body.data.id);} else {store.markAllRead();}
+  if ('id' in body.data) {await store.markRead(body.data.id);} else {await store.markAllRead();}
   return NextResponse.json({ ok: true });
 }

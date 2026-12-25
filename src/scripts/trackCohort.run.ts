@@ -14,10 +14,9 @@ import { it } from 'vitest';
 import { fetchMacroData } from '@/lib/services/macroService';
 import { NIKKEI_UNIVERSE } from '@/lib/screener/nikkeiUniverse';
 import { analyzeStock, fetchIndexPrices, fetchStockInputs, logVerdict, marketInputs, type MarketInputs } from '@/lib/analysis/analyzeStock';
-import { getVerdictLog } from '@/lib/db/instances';
-import { openTrackStore } from '@/lib/db/trackStore';
+import { closeDb, getVerdictLog, scriptDb } from '@/lib/db/instances';
+import { createTrackStore } from '@/lib/db/trackStore';
 import { tokyoDate } from '@/lib/track/evaluate';
-import { DEFAULT_DB_PATH } from '@/lib/db/verdictLog';
 
 const BATCH_SIZE = 3;
 const BATCH_DELAY_MS = 450;
@@ -27,7 +26,7 @@ async function analyzeOne(ticker: string, sector: string, market: MarketInputs) 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const analysis = await analyzeStock(ticker, await fetchStockInputs(ticker), market, { research: 'saved', sectorHint: sector });
-      return { ticker, analysis, verdictId: logVerdict(analysis, 'screener') };
+      return { ticker, analysis, verdictId: await logVerdict(analysis, 'screener') };
     } catch {
       await sleep(2000);
     }
@@ -39,11 +38,12 @@ it('track-record cohort', async () => {
   const pilot = process.env.COHORT_PILOT === '1';
   const runAt = new Date().toISOString();
   const month = tokyoDate(runAt).slice(0, 7);
-  const store = openTrackStore(process.env.KABUCHECK_DB_PATH || DEFAULT_DB_PATH);
-  if (!pilot && store.hasCohort(month)) {
+  const store = createTrackStore((await scriptDb(true))!);
+  if (!pilot && (await store.hasCohort(month))) {
     throw new Error(`A cohort for ${month} already exists; the first run of the month counts. Use COHORT_PILOT=1 for a pilot.`);
   }
-  if (!getVerdictLog()) {
+  const log = await getVerdictLog();
+  if (!log) {
     throw new Error('The verdict log is unavailable; a cohort needs its verdicts logged.');
   }
 
@@ -58,8 +58,8 @@ it('track-record cohort', async () => {
 
   const buys = results.filter((r) => r.analysis?.verdict.recommendation === 'BUY');
   const anyVerdict = results.find((r) => r.verdictId !== null);
-  const engineVersionId = anyVerdict ? getVerdictLog()?.latest(anyVerdict.ticker, 'screener')?.engineVersionId ?? null : null;
-  const id = store.saveCohort({
+  const engineVersionId = anyVerdict ? (await log.latest(anyVerdict.ticker, 'screener'))?.engineVersionId ?? null : null;
+  const id = await store.saveCohort({
     month,
     runAt,
     engineVersionId,
@@ -69,5 +69,5 @@ it('track-record cohort', async () => {
   });
   const failed = results.filter((r) => !r.analysis).map((r) => r.ticker);
   console.warn(`Cohort ${id} for ${month}${pilot ? ' (pilot)' : ''}: ${buys.length} BUYs: ${buys.map((b) => b.ticker).join(', ') || 'none'}${failed.length ? `; failed: ${failed.join(', ')}` : ''}`);
-  store.close();
+  await closeDb();
 }, 30 * 60_000);

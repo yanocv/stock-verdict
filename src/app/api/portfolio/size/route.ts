@@ -18,10 +18,10 @@ const query = z.object({
 export async function GET(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = getPortfolioStore();
+  const store = await getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const q = query.safeParse(Object.fromEntries(req.nextUrl.searchParams));
   if (!q.success) {return NextResponse.json({ error: q.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });}
-  const live = await fetchPrices([...store.openPositions().map((p) => p.ticker), USD_JPY]);
-  return NextResponse.json(positionSizeFor(store, live, q.data));
+  const live = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
+  return NextResponse.json(await positionSizeFor(store, live, q.data));
 }

@@ -564,11 +564,11 @@ Display only: the page explains the rules of this document and changes nothing. 
 
 Every verdict is recorded so it can be judged later on what was known at the time (ENGINE_SPEC §10, principle 7). Tables: [DATABASE.md](DATABASE.md). Code: [`src/lib/db/verdictLog.ts`](../src/lib/db/verdictLog.ts), schema in [`src/lib/db/schema.ts`](../src/lib/db/schema.ts).
 
-- **Storage:** SQLite file `data/kabucheck.db` (Node's built-in `node:sqlite`, no extra dependency), excluded from git. Behind the `VerdictLog` interface so it can move to a hosted database.
+- **Storage:** Postgres 17 at `DATABASE_URL` (since 2026-12-25; before that a SQLite file, `data/kabucheck.db`): locally in Docker (`npm run db:up`), on the live site Neon (not connected yet). Engine, types and setup: [DATABASE.md §5](DATABASE.md). Without `DATABASE_URL` the app runs with no database.
 - **Append-only:** a verdict is never changed or deleted. Database triggers refuse `UPDATE` and `DELETE` on `verdicts`.
 - **What is recorded per verdict:** stock, time, price and its date, source (`full` analysis or `screener`; same analysis, saved AI research only), verdict, overall and six sub-scores, confidence, fair value with bear/bull, method and note (capped, ADR, non-operating earnings), suggested buy price, reward-to-risk, market regime and its extra discount, missing data, reasons; and in a separate table the raw inputs (financials, balance sheet, DCF, technicals, macro) as JSON.
 - **Engine version:** the full parameter set (`params.ts`) is hashed (SHA-256, first 16 hex characters). Verdicts made with identical parameters share one `engine_versions` row; any parameter change creates a new one, so every verdict says which rules produced it.
-- **When:** every full analysis (`source = full`) and every screener row (`source = screener`) since 2026-11-23. Saving never blocks or breaks a response; if the database can't be opened (e.g. a read-only host), the app works without it.
+- **When:** every full analysis (`source = full`) and every screener row (`source = screener`) since 2026-11-23. Saving never blocks or breaks a response: the stock page saves after the response is sent (Next.js `after`), the screener before it moves to the next stock; if the database can't be reached, the app works without it.
 - The raw inputs also hold the research used (§9) in `research_json`.
 
 ---
@@ -581,7 +581,7 @@ Since 2026-11-23 (owner decision; ENGINE_SPEC §11). The model's numbers can't s
 - **Stock page only.** The screener never starts research; it uses saved research when there is some (free).
 - **Saved research younger than 7 days is reused** (no cost) *(env `RESEARCH_MAX_AGE_DAYS`)*.
 - **Off without `ANTHROPIC_API_KEY`** (or with `RESEARCH_ENABLED=false`); older saved research is still shown.
-- **Budget guard, checked before every call**, in UTC days/months, counting calls still running at $0.50 each: daily spend < **$1** *(`RESEARCH_DAILY_BUDGET_USD`)*, monthly < **$10** *(`RESEARCH_MONTHLY_BUDGET_USD`)*, calls today < **20** *(`RESEARCH_DAILY_MAX_CALLS`)*. Otherwise status `budget` and the last saved result.
+- **Budget guard, checked before every call**, in UTC days/months, counting calls still running at $0.50 each: daily spend < **$1** *(`RESEARCH_DAILY_BUDGET_USD`)*, monthly < **$10** *(`RESEARCH_MONTHLY_BUDGET_USD`)*, calls today < **20** *(`RESEARCH_DAILY_MAX_CALLS`)*. Otherwise status `budget` and the last saved result. The check and the "research started" mark run one request at a time (since 2026-12-25, when the database became asynchronous), so two pages opened together can't both pass it and pay twice.
 - One research per stock at a time (a second page load waits for the same call).
 - The page waits up to **45 s** *(`RESEARCH_WAIT_MS`)*; after that it shows "researching…" (status `pending`) and the result is saved for the next load.
 
@@ -630,7 +630,7 @@ Since 2026-12-04 the report ends with **official figures vs Yahoo** for the hand
 
 Built: the tables, the check, the `/portfolio` page with its API (step 2), and the automatic check (step 3). Nothing here changes any verdict.
 
-**Where it runs:** the portfolio API (`/api/portfolio`, `/sales`, `/rules`, `/alerts`, `/check`; opening the page calls `GET /api/portfolio`, which runs the automatic check first when it is due) answers only outside production, like the debug routes, because there is no sign-in yet. Positions live in the local database file (§8).
+**Where it runs:** the portfolio API (`/api/portfolio`, `/sales`, `/rules`, `/alerts`, `/check`; opening the page calls `GET /api/portfolio`, which runs the automatic check first when it is due) answers only outside production, like the debug routes, because there is no sign-in yet. Positions live in the local database (§8).
 
 **Positions** ([`db/portfolioStore.ts`](../src/lib/db/portfolioStore.ts)). A position records ticker (normalised: `7203` → `7203.T`), account (`nisa` or `taxable`), buy price, shares bought, date, the highest price since buying (starts at the buy price) and the verdict at the last check (or when bought). Sales are recorded separately. Shares held = shares bought − shares sold. A sale of more than the shares held is refused, and the position closes when none are left.
 

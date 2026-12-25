@@ -1,11 +1,24 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
-import { openEdinetStore } from '@/lib/db/edinetStore';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import type { Db } from '@/lib/db/client';
+import { DB_HOOK_TIMEOUT, openTestDb, resetTestDb } from '@/lib/db/testDb';
+import { createEdinetStore } from '@/lib/db/edinetStore';
 import type { EdinetDocument } from './client';
 import { listDocuments, fetchCsvZip, secCodeOf, isAnnualReport, EdinetError } from './client';
 import { syncIndex, annualFigures, checkAgainstYahoo, needsFetch, daysBack } from './sync';
 import { makeZip, makeXbrlCsv } from './testFiles';
 import type { FinancialHistory } from '@/types';
+
+let testDb: Db;
+beforeAll(async () => {
+  testDb = await openTestDb();
+}, DB_HOOK_TIMEOUT);
+afterAll(async () => {
+  await testDb.close();
+});
+beforeEach(async () => {
+  await resetTestDb(testDb);
+}, DB_HOOK_TIMEOUT);
 
 const doc = (o: Partial<EdinetDocument>): EdinetDocument => ({
   docID: 'S100AAAA', edinetCode: 'E02144', secCode: '72030', filerName: 'トヨタ自動車株式会社', ordinanceCode: '010', formCode: '030000',
@@ -34,7 +47,7 @@ function fakeEdinet(calls: string[]) {
 }
 
 describe('EDINET client', () => {
-  it('maps Tokyo tickers to 5-character securities codes', () => {
+  it('maps Tokyo tickers to 5-character securities codes', async () => {
     expect(secCodeOf('7203.T')).toBe('72030');
     expect(secCodeOf('7203')).toBe('72030');
     expect(secCodeOf('285a.T')).toBe('285A0');
@@ -44,7 +57,7 @@ describe('EDINET client', () => {
     await expect(listDocuments('2025-06-18', 'k', async () => json({ StatusCode: 401, message: 'Access denied' }))).rejects.toThrow('EDINET 401');
     await expect(fetchCsvZip('S1', 'k', async () => json({ metadata: { status: '404', message: 'Not Found' } }))).rejects.toBeInstanceOf(EdinetError);
   });
-  it('annual report = type 120 by a listed company, not withdrawn', () => {
+  it('annual report = type 120 by a listed company, not withdrawn', async () => {
     expect(isAnnualReport(doc({}))).toBe(true);
     expect(isAnnualReport(doc({ withdrawalStatus: '2' }))).toBe(false);
     expect(isAnnualReport(doc({ docTypeCode: '160' }))).toBe(false);
@@ -54,12 +67,12 @@ describe('EDINET client', () => {
 
 describe('index sync and figures', () => {
   it('fetches each past day once, keeps listed companies only, reads and caches the figures', async () => {
-    const store = openEdinetStore(':memory:');
+    const store = createEdinetStore(testDb);
     const calls: string[] = [];
     const now = new Date('2025-06-20T03:00:00Z');
     expect(await syncIndex(store, 'k', { now, days: 5, fetchFn: fakeEdinet(calls), pauseMs: 0 })).toBe(5);
     expect(await syncIndex(store, 'k', { now, days: 5, fetchFn: fakeEdinet(calls), pauseMs: 0 })).toBe(1); // only today again
-    expect(store.latestAnnual('72030')?.docId).toBe('S100AAAA');
+    expect((await store.latestAnnual('72030'))?.docId).toBe('S100AAAA');
 
     const first = await annualFigures(store, 'k', '7203.T', { fetchFn: fakeEdinet(calls), now });
     expect(first?.figures).toMatchObject({ revenue: 1000, netIncome: 80 });
@@ -68,17 +81,15 @@ describe('index sync and figures', () => {
     expect(calls.filter((u) => u.includes('type=5')).length).toBe(downloads);
     expect(await annualFigures(store, 'k', '9999.T', { fetchFn: fakeEdinet(calls) })).toBeNull();
     // What the verdict reads: the latest report with saved figures, no download
-    expect(store.latestSavedAnnual('72030')).toMatchObject({ docId: 'S100AAAA', figures: { netIncome: 80 } });
-    expect(store.latestSavedAnnual('99990')).toBeNull();
-    store.close();
+    expect(await store.latestSavedAnnual('72030')).toMatchObject({ docId: 'S100AAAA', figures: { netIncome: 80 } });
+    expect(await store.latestSavedAnnual('99990')).toBeNull();
   });
 
-  it('a later list that marks the report withdrawn removes it', () => {
-    const store = openEdinetStore(':memory:');
-    store.saveDay('2025-06-18', [doc({})], '2025-06-19T00:00:00Z');
-    store.saveDay('2025-06-25', [doc({ withdrawalStatus: '2' })], '2025-06-26T00:00:00Z');
-    expect(store.latestAnnual('72030')).toBeNull();
-    store.close();
+  it('a later list that marks the report withdrawn removes it', async () => {
+    const store = createEdinetStore(testDb);
+    await store.saveDay('2025-06-18', [doc({})], '2025-06-19T00:00:00Z');
+    await store.saveDay('2025-06-25', [doc({ withdrawalStatus: '2' })], '2025-06-26T00:00:00Z');
+    expect(await store.latestAnnual('72030')).toBeNull();
   });
 
   it("today's list is fetched again; a past day fetched later is final", () => {
@@ -90,7 +101,7 @@ describe('index sync and figures', () => {
 });
 
 describe('checkAgainstYahoo', () => {
-  it('agree within 1%, otherwise disagree; missing on either side is named', () => {
+  it('agree within 1%, otherwise disagree; missing on either side is named', async () => {
     const history = {
       incomeAnnual: [{ period: '2025', endDate: '2025-03-31', revenue: 1005, netIncome: 90 }],
       balanceAnnual: [{ period: '2025', endDate: '2025-03-31', shareholderEquity: null, sharesOutstanding: 960 }],

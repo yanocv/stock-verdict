@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { fetchMacroData } from '@/lib/services/macroService';
 import { generateAINarrative } from '@/lib/services/claudeService';
 import {
@@ -80,8 +80,8 @@ export async function GET(
 
     const response: StockVerdictResponse = { ...analysis, aiNarrative, aiNarrativeFailed: narrativeFailed(aiNarrative) };
 
-    // Decision journal (never blocks the response)
-    logVerdict(analysis, 'full');
+    // Decision journal: saved after the response is sent, so it never delays it
+    after(() => logVerdict(analysis, 'full'));
 
     return NextResponse.json(response);
   } catch (error: unknown) {

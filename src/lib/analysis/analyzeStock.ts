@@ -107,11 +107,12 @@ export function decisionPriceFor(priceHistory: ChartDataPoint[], livePrice: numb
 }
 
 /** The latest annual report saved for a Tokyo ticker by `npm run edinet-check`, or null (never downloads). */
-export function savedFilingFor(ticker: string): SavedFiling | null {
+export async function savedFilingFor(ticker: string): Promise<SavedFiling | null> {
   if (!ticker.toUpperCase().endsWith('.T')) {return null;}
   const sec = secCodeOf(ticker);
   try {
-    const saved = sec ? getEdinetStore()?.latestSavedAnnual(sec) ?? null : null;
+    const store = sec ? await getEdinetStore() : null;
+    const saved = sec && store ? await store.latestSavedAnnual(sec) : null;
     return saved ? { ...saved, source: 'EDINET' } : null;
   } catch {
     return null;
@@ -125,7 +126,7 @@ export function savedFilingFor(ticker: string): SavedFiling | null {
  */
 export async function officialFilingFor(ticker: string): Promise<SavedFiling | null> {
   if (ticker.toUpperCase().endsWith('.T')) {return savedFilingFor(ticker);}
-  const store = getSecStore();
+  const store = await getSecStore();
   if (!store) {return null;}
   const filing = await secFilingFor(ticker, store);
   return filing ? { ...filing, source: 'SEC' } : null;
@@ -253,7 +254,7 @@ export async function analyzeStock(
   const isBank = modelEstimate.method === 'pb-roe';
   const impliedGrowth = isBank ? null : dcfAnalysis.impliedGrowthRate ?? null;
   const modelGrowth = isBank ? null : dcfAnalysis.growthRate;
-  const store = getResearchStore();
+  const store = await getResearchStore();
   let researchStatus: ResearchStatus;
   let research: CompanyResearch | null;
   if (opts.research === 'live' && store) {
@@ -269,7 +270,7 @@ export async function analyzeStock(
     research = outcome.research;
   } else {
     // Saved research only: free, and the same events the stock page used
-    research = store?.latest(overview.ticker) ?? null;
+    research = store ? await store.latest(overview.ticker).catch(() => null) : null;
     researchStatus = research ? 'cached' : store ? 'disabled' : 'error';
   }
   const events = research?.events ?? [];
@@ -374,10 +375,12 @@ export async function analyzeStock(
  * Decision journal: records the verdict and what it was based on. Never
  * throws; returns the verdict's id, or null when the log is off or saving failed.
  */
-export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): number | null {
+export async function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): Promise<number | null> {
   const { overview, verdict, fairValueEstimate: fv, macroRegime } = analysis;
   try {
-    return getVerdictLog()?.save({
+    const log = await getVerdictLog();
+    if (!log) {return null;}
+    return await log.save({
       stock: {
         ticker: overview.ticker, name: overview.name, sector: overview.sector, industry: overview.industry,
         currency: overview.currency, financialCurrency: overview.financialCurrency,
@@ -398,7 +401,7 @@ export function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener')
         macro: analysis.macroData,
         research: analysis.research,
       },
-    }) ?? null;
+    });
   } catch (err) {
     console.error('[verdict log] save failed:', err);
     return null;

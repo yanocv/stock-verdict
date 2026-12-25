@@ -19,7 +19,8 @@
  * must not replace good saved data). About 2–3 minutes. Run from the path
  * with an uppercase drive letter on Windows (CLAUDE.md).
  */
-import { it } from 'vitest';
+import { afterAll, it } from 'vitest';
+import { closeDb, scriptDb } from '@/lib/db/instances';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fetchMacroData } from '@/lib/services/macroService';
@@ -51,7 +52,11 @@ function writeStock(ticker: string, analysis: StockAnalysis, savedAt: string) {
   writeFileSync(path.join(DEMO_DIR, 'stocks', demoStockFile(ticker)!), `${JSON.stringify(saved)}\n`);
 }
 
+afterAll(closeDb);
+
 it('demo snapshot', async () => {
+  // Saved EDINET filings and the SEC cache feed the verdict (CALCULATIONS §2.3.1), as on the stock page
+  await scriptDb(false);
   const [macroData, indexPrices] = await Promise.all([fetchMacroData(), fetchIndexPrices()]);
   const market = marketInputs(macroData, indexPrices);
 

@@ -15,22 +15,23 @@ import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
 export async function GET() {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = getPortfolioStore();
+  const store = await getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
-  const prices = await fetchPrices([...store.openPositions().map((p) => p.ticker), USD_JPY]);
-  const log = getVerdictLog();
-  const autoCheck = autoCheckIfDue(store, log, prices);
-  return NextResponse.json({ ...buildPortfolioView(store, log, prices), autoCheck });
+  const prices = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
+  const log = await getVerdictLog();
+  const autoCheck = await autoCheckIfDue(store, log, prices);
+  return NextResponse.json({ ...(await buildPortfolioView(store, log, prices)), autoCheck });
 }
 
 export async function POST(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = getPortfolioStore();
+  const store = await getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const body = newPositionRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) {return NextResponse.json({ error: body.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });}
-  const verdict = getVerdictLog()?.latest(body.data.ticker)?.recommendation ?? null;
-  const id = store.addPosition({ ...body.data, verdict });
+  const log = await getVerdictLog();
+  const verdict = (log ? await log.latest(body.data.ticker) : null)?.recommendation ?? null;
+  const id = await store.addPosition({ ...body.data, verdict });
   return NextResponse.json({ id }, { status: 201 });
 }

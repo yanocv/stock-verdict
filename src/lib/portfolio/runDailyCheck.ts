@@ -17,39 +17,39 @@ export interface DailyCheckSummary {
  * come from the latest logged verdict of the stock. Saves the new peak, the
  * last verdict and any alerts, and records the run (`daily_checks`).
  */
-export function runDailyCheck(
+export async function runDailyCheck(
   store: PortfolioStore,
   verdictLog: VerdictLog | null,
   prices: Readonly<Record<string, number>>,
   trigger: CheckTrigger = 'manual',
   now: Date = new Date()
-): DailyCheckSummary {
-  const rules = store.rules();
+): Promise<DailyCheckSummary> {
+  const rules = await store.rules();
   const summary: DailyCheckSummary = { checked: 0, noPrice: [], alerts: [] };
 
-  for (const pos of store.openPositions()) {
+  for (const pos of await store.openPositions()) {
     const price = prices[pos.ticker];
     if (price === undefined || !(price > 0)) {
       summary.noPrice.push(pos.ticker);
       continue;
     }
-    const latest = verdictLog?.latest(pos.ticker) ?? null;
+    const latest = verdictLog ? await verdictLog.latest(pos.ticker) : null;
     const result = checkPosition(
       {
         position: pos,
         price,
         fairValue: latest?.fairValue ?? null,
         verdict: latest?.recommendation ?? null,
-        alreadyFired: store.firedTypes(pos.id),
+        alreadyFired: await store.firedTypes(pos.id),
         weekClose: isWeekClose(marketOf(pos.ticker), now),
       },
       rules
     );
-    store.applyCheck(pos.id, result, latest?.id ?? null);
+    await store.applyCheck(pos.id, result, latest?.id ?? null);
     summary.checked++;
     summary.alerts.push(...result.alerts.map((a) => ({ ...a, positionId: pos.id, ticker: pos.ticker })));
   }
-  store.recordCheck({ trigger, positionsChecked: summary.checked, alerts: summary.alerts.length, noPrice: summary.noPrice });
+  await store.recordCheck({ trigger, positionsChecked: summary.checked, alerts: summary.alerts.length, noPrice: summary.noPrice });
   return summary;
 }
 
@@ -62,14 +62,14 @@ export const priceMap = (live: Readonly<Record<string, LivePrice>>): Record<stri
  * check. Skipped, and not recorded, when no price came back at all (e.g.
  * Yahoo down), so it is tried again on the next visit.
  */
-export function autoCheckIfDue(
+export async function autoCheckIfDue(
   store: PortfolioStore,
   verdictLog: VerdictLog | null,
   live: Readonly<Record<string, LivePrice>>,
   now: Date = new Date()
-): DailyCheckSummary | null {
-  const tickers = store.openPositions().map((p) => p.ticker);
-  if (!checkDue(store.lastCheck()?.checkedAt ?? null, tickers, now) || !tickers.some((t) => live[t] !== undefined)) {
+): Promise<DailyCheckSummary | null> {
+  const tickers = (await store.openPositions()).map((p) => p.ticker);
+  if (!checkDue((await store.lastCheck())?.checkedAt ?? null, tickers, now) || !tickers.some((t) => live[t] !== undefined)) {
     return null;
   }
   return runDailyCheck(store, verdictLog, priceMap(live), 'auto', now);

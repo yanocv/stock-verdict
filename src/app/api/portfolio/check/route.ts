@@ -9,10 +9,10 @@ import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
 export async function POST() {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = getPortfolioStore();
+  const store = await getPortfolioStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
-  const live = await fetchPrices([...store.openPositions().map((p) => p.ticker), USD_JPY]);
-  const log = getVerdictLog();
-  const summary = runDailyCheck(store, log, priceMap(live), 'manual');
-  return NextResponse.json({ summary, view: buildPortfolioView(store, log, live) });
+  const live = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
+  const log = await getVerdictLog();
+  const summary = await runDailyCheck(store, log, priceMap(live), 'manual');
+  return NextResponse.json({ summary, view: await buildPortfolioView(store, log, live) });
 }

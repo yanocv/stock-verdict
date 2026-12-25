@@ -21,7 +21,8 @@
  * Run from the path with an uppercase drive letter on Windows (CLAUDE.md).
  * Uses vitest only to get the `@/` imports; it is not part of `npm run test:run`.
  */
-import { it } from 'vitest';
+import { afterAll, it } from 'vitest';
+import { closeDb, scriptDb } from '@/lib/db/instances';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fetchMacroData } from '@/lib/services/macroService';
@@ -72,7 +73,11 @@ function previousSnapshot(exclude: string): { file: string; snapshot: Snapshot }
   return { file, snapshot: JSON.parse(readFileSync(path.join(DIR, file), 'utf-8')) as Snapshot };
 }
 
+afterAll(closeDb);
+
 it('verdict snapshot', async () => {
+  // Saved EDINET filings and the SEC cache feed the verdict (CALCULATIONS §2.3.1), as on the stock page
+  await scriptDb(false);
   const only = process.env.SNAPSHOT_TICKERS?.split(',').map((t) => t.trim()).filter(Boolean);
   const universe = only?.length
     ? only.map((t) => NIKKEI_UNIVERSE.find((u) => u.ticker === t) ?? { ticker: t, name: t, sector: '' })

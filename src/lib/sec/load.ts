@@ -24,23 +24,23 @@ export async function secFilingFor(
   const now = opts.now ?? new Date();
   const age = (at: string) => now.getTime() - Date.parse(at);
   try {
-    let company = store.company(t);
+    let company = await store.company(t);
     if (!company || (company.cik === null && age(company.fetchedAt) > SEC_NO_CIK_MAX_AGE_MS)) {
       const cik = await cikFor(t, opts.fetchFn);
-      store.saveCompany(t, cik, now.toISOString());
+      await store.saveCompany(t, cik, now.toISOString());
       company = { cik, fetchedAt: now.toISOString() };
     }
     if (company.cik === null) {
       return null;
     }
-    const cached = store.figures(company.cik);
+    const cached = await store.figures(company.cik);
     if (cached && age(cached.fetchedAt) <= SEC_FIGURES_MAX_AGE_MS) {
       return cached.filing;
     }
     try {
       const facts = await companyFacts(company.cik, opts.fetchFn);
       const filing = facts ? secAnnualFigures(facts) : null;
-      store.saveFigures(company.cik, filing, now.toISOString());
+      await store.saveFigures(company.cik, filing, now.toISOString());
       return filing;
     } catch (err) {
       console.error(`[sec] facts for ${t} failed:`, (err as Error).message);

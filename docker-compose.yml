@@ -1,0 +1,23 @@
+# Local Postgres for development and the scripts (docs/DATABASE.md).
+# Start: npm run db:up · stop: npm run db:down · data stays in the volume.
+# Matches DATABASE_URL in .env.example. Port 5433 so it doesn't clash with
+# another Postgres on the default 5432.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kabucheck
+      POSTGRES_PASSWORD: kabucheck
+      POSTGRES_DB: kabucheck
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - kabucheck-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kabucheck -d kabucheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  kabucheck-pg:

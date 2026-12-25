@@ -8,7 +8,7 @@ import { buildTrackRecord } from '@/lib/track/trackRecord';
 export async function GET() {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = getTrackStore();
+  const store = await getTrackStore();
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   return NextResponse.json(await buildTrackRecord(store, fetchAdjustedCloses));
 }

@@ -1,36 +1,47 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
-import { openPortfolioStore } from '@/lib/db/portfolioStore';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import type { Db } from '@/lib/db/client';
+import { DB_HOOK_TIMEOUT, openTestDb, resetTestDb } from '@/lib/db/testDb';
+import { createPortfolioStore } from '@/lib/db/portfolioStore';
 import type { StoredVerdict, VerdictLog } from '@/lib/db/verdictLog';
 import { buildPortfolioView } from './portfolioView';
 import { cashRequest, newPositionRequest, rulesRequest, saleRequest, markReadRequest } from './requests';
 
+let testDb: Db;
+beforeAll(async () => {
+  testDb = await openTestDb();
+}, DB_HOOK_TIMEOUT);
+afterAll(async () => {
+  await testDb.close();
+});
+beforeEach(async () => {
+  await resetTestDb(testDb);
+}, DB_HOOK_TIMEOUT);
+
 const log: VerdictLog = {
-  save: () => 0,
-  latest: (t) =>
+  save: async () => 0,
+  latest: async (t) =>
     t === '7203.T' ? ({ id: 1, recommendation: 'BUY', fairValue: 4000, createdAt: '2026-12-09T00:00:00Z' } as unknown as StoredVerdict) : null,
-  list: () => [],
-  close: () => {},
+  list: async () => [],
 };
 
 describe('buildPortfolioView', () => {
-  it('adds live price, gain, levels and the latest verdict', () => {
-    const s = openPortfolioStore(':memory:');
-    s.addPosition({ ticker: '7203', account: 'nisa', buyPrice: 3000, shares: 200, boughtOn: '2026-12-01' });
-    s.addPosition({ ticker: 'AAPL', account: 'taxable', buyPrice: 200, shares: 10, boughtOn: '2026-12-01' });
-    const v = buildPortfolioView(s, log, { '7203.T': { price: 3300, currency: 'JPY' } });
+  it('adds live price, gain, levels and the latest verdict', async () => {
+    const s = createPortfolioStore(testDb);
+    await s.addPosition({ ticker: '7203', account: 'nisa', buyPrice: 3000, shares: 200, boughtOn: '2026-12-01' });
+    await s.addPosition({ ticker: 'AAPL', account: 'taxable', buyPrice: 200, shares: 10, boughtOn: '2026-12-01' });
+    const v = await buildPortfolioView(s, log, { '7203.T': { price: 3300, currency: 'JPY' } });
     const [toyota, apple] = v.positions;
     expect(toyota).toMatchObject({ price: 3300, currency: 'JPY', gainAmount: 60000, peakPrice: 3300, verdict: { recommendation: 'BUY', fairValue: 4000 } });
     expect(toyota!.gainPct).toBeCloseTo(0.1);
     expect(toyota!.levels).toMatchObject({ stopLoss: 2400, takeProfit1: 4000, trailingStop: null });
     expect(apple).toMatchObject({ price: null, currency: 'USD', gainPct: null, verdict: null, levels: { takeProfit1: null } });
     expect(v.rules.stopLossPct).toBe(0.2);
-    s.close();
   });
 });
 
 describe('portfolio request checks', () => {
-  it('accepts good input and refuses bad', () => {
+  it('accepts good input and refuses bad', async () => {
     expect(newPositionRequest.safeParse({ ticker: '7203', account: 'nisa', buyPrice: 3000, shares: 100, boughtOn: '2026-12-09' }).success).toBe(true);
     expect(newPositionRequest.safeParse({ ticker: '7203', account: 'ideco', buyPrice: 3000, shares: 100, boughtOn: '2026-12-09' }).success).toBe(false);
     expect(newPositionRequest.safeParse({ ticker: '7203', account: 'nisa', buyPrice: 3000, shares: 1.5, boughtOn: '2026-12-09' }).success).toBe(false);

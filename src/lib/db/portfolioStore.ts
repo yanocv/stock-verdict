@@ -9,7 +9,7 @@ import {
   type UserRules,
 } from '@/lib/portfolio/dailyCheck';
 import { normalizeTicker } from '@/lib/tickers';
-import { openDatabase, DEFAULT_DB_PATH } from './verdictLog';
+import { num, type Db } from './client';
 
 export type Account = 'nisa' | 'taxable';
 
@@ -57,56 +57,55 @@ export interface CheckRecord {
 
 /** Positions, sales, the user's rules and the alerts of the daily check (step 5b). */
 export interface PortfolioStore {
-  addPosition(p: NewPosition): number;
-  position(id: number): Position | null;
+  addPosition(p: NewPosition): Promise<number>;
+  position(id: number): Promise<Position | null>;
   /** Open positions, oldest first */
-  openPositions(): Position[];
+  openPositions(): Promise<Position[]>;
   /** Records a sale; closes the position when no shares are left. Refuses more shares than held. */
-  recordSale(positionId: number, sale: { soldOn: string; shares: number; price: number }): void;
-  rules(): UserRules;
-  saveRules(rules: UserRules): void;
+  recordSale(positionId: number, sale: { soldOn: string; shares: number; price: number }): Promise<void>;
+  rules(): Promise<UserRules>;
+  saveRules(rules: UserRules): Promise<void>;
   /** Cash held outside the positions, in yen (counts in the portfolio total, 5c) */
-  cashJpy(): number;
-  saveCash(cashJpy: number): void;
+  cashJpy(): Promise<number>;
+  saveCash(cashJpy: number): Promise<void>;
   /** Sector per ticker from the stocks the verdict log has seen (null when unknown) */
-  sectorOf(ticker: string): string | null;
+  sectorOf(ticker: string): Promise<string | null>;
   /** Once-per-position alert types that have already fired */
-  firedTypes(positionId: number): Set<CheckAlertType>;
+  firedTypes(positionId: number): Promise<Set<CheckAlertType>>;
   /** Saves a daily-check result: new peak, last verdict, and its alerts (one transaction) */
-  applyCheck(positionId: number, result: CheckResult, verdictId?: number | null): void;
-  alerts(filter?: { unreadOnly?: boolean; limit?: number }): StoredAlert[];
-  markRead(alertId: number): void;
-  markAllRead(): void;
+  applyCheck(positionId: number, result: CheckResult, verdictId?: number | null): Promise<void>;
+  alerts(filter?: { unreadOnly?: boolean; limit?: number }): Promise<StoredAlert[]>;
+  markRead(alertId: number): Promise<void>;
+  markAllRead(): Promise<void>;
   /** Records one run of the daily check (time = now) */
-  recordCheck(run: Omit<CheckRecord, 'checkedAt'>): void;
+  recordCheck(run: Omit<CheckRecord, 'checkedAt'>): Promise<void>;
   /** Most recent run of the daily check, or null */
-  lastCheck(): CheckRecord | null;
-  close(): void;
+  lastCheck(): Promise<CheckRecord | null>;
 }
 
 interface PositionRow {
-  id: number;
+  id: unknown;
   ticker: string;
   account: Account;
-  buy_price: number;
-  shares: number;
+  buy_price: unknown;
+  shares: unknown;
   bought_on: string;
-  peak_price: number;
+  peak_price: unknown;
   last_verdict: VerdictRecommendation | null;
   status: 'open' | 'closed';
   closed_on: string | null;
   notes: string | null;
-  sold: number;
+  sold: unknown;
 }
 
 interface RulesRow {
-  stop_loss_pct: number;
-  trailing_stop_pct: number;
+  stop_loss_pct: unknown;
+  trailing_stop_pct: unknown;
   take_profit_json: string;
-  risk_per_trade_pct: number;
-  max_stock_pct: number;
-  max_sector_pct: number;
-  cash_jpy: number;
+  risk_per_trade_pct: unknown;
+  max_stock_pct: unknown;
+  max_sector_pct: unknown;
+  cash_jpy: unknown;
 }
 
 const POSITION_SELECT = `
@@ -114,186 +113,170 @@ const POSITION_SELECT = `
   FROM positions p`;
 
 const toPosition = (r: PositionRow): Position => ({
-  id: r.id,
+  id: num(r.id),
   ticker: r.ticker,
   account: r.account,
-  buyPrice: r.buy_price,
-  sharesBought: r.shares,
-  sharesHeld: r.shares - Number(r.sold),
+  buyPrice: num(r.buy_price),
+  sharesBought: num(r.shares),
+  sharesHeld: num(r.shares) - num(r.sold),
   boughtOn: r.bought_on,
-  peakPrice: r.peak_price,
+  peakPrice: num(r.peak_price),
   lastVerdict: r.last_verdict,
   status: r.status,
   closedOn: r.closed_on,
   notes: r.notes,
 });
 
-export function openPortfolioStore(path: string = DEFAULT_DB_PATH, now: () => Date = () => new Date()): PortfolioStore {
-  const db = openDatabase(path);
-  const insertPosition = db.prepare(`
-    INSERT INTO positions (ticker, account, buy_price, shares, bought_on, peak_price, last_verdict, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
-  const getPosition = db.prepare(`${POSITION_SELECT} WHERE p.id = ?`);
-  const listOpen = db.prepare(`${POSITION_SELECT} WHERE p.status = 'open' ORDER BY p.bought_on, p.id`);
-  const insertSale = db.prepare('INSERT INTO position_sales (position_id, sold_on, shares, price) VALUES (?, ?, ?, ?)');
-  const closePosition = db.prepare("UPDATE positions SET status = 'closed', closed_on = ? WHERE id = ?");
-  const getRules = db.prepare('SELECT * FROM user_rules WHERE id = 1');
-  const upsertRules = db.prepare(`
-    INSERT INTO user_rules (id, stop_loss_pct, trailing_stop_pct, take_profit_json, risk_per_trade_pct, max_stock_pct, max_sector_pct, updated_at)
-    VALUES (1, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET stop_loss_pct = excluded.stop_loss_pct, trailing_stop_pct = excluded.trailing_stop_pct,
-      take_profit_json = excluded.take_profit_json, risk_per_trade_pct = excluded.risk_per_trade_pct,
-      max_stock_pct = excluded.max_stock_pct, max_sector_pct = excluded.max_sector_pct, updated_at = excluded.updated_at`);
-  const setCash = db.prepare('UPDATE user_rules SET cash_jpy = ?, updated_at = ? WHERE id = 1');
-  const getSector = db.prepare('SELECT sector FROM stocks WHERE ticker = ?');
-  const fired = db.prepare("SELECT DISTINCT type FROM alerts WHERE position_id = ? AND type <> 'verdict-change'");
-  const updateState = db.prepare('UPDATE positions SET peak_price = ?, last_verdict = ? WHERE id = ?');
-  const insertAlert = db.prepare(`
-    INSERT OR IGNORE INTO alerts (position_id, verdict_id, type, details_json, triggered_at) VALUES (?, ?, ?, ?, ?)`);
-  const setRead = db.prepare('UPDATE alerts SET read_at = ? WHERE id = ? AND read_at IS NULL');
-  const setAllRead = db.prepare('UPDATE alerts SET read_at = ? WHERE read_at IS NULL');
-  const insertCheck = db.prepare(
-    'INSERT INTO daily_checks (checked_at, trigger, positions_checked, alerts, no_price_json) VALUES (?, ?, ?, ?, ?)'
-  );
-  const latestCheck = db.prepare('SELECT * FROM daily_checks ORDER BY checked_at DESC, id DESC LIMIT 1');
+const UPSERT_RULES = `
+  INSERT INTO user_rules (id, stop_loss_pct, trailing_stop_pct, take_profit_json, risk_per_trade_pct, max_stock_pct, max_sector_pct, updated_at)
+  VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+  ON CONFLICT (id) DO UPDATE SET stop_loss_pct = excluded.stop_loss_pct, trailing_stop_pct = excluded.trailing_stop_pct,
+    take_profit_json = excluded.take_profit_json, risk_per_trade_pct = excluded.risk_per_trade_pct,
+    max_stock_pct = excluded.max_stock_pct, max_sector_pct = excluded.max_sector_pct, updated_at = excluded.updated_at`;
 
-  const rules = (): UserRules => {
-    const row = getRules.get() as RulesRow | undefined;
+export function createPortfolioStore(db: Db, now: () => Date = () => new Date()): PortfolioStore {
+  const rulesRow = async (): Promise<RulesRow | undefined> => (await db.query<RulesRow>('SELECT * FROM user_rules WHERE id = 1'))[0];
+
+  const rules = async (): Promise<UserRules> => {
+    const row = await rulesRow();
     if (!row) {
       return { ...DEFAULT_USER_RULES, takeProfit: { ...DEFAULT_USER_RULES.takeProfit } };
     }
     return {
-      stopLossPct: row.stop_loss_pct,
-      trailingStopPct: row.trailing_stop_pct,
+      stopLossPct: num(row.stop_loss_pct),
+      trailingStopPct: num(row.trailing_stop_pct),
       takeProfit: JSON.parse(row.take_profit_json) as UserRules['takeProfit'],
-      riskPerTradePct: row.risk_per_trade_pct,
-      maxStockPct: row.max_stock_pct,
-      maxSectorPct: row.max_sector_pct,
+      riskPerTradePct: num(row.risk_per_trade_pct),
+      maxStockPct: num(row.max_stock_pct),
+      maxSectorPct: num(row.max_sector_pct),
     };
   };
-  const saveRules = (r: UserRules) => {
-    upsertRules.run(
-      r.stopLossPct, r.trailingStopPct, JSON.stringify(r.takeProfit), r.riskPerTradePct, r.maxStockPct, r.maxSectorPct, now().toISOString()
-    );
+  const saveRules = async (r: UserRules) => {
+    await db.query(UPSERT_RULES, [
+      r.stopLossPct, r.trailingStopPct, JSON.stringify(r.takeProfit), r.riskPerTradePct, r.maxStockPct, r.maxSectorPct, now().toISOString(),
+    ]);
   };
 
-  const position = (id: number): Position | null => {
-    const row = getPosition.get(id) as PositionRow | undefined;
-    return row ? toPosition(row) : null;
-  };
-
-  const inTransaction = (fn: () => void) => {
-    db.exec('BEGIN');
-    try {
-      fn();
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+  const position = async (id: number): Promise<Position | null> => {
+    const rows = await db.query<PositionRow>(`${POSITION_SELECT} WHERE p.id = $1`, [id]);
+    return rows[0] ? toPosition(rows[0]) : null;
   };
 
   return {
-    addPosition(p) {
+    async addPosition(p) {
       if (!(p.buyPrice > 0) || !Number.isInteger(p.shares) || p.shares <= 0) {
         throw new Error('buy price must be > 0 and shares a positive whole number');
       }
-      const r = insertPosition.run(
-        normalizeTicker(p.ticker), p.account, p.buyPrice, p.shares, p.boughtOn, p.buyPrice, p.verdict ?? null, p.notes ?? null
+      const rows = await db.query<{ id: unknown }>(
+        `INSERT INTO positions (ticker, account, buy_price, shares, bought_on, peak_price, last_verdict, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+        [normalizeTicker(p.ticker), p.account, p.buyPrice, p.shares, p.boughtOn, p.buyPrice, p.verdict ?? null, p.notes ?? null]
       );
-      return Number(r.lastInsertRowid);
+      return num(rows[0]?.id);
     },
     position,
-    openPositions() {
-      return (listOpen.all() as unknown as PositionRow[]).map(toPosition);
+    async openPositions() {
+      return (await db.query<PositionRow>(`${POSITION_SELECT} WHERE p.status = 'open' ORDER BY p.bought_on, p.id`)).map(toPosition);
     },
-    recordSale(positionId, sale) {
-      const pos = position(positionId);
+    async recordSale(positionId, sale) {
+      const pos = await position(positionId);
       if (!pos || pos.status !== 'open') {
         throw new Error(`position ${positionId} is not open`);
       }
       if (!Number.isInteger(sale.shares) || sale.shares <= 0 || sale.shares > pos.sharesHeld) {
         throw new Error(`can sell 1–${pos.sharesHeld} shares of position ${positionId}`);
       }
-      inTransaction(() => {
-        insertSale.run(positionId, sale.soldOn, sale.shares, sale.price);
+      await db.transaction(async (tx) => {
+        await tx.query('INSERT INTO position_sales (position_id, sold_on, shares, price) VALUES ($1, $2, $3, $4)', [
+          positionId, sale.soldOn, sale.shares, sale.price,
+        ]);
         if (sale.shares === pos.sharesHeld) {
-          closePosition.run(sale.soldOn, positionId);
+          await tx.query("UPDATE positions SET status = 'closed', closed_on = $1 WHERE id = $2", [sale.soldOn, positionId]);
         }
       });
     },
     rules,
     saveRules,
-    cashJpy() {
-      return (getRules.get() as RulesRow | undefined)?.cash_jpy ?? 0;
+    async cashJpy() {
+      const row = await rulesRow();
+      return row ? num(row.cash_jpy) : 0;
     },
-    saveCash(cashJpy) {
+    async saveCash(cashJpy) {
       if (!(cashJpy >= 0) || !Number.isFinite(cashJpy)) {
         throw new Error('cash must be 0 or more');
       }
-      if (!getRules.get()) {
-        saveRules(rules());
+      if (!(await rulesRow())) {
+        await saveRules(await rules());
       }
-      setCash.run(cashJpy, now().toISOString());
+      await db.query('UPDATE user_rules SET cash_jpy = $1, updated_at = $2 WHERE id = 1', [cashJpy, now().toISOString()]);
     },
-    sectorOf(ticker) {
-      return (getSector.get(ticker) as { sector: string | null } | undefined)?.sector || null;
+    async sectorOf(ticker) {
+      const rows = await db.query<{ sector: string | null }>('SELECT sector FROM stocks WHERE ticker = $1', [ticker]);
+      return rows[0]?.sector || null;
     },
-    firedTypes(positionId) {
-      const rows = fired.all(positionId) as { type: CheckAlertType }[];
+    async firedTypes(positionId) {
+      const rows = await db.query<{ type: CheckAlertType }>(
+        "SELECT DISTINCT type FROM alerts WHERE position_id = $1 AND type <> 'verdict-change'",
+        [positionId]
+      );
       return new Set(rows.map((r) => r.type).filter((t) => ONCE_PER_POSITION.includes(t)));
     },
-    applyCheck(positionId, result, verdictId = null) {
+    async applyCheck(positionId, result, verdictId = null) {
       const at = now().toISOString();
-      inTransaction(() => {
-        updateState.run(result.peakPrice, result.lastVerdict, positionId);
+      await db.transaction(async (tx) => {
+        await tx.query('UPDATE positions SET peak_price = $1, last_verdict = $2 WHERE id = $3', [result.peakPrice, result.lastVerdict, positionId]);
         for (const a of result.alerts) {
           const { type, ...details } = a;
-          insertAlert.run(positionId, verdictId, type, JSON.stringify(details), at);
+          await tx.query(
+            `INSERT INTO alerts (position_id, verdict_id, type, details_json, triggered_at) VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT DO NOTHING`,
+            [positionId, verdictId, type, JSON.stringify(details), at]
+          );
         }
       });
     },
-    alerts(filter = {}) {
+    async alerts(filter = {}) {
       const where = filter.unreadOnly ? 'WHERE a.read_at IS NULL' : '';
       const limit = Math.max(1, Math.floor(filter.limit ?? 100));
-      const rows = db
-        .prepare(`
-          SELECT a.*, p.ticker FROM alerts a JOIN positions p ON p.id = a.position_id
-          ${where} ORDER BY a.triggered_at DESC, a.id DESC LIMIT ${limit}`)
-        .all() as {
-        id: number; position_id: number; ticker: string; verdict_id: number | null; type: CheckAlertType;
+      const rows = await db.query<{
+        id: unknown; position_id: unknown; ticker: string; verdict_id: unknown; type: CheckAlertType;
         details_json: string; triggered_at: string; read_at: string | null;
-      }[];
+      }>(
+        `SELECT a.*, p.ticker FROM alerts a JOIN positions p ON p.id = a.position_id
+         ${where} ORDER BY a.triggered_at DESC, a.id DESC LIMIT $1`,
+        [limit]
+      );
       return rows.map((r) => ({
         ...(JSON.parse(r.details_json) as Omit<CheckAlert, 'type'>),
         type: r.type,
-        id: r.id,
-        positionId: r.position_id,
+        id: num(r.id),
+        positionId: num(r.position_id),
         ticker: r.ticker,
-        verdictId: r.verdict_id,
+        verdictId: r.verdict_id === null ? null : num(r.verdict_id),
         triggeredAt: r.triggered_at,
         readAt: r.read_at,
       }));
     },
-    markRead(alertId) {
-      setRead.run(now().toISOString(), alertId);
+    async markRead(alertId) {
+      await db.query('UPDATE alerts SET read_at = $1 WHERE id = $2 AND read_at IS NULL', [now().toISOString(), alertId]);
     },
-    markAllRead() {
-      setAllRead.run(now().toISOString());
+    async markAllRead() {
+      await db.query('UPDATE alerts SET read_at = $1 WHERE read_at IS NULL', [now().toISOString()]);
     },
-    recordCheck(run) {
-      insertCheck.run(now().toISOString(), run.trigger, run.positionsChecked, run.alerts, JSON.stringify(run.noPrice));
+    async recordCheck(run) {
+      await db.query(
+        'INSERT INTO daily_checks (checked_at, trigger, positions_checked, alerts, no_price_json) VALUES ($1, $2, $3, $4, $5)',
+        [now().toISOString(), run.trigger, run.positionsChecked, run.alerts, JSON.stringify(run.noPrice)]
+      );
     },
-    lastCheck() {
-      const r = latestCheck.get() as
-        | { checked_at: string; trigger: CheckTrigger; positions_checked: number; alerts: number; no_price_json: string }
-        | undefined;
+    async lastCheck() {
+      const rows = await db.query<{ checked_at: string; trigger: CheckTrigger; positions_checked: unknown; alerts: unknown; no_price_json: string }>(
+        'SELECT * FROM daily_checks ORDER BY checked_at DESC, id DESC LIMIT 1'
+      );
+      const r = rows[0];
       return r
-        ? { checkedAt: r.checked_at, trigger: r.trigger, positionsChecked: r.positions_checked, alerts: r.alerts, noPrice: JSON.parse(r.no_price_json) as string[] }
+        ? { checkedAt: r.checked_at, trigger: r.trigger, positionsChecked: num(r.positions_checked), alerts: num(r.alerts), noPrice: JSON.parse(r.no_price_json) as string[] }
         : null;
-    },
-    close() {
-      db.close();
     },
   };
 }

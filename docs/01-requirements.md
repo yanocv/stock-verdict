@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | 01 Requirements Definition |
-| Version | 1.3 |
+| Version | 1.4 |
 | Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 
@@ -198,10 +198,16 @@ External data sources: Yahoo Finance (prices, financials, news, events) and EDIN
 | Area | Requirement |
 | --- | --- |
 | Authentication | Passwords are stored hashed. Google login uses OAuth. Sessions end after 30 days without a visit. Members can log out on all devices. Changing the email or password, or deleting the account, needs the password again (section 3-1) |
-| Authorization | Members can see and change only their own data and settings |
+| Authorization | Members can see and change only their own data and settings. Every query for member data is limited to the logged-in member, and an automated test for each member endpoint proves that one member cannot read or change another's data |
 | Secrets | API keys and credentials are kept only on the server and never exposed to the browser or the code repository |
 | Data protection | All traffic uses HTTPS. Personal data is deleted when the member deletes their account |
-| Abuse prevention | Login attempts and analysis requests are rate-limited |
+| Abuse prevention | Login attempts and analysis requests are rate-limited. After 5 wrong passwords in 15 minutes an account is locked for 15 minutes. Sign-up, log-in and password-reset requests are limited per address |
+| Bots | Sign-up and password reset are protected by a CAPTCHA (for example Cloudflare Turnstile), and an account works only after its email is confirmed (section 3-1) |
+| Launch | Sign-up needs an invite code until the owner opens registration to everyone |
+| Backups | The live database can be restored to an earlier point in time (the hosting service's restore window), and a copy is exported every night and kept outside the hosting service for 30 days |
+| Cost protection | Paid services stop or warn instead of billing without limit: the AI budget guard (daily and monthly caps), spend limits on every paid hosting plan, and usage alerts to the owner |
+| Attacks on the site | The host's protection against floods of requests (DDoS) is on; under attack, the host's challenge mode is switched on until it stops |
+| Review | A security review of the code and a checklist of these rows are completed before registration opens, and again before each feature that handles member data |
 | Legal notice | Every screen states that KabuCheck provides information, not financial advice |
 
 ## 7. Release phases

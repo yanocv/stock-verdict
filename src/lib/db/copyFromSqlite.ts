@@ -1,0 +1,75 @@
+import type { Db, SqlValue } from './client';
+
+/**
+ * Tables in an order that respects the foreign keys (parents first). Every
+ * table of the old SQLite file; `npm run db:copy` copies them into Postgres.
+ */
+export const COPY_ORDER = [
+  'stocks', 'engine_versions', 'verdicts', 'verdict_inputs', 'company_research', 'api_usage',
+  'positions', 'position_sales', 'user_rules', 'alerts', 'daily_checks', 'track_cohorts', 'track_members',
+  'edinet_days', 'edinet_documents', 'edinet_figures', 'sec_companies', 'sec_figures',
+] as const;
+
+/** Tables whose `id` comes from an identity sequence (user_rules keeps its fixed id 1). */
+const IDENTITY_TABLES = new Set<string>([
+  'engine_versions', 'verdicts', 'company_research', 'api_usage', 'positions', 'position_sales',
+  'alerts', 'daily_checks', 'track_cohorts', 'track_members',
+]);
+
+/** Rows per INSERT: Postgres takes at most 65,535 parameters per statement. */
+const BATCH_ROWS = 200;
+
+/** The read side of `node:sqlite`'s DatabaseSync, so this file needs no SQLite import. */
+export interface SqliteSource {
+  prepare(sql: string): { all(...params: string[]): unknown[] };
+}
+
+export interface CopyResult {
+  table: string;
+  rows: number;
+}
+
+const tableExists = (src: SqliteSource, table: string) =>
+  src.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").all(table).length > 0;
+
+/**
+ * Copies every row of the old SQLite database into an empty Postgres database,
+ * keeping the ids (so verdict, position and cohort links still match), then
+ * moves each id sequence past the highest copied id. One transaction: on any
+ * error nothing is copied. Refuses a target that already holds data, so it
+ * can't run twice.
+ */
+export async function copyFromSqlite(src: SqliteSource, db: Db): Promise<CopyResult[]> {
+  for (const table of COPY_ORDER) {
+    const rows = await db.query<{ n: unknown }>(`SELECT COUNT(*) AS n FROM ${table}`);
+    if (Number(rows[0]?.n) > 0) {
+      throw new Error(`Postgres already has rows in ${table}; db:copy only fills an empty database`);
+    }
+  }
+  return db.transaction(async (tx) => {
+    const results: CopyResult[] = [];
+    for (const table of COPY_ORDER) {
+      if (!tableExists(src, table)) {
+        results.push({ table, rows: 0 });
+        continue;
+      }
+      const rows = src.prepare(`SELECT * FROM ${table}`).all() as Record<string, SqlValue>[];
+      if (rows.length > 0) {
+        const columns = Object.keys(rows[0]!);
+        for (let i = 0; i < rows.length; i += BATCH_ROWS) {
+          const batch = rows.slice(i, i + BATCH_ROWS);
+          const values = batch.map((_, r) => `(${columns.map((__, c) => `$${r * columns.length + c + 1}`).join(', ')})`);
+          const params = batch.flatMap((row) => columns.map((c) => row[c] ?? null));
+          await tx.query(`INSERT INTO ${table} (${columns.join(', ')}) VALUES ${values.join(', ')}`, params);
+        }
+      }
+      if (IDENTITY_TABLES.has(table)) {
+        await tx.query(
+          `SELECT setval(pg_get_serial_sequence('${table}', 'id'), COALESCE((SELECT MAX(id) FROM ${table}), 0) + 1, false)`
+        );
+      }
+      results.push({ table, rows: rows.length });
+    }
+    return results;
+  });
+}

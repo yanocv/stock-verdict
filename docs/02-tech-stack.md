@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | 02 Tech Stack |
-| Version | 1.2 |
+| Version | 1.3 |
 | Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md) |
@@ -19,7 +19,7 @@ flowchart LR
         W --> E[Verdict engine<br/>scores, gates, fair value]
         W --> AU[Better Auth<br/>accounts, sessions]
         AU --> DB
-        E --> DB[(SQLite today,<br/>Postgres on Neon in phase 2<br/>verdict log, portfolio,<br/>cached filings)]
+        E --> DB[(PostgreSQL<br/>Docker locally, Neon live<br/>verdict log, portfolio,<br/>cached filings)]
     end
     subgraph X[External services]
         direction TB
@@ -38,7 +38,7 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 
 | Area | Technology | Version | Why it was chosen | Status |
 | --- | --- | --- | --- | --- |
-| Runtime | Node.js | 24 | Current long-term support; its built-in SQLite removes a database dependency | Adopted |
+| Runtime | Node.js | 24 | Current long-term support | Adopted |
 | Framework | Next.js (App Router) | 16.2 | Pages and API in one app; server-side code keeps keys and calculations off the browser; deploys natively to Vercel | Adopted |
 | UI | React | 19.2 | Component model, the largest ecosystem | Adopted |
 | Language | TypeScript (strict) | 5.9 | Catches type errors in financial calculations before they reach users | Adopted |
@@ -62,7 +62,7 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 | SEC EDGAR | US 10-K figures: corrections and the five-year record | No key | The official source for US companies |
 | Ministry of Finance, Japan | 10-year government bond yield for valuations | No key | The official yield, used as Japan's risk-free rate |
 | Claude API (Anthropic) | Plain-language summary; company research with web search | API key | Writes in all three languages. Optional: the verdict works without it. Research has daily and monthly budget limits |
-| SQLite (Node's built-in `node:sqlite`) | Verdict log, research cache, portfolio, rules, alerts, track record, saved filings | Local file | No server to run at this stage; one file, fully tested. Replaced by Postgres on Neon in phase 2 (see Accounts and database) |
+| PostgreSQL 17 (`pg` 8.23) | Verdict log, research cache, portfolio, rules, alerts, track record, saved filings | `DATABASE_URL` | Since 2026-12-25 (before: a SQLite file, copied across with `npm run db:copy`). Locally in Docker (`npm run db:up`), on the live site Neon (see Accounts and database), in tests PGlite (Postgres inside the test process, 0.6). Setup: [DATABASE.md §5](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md) |
 
 ## Accounts and database
 
@@ -79,7 +79,7 @@ Not chosen:
 - **Clerk:** accounts would be held in Clerk (US) and the rest of the data in our database, and its ready-made sign-in screens don't match our designs.
 
 Order of work:
-1. Move the database from SQLite to Postgres as its own change: the 19 tables in `src/lib/db/schema.ts` and their stores (queries become asynchronous), tests kept in-process. Verdicts don't change.
+1. Move the database from SQLite to Postgres as its own change: the 18 tables in `src/lib/db/schema.ts` and their stores (queries become asynchronous), tests kept in-process. Verdicts don't change. **Done 2026-12-25** (Docker locally; the owner's data copied and checked).
 2. Point the live site at it, so portfolio and track record no longer need to be local only.
 3. Accounts (#32) on Better Auth, with `user_id` on the member tables ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
 
@@ -87,7 +87,7 @@ Order of work:
 
 | Area | Tool | Details |
 | --- | --- | --- |
-| Tests | Vitest 4.1 + Testing Library | 826 tests next to the code, including figures hand-checked against companies' own earnings reports |
+| Tests | Vitest 4.1 + Testing Library | 834 tests next to the code, including figures hand-checked against companies' own earnings reports |
 | End-to-end tests | Playwright 1.66 (Chromium) | The main flows in a real browser against a production build (`npm run test:e2e`, tests in `e2e/`): Home, stock check, screener, How it works, simulator, 404, languages, dark mode, no sideways scroll at 390 / 1440 px. Every API call is answered from the saved demo data, so no live Yahoo or AI; a console error or hydration warning fails the test |
 | Lint and format | ESLint 9, Prettier 3.5 | 0 errors, 0 warnings. Rules enforce braces, type-only imports, strict equality and no `any` |
 | Continuous integration | GitHub Actions | On every push and pull request: install, lint, type check, tests, coverage, then the end-to-end tests (report and traces kept when one fails) |
@@ -100,11 +100,11 @@ Order of work:
 
 | Environment | Where | What works |
 | --- | --- | --- |
-| Local | The developer's PC | Everything, including the database: portfolio, track record, verdict log and AI with a key |
+| Local | The developer's PC | Everything, including the database (Postgres in Docker): portfolio, track record, verdict log and AI with a key |
 | Live demo | Vercel | Stock check, market overview, screener, simulator. No database and no AI: the host keeps no files, and a public link should not spend AI budget |
 | Docs | GitHub Pages | This site |
 
-Settings are given by environment variables (see `.env.example`): the AI key and models, the research budget, the database path, and the EDINET and SEC options. Keys are never committed. Phase 2 adds the Neon connection string, the Better Auth secret and the Google sign-in keys.
+Settings are given by environment variables (see `.env.example`): the AI key and models, the research budget, the database address (`DATABASE_URL`), and the EDINET and SEC options. Keys are never committed. Phase 2 adds the Better Auth secret and the Google sign-in keys, and the live site's `DATABASE_URL` points at Neon.
 
 ## Not decided yet
 
