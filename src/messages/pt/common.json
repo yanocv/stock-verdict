@@ -224,6 +224,8 @@
   "drvHelps": "costuma ajudar o lucro",
   "drvHurts": "costuma prejudicar o lucro",
   "drvNote": "Típico do setor, de uma tabela fixa; uma empresa pode ser diferente. Notícias para acompanhar, não é recomendação. Não muda o veredito.",
+  "drvYenMeasured": "Medido nesta ação nos últimos 2 anos ({weeks} semanas): quando o iene se desvalorizou 1% frente ao dólar, o preço variou {value} em média, descontado o movimento do mercado.",
+  "drvYenUnclear": "Medido nesta ação nos últimos 2 anos ({weeks} semanas): sem relação clara entre o iene e o preço, descontado o movimento do mercado.",
   "drvFactor_weakYen": "O iene se desvaloriza",
   "drvFactor_jpRatesUp": "Os juros no Japão sobem",
   "drvFactor_usRatesUp": "Os juros nos EUA sobem",

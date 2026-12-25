@@ -22,6 +22,7 @@ import type { FairValueEstimate } from '@/lib/formulas/fairValue';
 import type { RatioCheck } from '@/lib/formulas/ownRatios';
 import type { ResearchEvent, ResearchStatus } from '@/lib/research/types';
 import type { CompanyDriver } from '@/lib/drivers/companyDrivers';
+import type { YenSensitivity } from '@/lib/drivers/yenSensitivity';
 
 /**
  * The full response shape from GET /api/stock/[ticker].
@@ -35,7 +36,8 @@ export interface StockVerdictResponse {
    */
   decisionPrice: { price: number; date: string | null; live: boolean };
   /** What moves this company (CALCULATIONS §7.1): outside factors from a fixed table by industry; display only */
-  drivers: { profile: string | null; drivers: CompanyDriver[] };
+  /** `yen`: measured yen sensitivity (Tokyo stocks; missing in data saved before 2026-12-25) */
+  drivers: { profile: string | null; drivers: CompanyDriver[]; yen?: YenSensitivity | null };
   financials: FinancialMetrics;
   balanceSheet: BalanceSheet;
   incomeStatement: IncomeStatement;

@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, Compass, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, Compass, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { formatSignedPercent } from '@/utils/format';
 import type { StockVerdictResponse } from '@/types/api';
 
 /**
@@ -11,7 +12,8 @@ import type { StockVerdictResponse } from '@/types/api';
  */
 export function CompanyDriversCard({ drivers }: { drivers: StockVerdictResponse['drivers'] }) {
   const t = useTranslations('common');
-  if (drivers.drivers.length === 0) {
+  const yen = drivers.yen ?? null;
+  if (drivers.drivers.length === 0 && !yen) {
     return null;
   }
   return (
@@ -39,6 +41,22 @@ export function CompanyDriversCard({ drivers }: { drivers: StockVerdictResponse[
             </li>
           ))}
         </ul>
+        {yen && (
+          <p className="flex gap-2">
+            {yen.link === 'helps' ? (
+              <TrendingUp className="h-4 w-4 mt-0.5 shrink-0 text-up" aria-hidden />
+            ) : yen.link === 'hurts' ? (
+              <TrendingDown className="h-4 w-4 mt-0.5 shrink-0 text-down" aria-hidden />
+            ) : (
+              <Minus className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden />
+            )}
+            <span>
+              {yen.link === 'unclear'
+                ? t('drvYenUnclear', { weeks: yen.weeks })
+                : t('drvYenMeasured', { weeks: yen.weeks, value: formatSignedPercent(yen.perWeakerYenPct, 2) })}
+            </span>
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">{t('drvNote')}</p>
       </CardContent>
     </Card>

@@ -69,7 +69,12 @@ export const BETA_INDEX = { JP: '1306.T', US: '^GSPC' } as const;
 export interface IndexPrices {
   JP: ChartDataPoint[];
   US: ChartDataPoint[];
+  /** USD/JPY daily closes, for the measured yen sensitivity of Tokyo stocks (CALCULATIONS §7.1) */
+  FX?: ChartDataPoint[];
 }
+
+/** Yahoo symbol of USD/JPY (yen per dollar) */
+export const FX_USD_JPY = 'JPY=X';
 
 let indexCache: { at: number; prices: IndexPrices } | null = null;
 const INDEX_CACHE_MS = 6 * 60 * 60 * 1000;
@@ -77,11 +82,12 @@ const INDEX_CACHE_MS = 6 * 60 * 60 * 1000;
 /** Index closes for beta, fetched at most every 6 hours (a scan or many page views reuse them). */
 export async function fetchIndexPrices(): Promise<IndexPrices> {
   if (indexCache && Date.now() - indexCache.at < INDEX_CACHE_MS) {return indexCache.prices;}
-  const [JP, US] = await Promise.all([
+  const [JP, US, FX] = await Promise.all([
     fetchPriceHistory(BETA_INDEX.JP).catch(() => []),
     fetchPriceHistory(BETA_INDEX.US).catch(() => []),
+    fetchPriceHistory(FX_USD_JPY).catch(() => []),
   ]);
-  const prices = { JP, US };
+  const prices = { JP, US, FX };
   if (JP.length > 0 && US.length > 0) {indexCache = { at: Date.now(), prices };}
   return prices;
 }
@@ -90,6 +96,7 @@ export async function fetchIndexPrices(): Promise<IndexPrices> {
 export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
 
 import { companyDrivers } from '@/lib/drivers/companyDrivers';
+import { yenSensitivity } from '@/lib/drivers/yenSensitivity';
 export { normalizeTicker } from '@/lib/tickers';
 
 /**
@@ -358,7 +365,11 @@ export async function analyzeStock(
     filingCorrections,
     durability,
     japanFilter,
-    drivers: companyDrivers({ sector: liveOverview.sector, industry: liveOverview.industry, debtToEquity: financials.debtToEquity }),
+    drivers: {
+      ...companyDrivers({ sector: liveOverview.sector, industry: liveOverview.industry, debtToEquity: financials.debtToEquity }),
+      // Measured on the stock's own prices, Tokyo stocks only (display, CALCULATIONS §7.1)
+      yen: ticker.endsWith('.T') ? yenSensitivity(priceHistory, market.indexPrices?.JP, market.indexPrices?.FX) : null,
+    },
     research: {
       status: researchStatus,
       researchedAt: research?.researchedAt ?? null,
