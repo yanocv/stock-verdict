@@ -1,4 +1,5 @@
 import type { StockAnalysis } from '@/lib/analysis/analyzeStock';
+import type { KeyField } from './fieldCoverage';
 
 /** One row of the Nikkei screener (live scan or the saved scan, CALCULATIONS §1.2) */
 export interface ScreenerResult {
@@ -15,6 +16,8 @@ export interface ScreenerResult {
   upside: number | null;
   /** Data warnings (CALCULATIONS §6.4a); any of them blocks a BUY */
   dataWarnings: number;
+  /** Which key inputs Yahoo sent for this stock (live scan only; the missing-field warning, CALCULATIONS §1.2) */
+  fields?: Record<KeyField, boolean>;
   error?: string;
 }
 

@@ -9,6 +9,7 @@ import {
   type MarketInputs,
 } from '@/lib/analysis/analyzeStock';
 import { failedRow, screenerRow, type ScreenerResult } from '@/lib/screener/screenerRow';
+import { fieldPresence } from '@/lib/snapshot/verdictSnapshot';
 import { readSavedScan, screenerUsesSavedScan } from '@/lib/demo/savedData';
 
 /**
@@ -38,7 +39,7 @@ async function processTicker(ticker: string, name: string, sector: string, marke
   const inputs = await fetchStockInputs(ticker);
   const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
   await logVerdict(analysis, 'screener');
-  return screenerRow(ticker, name, sector, analysis);
+  return { ...screenerRow(ticker, name, sector, analysis), fields: fieldPresence(inputs) };
 }
 
 export async function GET() {
