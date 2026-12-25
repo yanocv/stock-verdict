@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
 import type EnMessages from '../src/messages/en/common.json';
+import type { StockAnalysis } from '../src/lib/analysis/analyzeStock';
+import { withValueMeasures } from '../src/lib/demo/savedData';
 
 /**
  * Shared set-up for every E2E test (#53):
@@ -73,7 +75,9 @@ async function mockApi(page: Page, unexpected: string[]) {
     if (!saved) {
       return route.fulfill({ status: 404, json: { error: `Quote not found for symbol: ${ticker}`, code: 'not_found' } });
     }
-    return route.fulfill({ json: { ...saved.analysis, aiNarrative: null, aiNarrativeFailed: false, savedAsOf: saved.savedAt } });
+    // Same fill-in as the stock route's saved-data fallback (value measures for files saved before them)
+    const analysis = withValueMeasures(saved.analysis as unknown as StockAnalysis);
+    return route.fulfill({ json: { ...analysis, aiNarrative: null, aiNarrativeFailed: false, savedAsOf: saved.savedAt } });
   });
 }
 

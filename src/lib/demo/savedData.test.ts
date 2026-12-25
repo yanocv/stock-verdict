@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  demoStockFile, LiveTimeoutError, readSavedScan, readSavedStock, screenerUsesSavedScan, withTimeout,
+  demoStockFile, LiveTimeoutError, readSavedScan, readSavedStock, screenerUsesSavedScan, withTimeout, withValueMeasures,
 } from './savedData';
 import { formatSavedDate } from './savedDate';
 
@@ -29,6 +29,16 @@ describe('saved demo data', () => {
     writeFileSync(path.join(dir, 'stocks', 'BAD.json'), '{not json');
     expect(await readSavedStock('BAD', dir)).toBeNull();
     expect(await readSavedScan(path.join(dir, 'missing'))).toBeNull();
+  });
+
+  it('fills in the value measures for a stock saved before them, from its own figures', async () => {
+    const toyota = (await readSavedStock('7203.T'))!.analysis;
+    expect(toyota.valueMeasures).toMatchObject({ pbBelowOne: false });
+    expect(toyota.valueMeasures?.evToEbit).toBeGreaterThan(0);
+    // A file that has them keeps its own; one without financials is left alone
+    const own = { ...toyota, valueMeasures: null };
+    expect(withValueMeasures(own).valueMeasures).toBeNull();
+    expect((await readSavedStock('7203.t', dir))?.analysis.valueMeasures).toBeUndefined();
   });
 
   it('accepts only plain tickers as file names (no paths)', () => {

@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { StockAnalysis } from '@/lib/analysis/analyzeStock';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import { valueMeasures } from '@/lib/formulas/valueMeasures';
+import { isFinancialCompany } from '@/lib/formulas/fairValue';
 
 /**
  * Saved demo data (CALCULATIONS §1.2): the last full Nikkei scan and the full
@@ -49,11 +51,37 @@ export async function readSavedScan(dir: string = DEMO_DIR): Promise<SavedScan |
   return scan && Array.isArray(scan.results) && scan.results.length > 0 ? scan : null;
 }
 
+/**
+ * Fills in the value measures (CALCULATIONS §7.4) for an analysis saved before
+ * they existed (2026-12-25), from the figures saved with it. Display only, so
+ * the saved verdict is unchanged; a newer file keeps its own.
+ */
+export function withValueMeasures(analysis: StockAnalysis): StockAnalysis {
+  const { overview, financials, balanceSheet } = analysis;
+  if (analysis.valueMeasures !== undefined || !overview || !financials || !balanceSheet) {return analysis;}
+  return {
+    ...analysis,
+    valueMeasures: valueMeasures({
+      ticker: overview.ticker,
+      price: analysis.decisionPrice?.price ?? overview.currentPrice,
+      sharesOutstanding: overview.sharesOutstanding,
+      freeCashFlow: financials.freeCashFlow,
+      peRatio: financials.peRatio,
+      pbRatio: financials.pbRatio,
+      balanceSheet,
+      history: analysis.financialHistory,
+      priceHistory: analysis.priceHistory ?? [],
+      financialCompany: isFinancialCompany(overview),
+      currencyMismatch: analysis.dcfAnalysis?.currencyMismatch != null,
+    }),
+  };
+}
+
 export async function readSavedStock(ticker: string, dir: string = DEMO_DIR): Promise<SavedStock | null> {
   const file = demoStockFile(ticker);
   if (!file) {return null;}
   const saved = await readJson<SavedStock>(path.join(dir, 'stocks', file));
-  return saved?.analysis ? saved : null;
+  return saved?.analysis ? { ...saved, analysis: withValueMeasures(saved.analysis) } : null;
 }
 
 export class LiveTimeoutError extends Error {

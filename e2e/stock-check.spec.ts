@@ -26,6 +26,13 @@ test.describe('Stock check', () => {
     }
   });
 
+  test('the Financials tab shows the value measures', async ({ page }) => {
+    await page.getByRole('tab', { name: en.tabFinancials }).click();
+    await expect(page.getByText(en.vmTitle)).toBeVisible();
+    await expect(page.getByText(en.vmFcfYield)).toBeVisible();
+    await expect(page.getByText(en.vmNote)).toBeVisible();
+  });
+
   test('Simulate this trade fills in the simulator', async ({ page }) => {
     await page.getByRole('link', { name: en.panelSimulate }).click();
     await expect(page).toHaveURL(/\/simulator\?/);
