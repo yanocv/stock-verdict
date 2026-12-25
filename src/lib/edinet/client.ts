@@ -33,6 +33,10 @@ export interface EdinetDocument {
 
 export type FetchFn = (url: string) => Promise<Response>;
 
+/** A daily list or a filing's ZIP (a few MB) that takes longer than this counts as failed */
+export const EDINET_TIMEOUT_MS = 60_000;
+const timedFetch: FetchFn = (url) => fetch(url, { signal: AbortSignal.timeout(EDINET_TIMEOUT_MS) });
+
 export class EdinetError extends Error {
   constructor(
     message: string,
@@ -61,7 +65,7 @@ function errorOf(json: unknown): EdinetError | null {
 }
 
 /** All documents filed on one day (YYYY-MM-DD), with metadata. */
-export async function listDocuments(date: string, key: string, fetchFn: FetchFn = fetch): Promise<EdinetDocument[]> {
+export async function listDocuments(date: string, key: string, fetchFn: FetchFn = timedFetch): Promise<EdinetDocument[]> {
   const res = await fetchFn(`${EDINET_BASE}/documents.json?date=${date}&type=2&Subscription-Key=${encodeURIComponent(key)}`);
   if (!res.ok) {
     throw new EdinetError(`EDINET HTTP ${res.status}`, res.status);
@@ -78,7 +82,7 @@ export async function listDocuments(date: string, key: string, fetchFn: FetchFn 
  * A document's XBRL → CSV ZIP (type=5). Success and failure both come back as
  * HTTP 200; the Content-Type tells them apart (spec 3-3).
  */
-export async function fetchCsvZip(docID: string, key: string, fetchFn: FetchFn = fetch): Promise<Buffer> {
+export async function fetchCsvZip(docID: string, key: string, fetchFn: FetchFn = timedFetch): Promise<Buffer> {
   const res = await fetchFn(`${EDINET_BASE}/documents/${encodeURIComponent(docID)}?type=5&Subscription-Key=${encodeURIComponent(key)}`);
   if (!res.ok) {
     throw new EdinetError(`EDINET HTTP ${res.status}`, res.status);

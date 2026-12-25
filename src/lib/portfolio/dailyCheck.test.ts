@@ -36,6 +36,20 @@ describe('checkPosition', () => {
     expect(types(checkPosition({ position: pos(), price: 700, fairValue: 1500, verdict: 'BUY', alreadyFired: none, weekClose: true }))).toEqual(['stop-loss']);
   });
 
+  it('weekly basis: a finished week that closed under the stop counts at any later check, once', () => {
+    const weeks = [{ date: '2026-12-04', close: 900 }, { date: '2026-12-11', close: 790 }, { date: '2026-12-18', close: 760 }];
+    const midweek = { position: pos(), price: 950, fairValue: 1500, verdict: 'BUY' as const, weekClose: false, weekCloses: weeks };
+    expect(checkPosition({ ...midweek, alreadyFired: none }).alerts).toEqual([
+      { type: 'stop-loss', price: 790, level: 800, shares: 400, weekOf: '2026-12-11' },
+    ]);
+    expect(checkPosition({ ...midweek, alreadyFired: new Set<CheckAlertType>(['stop-loss']) }).alerts).toEqual([]);
+    expect(checkPosition({ ...midweek, weekCloses: [{ date: '2026-12-04', close: 900 }], alreadyFired: none }).alerts).toEqual([]);
+    // On a week close with no earlier week under the stop: today's price, as before
+    expect(checkPosition({ ...midweek, price: 780, weekClose: true, weekCloses: [], alreadyFired: none }).alerts).toEqual([
+      { type: 'stop-loss', price: 780, level: 800, shares: 400 },
+    ]);
+  });
+
   it('take-profit 1 at fair value: 25% of the shares bought', () => {
     const r = checkPosition({ position: pos(), price: 1500, fairValue: 1500, verdict: 'WAIT', alreadyFired: none });
     expect(r.alerts[0]).toEqual({ type: 'take-profit-1', price: 1500, level: 1500, shares: 100 });

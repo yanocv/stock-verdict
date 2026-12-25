@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
-import { authOptions, createAuth, MIN_PASSWORD_LENGTH, SESSION_DAYS, type Auth } from './auth';
+import { AUTH_RATE_LIMITS, authOptions, createAuth, MIN_PASSWORD_LENGTH, SESSION_DAYS, type Auth } from './auth';
 import { memoryMailer } from './mail';
 import type { Db } from '@/lib/db/client';
 import { DB_HOOK_TIMEOUT, openTestDbWithPool, resetTestDb, type TestPool } from '@/lib/db/testDb';
@@ -96,5 +96,47 @@ describe('sign-in (Better Auth on our tables)', () => {
     await db.query('DELETE FROM users');
     expect(await db.query('SELECT 1 FROM sessions')).toEqual([]);
     expect(await db.query('SELECT 1 FROM auth_accounts')).toEqual([]);
+  });
+
+  it('sign-up answers the same for an address that already has an account (no way to test addresses)', async () => {
+    const first = await signUp();
+    const again = await auth.api.signUpEmail({ body: { ...member, password: 'another password here' } });
+    expect(first.token).toBeNull();
+    expect(again.token).toBeNull();
+    expect(again.user.email).toBe(member.email);
+    expect(await db.query('SELECT 1 FROM users')).toHaveLength(1);
+  });
+
+  describe('rate limits (on in production)', () => {
+    /** A sign-in sent over HTTP, as a browser would: the limits apply to requests, not to auth.api calls */
+    const httpSignIn = (limited: Auth, ip: string) =>
+      limited.handler(new Request(`${BASE}/api/auth/sign-in/email`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': ip },
+        body: JSON.stringify({ email: member.email, password: 'wrong password here' }),
+      }));
+
+    it('stops one address after the sign-in limit, keeps the count in the database, and lets other addresses in', async () => {
+      const limited = createAuth({ database: pool, mailer, secret: SECRET, baseURL: BASE, rateLimit: true });
+      const { max } = AUTH_RATE_LIMITS['/sign-in/email'];
+      for (let i = 0; i < max; i++) {
+        expect((await httpSignIn(limited, '203.0.113.5')).status).toBe(401);
+      }
+      const blocked = await httpSignIn(limited, '203.0.113.5');
+      expect(blocked.status).toBe(429);
+      expect(Number(blocked.headers.get('x-retry-after'))).toBeGreaterThan(0);
+      expect((await httpSignIn(limited, '198.51.100.7')).status).toBe(401);
+      // A second server instance sees the same count
+      const otherInstance = createAuth({ database: pool, mailer, secret: SECRET, baseURL: BASE, rateLimit: true });
+      expect((await httpSignIn(otherInstance, '203.0.113.5')).status).toBe(429);
+      const [row] = await db.query<{ count: number }>("SELECT count FROM rate_limits WHERE key LIKE '%203.0.113.5%'");
+      expect(Number(row!.count)).toBe(max);
+    });
+
+    it('is off unless asked for, outside production', async () => {
+      for (let i = 0; i <= AUTH_RATE_LIMITS['/sign-in/email'].max; i++) {
+        expect((await httpSignIn(auth, '203.0.113.5')).status).toBe(401);
+      }
+    });
   });
 });

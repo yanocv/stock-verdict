@@ -1,115 +1,83 @@
 import 'server-only';
-import type { StockOverview, FinancialMetrics, Verdict, MacroData, NewsArticle } from '@/types';
+import Anthropic from '@anthropic-ai/sdk';
+import { adviceWording } from '@/lib/narrative/adviceWording';
+import { narrativeSystemPrompt, narrativeUserPrompt, type NarrativeInput } from '@/lib/narrative/prompt';
+import type { TokenUsage } from '@/lib/research/pricing';
 
-// Uses Anthropic REST API directly via fetch — no SDK dependency required.
-const CLAUDE_API_URL = 'https://api.anthropic.com/v1/messages';
+export type { NarrativeInput } from '@/lib/narrative/prompt';
+
 const DEFAULT_MODEL = 'claude-haiku-5-5';
-const MODEL = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+/** The model for the AI summary: ANTHROPIC_MODEL, else Claude Haiku 5.5 */
+export const narrativeModel = (env: Record<string, string | undefined> = process.env): string => env.ANTHROPIC_MODEL || DEFAULT_MODEL;
 
-export interface NarrativeInput {
-  overview: StockOverview;
-  financials: FinancialMetrics;
-  verdict: Verdict;
-  news: NewsArticle[];
-  macroData: MacroData;
-  locale?: string; // 'en' | 'ja' | 'pt'
-}
+/** One try, at most 10 s: the page waits for the summary, so a slow answer counts as failed (CALCULATIONS §7.5) */
+export const NARRATIVE_TIMEOUT_MS = 10_000;
+/** Room for adaptive thinking plus 3–5 sentences (Japanese takes more tokens per sentence) */
+export const NARRATIVE_MAX_TOKENS = 1024;
 
-interface ClaudeTextBlock {
-  type: 'text';
-  text: string;
-}
+/** Models that take `output_config.effort`; for others it is left out (Claude Haiku 4.5 rejects it) */
+const TAKES_EFFORT = /^claude-(?:haiku-5|sonnet-5|opus-5|opus-4-[5-8]|sonnet-4-6|fable|mythos)/;
 
-interface ClaudeResponse {
-  content: Array<{ type: string; text?: string }>;
-}
+/** What one summary call gave: the text, or why there is none */
+export type NarrativeCall =
+  | { ok: true; text: string; usage: TokenUsage; model: string }
+  | { ok: false; reason: 'refusal' | 'max_tokens' | 'empty' | 'advice' | 'error'; usage: TokenUsage | null; model: string };
 
-function buildPrompt(input: NarrativeInput): string {
-  const { overview, financials, verdict, news, macroData, locale } = input;
-  const lang =
-    locale === 'ja' ? 'Japanese' : locale === 'pt' ? 'Brazilian Portuguese' : 'English';
+type MessagesClient = Pick<Anthropic, 'messages'>;
 
-  const topNews = news
-    .slice(0, 3)
-    .map((n) => `- ${n.title}`)
-    .join('\n');
-
-  const macroSummary = [
-    macroData.fedRate !== null ? `Fed rate: ${macroData.fedRate}%` : null,
-    macroData.bojRate !== null ? `BoJ rate: ${macroData.bojRate}%` : null,
-    macroData.usdJpy !== null ? `USD/JPY: ${macroData.usdJpy}` : null,
-    macroData.vix !== null ? `VIX: ${macroData.vix}` : null,
-    macroData.oilPrice !== null ? `Oil: $${macroData.oilPrice}` : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
-  return `You are a concise, data-driven investment analyst. Write a 3–5 sentence analysis in ${lang} for the stock below. Be direct and specific. Do not use bullet points — write flowing prose. Do not add headers.
-
-Stock: ${overview.name} (${overview.ticker})
-Sector: ${overview.sector} · ${overview.industry}
-Current price: ${overview.currency} ${overview.currentPrice.toFixed(2)}
-52-week range: ${overview.fiftyTwoWeekLow} – ${overview.fiftyTwoWeekHigh}
-
-Verdict: ${verdict.recommendation} · Score: ${verdict.scores.overall.toFixed(1)}/10 · Confidence: ${verdict.confidence}%
-Fair value: ${verdict.fairValue !== null ? verdict.fairValue.toFixed(2) : 'N/A'}
-Suggested buy price: ${verdict.suggestedBuyPrice !== null ? verdict.suggestedBuyPrice.toFixed(2) : 'N/A'}
-
-Key financials: P/E ${financials.peRatio?.toFixed(1) ?? 'N/A'}, ROE ${financials.roe?.toFixed(1) ?? 'N/A'}%, EPS ${financials.eps?.toFixed(2) ?? 'N/A'}, Net margin ${financials.netProfitMargin?.toFixed(1) ?? 'N/A'}%, D/E ${financials.debtToEquity?.toFixed(2) ?? 'N/A'}
-
-Top bullish signals: ${verdict.reasons.bullish.slice(0, 3).join('; ') || 'None'}
-Top bearish signals: ${verdict.reasons.bearish.slice(0, 3).join('; ') || 'None'}
-
-Macro context: ${macroSummary || 'Not available'}
-
-Recent news headlines:
-${topNews || '(none available)'}
-
-Write the analysis now in ${lang}:`;
+let sharedClient: MessagesClient | null = null;
+function client(): MessagesClient {
+  // Reads ANTHROPIC_API_KEY; no retries, so the page's wait stays at one timeout
+  sharedClient ??= new Anthropic({ timeout: NARRATIVE_TIMEOUT_MS, maxRetries: 0 });
+  return sharedClient;
 }
 
 /**
- * Generates an AI narrative for a stock verdict using the Claude REST API.
- * Returns null if ANTHROPIC_API_KEY is not set or if the call fails.
- * Gracefully degrades — the rest of the app works fine without it.
+ * Writes the AI summary for a finished analysis with the Claude API. The
+ * system prompt carries the rules (describe, never advise), the headlines go
+ * in as quoted data, and a summary with advice wording is withheld
+ * (`adviceWording`). Never throws: a failure comes back as `ok: false`.
+ * The caller (`getNarrative`) checks the key, the cache and the daily cap.
  */
-export async function generateAINarrative(input: NarrativeInput): Promise<string | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    console.warn('[claude] ANTHROPIC_API_KEY not set — skipping AI narrative');
-    return null;
-  }
-
+export async function generateAINarrative(input: NarrativeInput, deps: { client?: MessagesClient } = {}): Promise<NarrativeCall> {
+  const model = narrativeModel();
   try {
-    const res = await fetch(CLAUDE_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 400,
-        messages: [{ role: 'user', content: buildPrompt(input) }],
-      }),
+    const response = await (deps.client ?? client()).messages.create({
+      model,
+      max_tokens: NARRATIVE_MAX_TOKENS,
+      system: narrativeSystemPrompt(input.locale),
+      messages: [{ role: 'user', content: narrativeUserPrompt(input) }],
+      ...(TAKES_EFFORT.test(model) ? { output_config: { effort: 'low' as const } } : {}),
     });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error(`[claude] API error ${res.status}: ${errText}`);
-      return null;
+    const usage: TokenUsage = {
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+      cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+      cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+      webSearches: 0,
+    };
+    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
+      console.warn(`[claude] summary for ${input.overview.ticker} stopped: ${response.stop_reason}`);
+      return { ok: false, reason: response.stop_reason, usage, model };
     }
-
-    const data = (await res.json()) as ClaudeResponse;
-    const text = data.content
-      .filter((b): b is ClaudeTextBlock => b.type === 'text')
+    const text = response.content
+      .filter((b) => b.type === 'text')
       .map((b) => b.text)
-      .join('');
-
-    return text.trim() || null;
+      .join('')
+      .trim();
+    if (!text) {
+      return { ok: false, reason: 'empty', usage, model };
+    }
+    const advice = adviceWording(text);
+    if (advice) {
+      console.warn(`[claude] summary for ${input.overview.ticker} withheld: advice wording "${advice}"`);
+      return { ok: false, reason: 'advice', usage, model };
+    }
+    return { ok: true, text, usage, model };
   } catch (err) {
-    console.error('[claude] generateAINarrative failed:', err);
-    return null;
+    // Status and class only: the request carries the key, so never log the error object itself
+    const status = err instanceof Anthropic.APIError ? ` ${err.status ?? ''}` : '';
+    console.error(`[claude] summary for ${input.overview.ticker} failed:${status} ${err instanceof Error ? err.name : 'unknown'}`);
+    return { ok: false, reason: 'error', usage: null, model };
   }
 }

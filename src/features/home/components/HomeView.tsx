@@ -12,6 +12,7 @@ import { displayTicker } from '@/features/stock/utils';
 import { StockCheckSkeleton } from '@/features/verdict/components/StockCheckSkeleton';
 import { StockCheckView } from '@/features/verdict/components/StockCheckView';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import { normalizeTicker } from '@/lib/tickers';
 import { HomeHero } from './HomeHero';
 import { ScanHighlights } from './ScanHighlights';
 import { VerdictSteps } from './VerdictSteps';
@@ -49,7 +50,7 @@ export function HomeView({ highlights, takenAt, urlTicker = '' }: HomeViewProps 
   // Hero search done: give the stock check its own URL (the query is cached, so nothing reloads)
   useEffect(() => {
     if (pick && result) {
-      router.push(stockHref(pick.ticker.toUpperCase()));
+      router.push(stockHref(normalizeTicker(pick.ticker)));
     }
   }, [pick, result, router]);
 
@@ -82,6 +83,6 @@ export function HomeView({ highlights, takenAt, urlTicker = '' }: HomeViewProps 
 
 /** Home opened as /?ticker=XXXX (header search on other pages, screener links); needs a Suspense boundary above it */
 export function HomeViewWithUrl(props: HomeViewProps) {
-  const urlTicker = useSearchParams().get('ticker')?.toUpperCase() ?? '';
+  const urlTicker = normalizeTicker(useSearchParams().get('ticker') ?? '');
   return <HomeView {...props} urlTicker={urlTicker} />;
 }

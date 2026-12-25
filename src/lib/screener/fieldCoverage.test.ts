@@ -28,4 +28,11 @@ describe('lowCoverage (live screener missing-field warning)', () => {
     expect(coverageOf(rows(4, { priceHistory: false }, 1))?.find((c) => c.field === 'priceHistory')).toEqual({ field: 'priceHistory', have: 3, of: 4, share: 0.75 });
     expect(coverageOf([])).toBeNull();
   });
+
+  it('leaves out a field no row records (added after an older snapshot), instead of 0%', () => {
+    const { debt: _debt, ...older } = all;
+    const cov = coverageOf([{ fields: older }, { fields: older }]);
+    expect(cov?.map((c) => c.field)).not.toContain('debt');
+    expect(cov?.find((c) => c.field === 'equity')?.share).toBe(1);
+  });
 });

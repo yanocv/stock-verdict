@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ChartDataPoint, FinancialHistory, FinancialMetrics, FinancialPeriod } from '@/types';
 import {
-  adjustedBeta, averageEquity, figuresDisagree, latestAnnual, statementShares, trailingTwelveMonths, twelveMonths, weeklyBeta, withOwnRatios,
+  adjustedBeta, averageEquity, figuresDisagree, latestAnnual, statementShares, trailingTwelveMonths, twelveMonths, weeklyBeta, withOwnRatios, type OwnRatioInputs,
 } from './ownRatios';
 
 const q = (endDate: string, netIncome: number | null, extra: Partial<FinancialPeriod> = {}): FinancialPeriod => ({
@@ -138,7 +138,7 @@ describe('withOwnRatios', () => {
     cashFlowAnnual: [], cashFlowQuarterly: [],
   } as FinancialHistory;
   const balanceSheet = { shareholderEquity: 22_000, totalDebt: 11_000, totalCurrentAssets: 300, totalCurrentLiabilities: 200 };
-  const run = (over: Partial<FinancialMetrics> = {}, eq = balanceSheet) =>
+  const run = (over: Partial<FinancialMetrics> = {}, eq: OwnRatioInputs['balanceSheet'] = balanceSheet) =>
     withOwnRatios({
       financials: { ...yahoo, eps: 40, dividendPerShare: 10, ...over },
       yahoo, history, balanceSheet: eq, quote: { currentPrice: 800, sharesOutstanding: 100 }, epsBasis: 'ttm',
@@ -157,6 +157,16 @@ describe('withOwnRatios', () => {
     expect(f.dividendYield).toBe(1.25);
     expect(f.payoutRatio).toBe(25);
     expect(f.revenueGrowth).toBeCloseTo(11.11, 2); // 40,000 ÷ 36,000 − 1
+  });
+
+  it("uses Yahoo's D/E when the debt is unknown, and never reads it as 0", () => {
+    const unknownDebt = { ...balanceSheet, totalDebt: null };
+    expect(run({}, unknownDebt).financials.debtToEquity).toBe(1.08);
+    const de = run({}, unknownDebt).checks.find((c) => c.key === 'debtToEquity')!;
+    expect(de.ours).toBeNull();
+    expect(de.used).toBe(1.08);
+    // Negative equity: no meaningful D/E, whatever the debt
+    expect(run({}, { ...unknownDebt, shareholderEquity: -100 }).financials.debtToEquity).toBeNull();
   });
 
   it("keeps Yahoo's value only where ours can't be calculated", () => {

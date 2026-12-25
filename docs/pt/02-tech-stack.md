@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 02 Stack Tecnológica |
-| Versão | 1.3 |
-| Atualizado | 2026-12-25 |
+| Versão | 1.4 |
+| Atualizado | 2026-12-26 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.3](../02-tech-stack.md) |
+| Original | Tradução da [versão em inglês v1.4](../02-tech-stack.md) |
 | Base | [01 Definição de Requisitos](./01-requirements.md) |
 
 O KabuCheck é uma única aplicação Next.js escrita em TypeScript. As telas e a API ficam no mesmo app, todos os cálculos financeiros rodam no servidor e a documentação é escrita como código, ao lado dele. Este documento lista cada tecnologia, por que foi escolhida e sua situação.
@@ -39,19 +39,19 @@ O navegador só exibe os resultados. A coleta de dados, as notas e as chaves de 
 
 | Área | Tecnologia | Versão | Por que foi escolhida | Situação |
 | --- | --- | --- | --- | --- |
-| Runtime | Node.js | 24 | Versão de suporte longo atual | Adotada |
-| Framework | Next.js (App Router) | 16.2 | Telas e API num só app; o código no servidor mantém chaves e cálculos fora do navegador; publica direto na Vercel | Adotada |
-| UI | React | 19.2 | Modelo de componentes, o maior ecossistema | Adotada |
-| Linguagem | TypeScript (strict) | 5.9 | Pega erros de tipo nos cálculos financeiros antes de chegarem ao usuário | Adotada |
-| Estilo | Tailwind CSS | 4.1 | Espaçamentos e cores consistentes a partir de um só conjunto de tokens | Adotada |
+| Runtime | Node.js | 26 | Versão de suporte longo atual; a Vercel a usa nos builds e nas funções, escolhida pelo `engines` do `package.json` | Adotada |
+| Framework | Next.js (App Router) | 16.5 | Telas e API num só app; o código no servidor mantém chaves e cálculos fora do navegador; publica direto na Vercel | Adotada |
+| UI | React | 19.3 | Modelo de componentes, o maior ecossistema | Adotada |
+| Linguagem | TypeScript (strict) | 6.0 | Pega erros de tipo nos cálculos financeiros antes de chegarem ao usuário | Adotada |
+| Estilo | Tailwind CSS | 4.3 | Espaçamentos e cores consistentes a partir de um só conjunto de tokens | Adotada |
 | Componentes | Padrão shadcn/ui (Radix UI) | — | Diálogos, abas e seletores acessíveis, que são nossos e podemos ajustar | Adotada |
-| Ícones | lucide-react | 0.511 | Um conjunto de ícones consistente | Adotada |
-| Gráficos | Recharts | 3.8 | Gráficos em React para o histórico de preços | Adotada |
-| Dados do servidor no navegador | TanStack Query | 5.90 | Cache e estados de carregamento dos resultados (5 minutos para ações e mercado) | Adotada |
-| Estado do cliente | Zustand | 5.0 | Store pequeno e simples para idioma e lista de acompanhamento | Adotada |
-| Idiomas | next-intl | 4.5 | Inglês, japonês e português a partir das mesmas chaves (343 textos cada) | Adotada |
-| Validação | Zod | 4.1 | Confere cada requisição antes da lógica | Adotada |
-| Datas | date-fns | 4.1 | Formatação de datas por idioma | Adotada |
+| Ícones | lucide-react | 1.96 | Um conjunto de ícones consistente | Adotada |
+| Gráficos | Recharts | 3.11 | Gráficos em React para o histórico de preços | Adotada |
+| Dados do servidor no navegador | TanStack Query | 5.108 | Cache e estados de carregamento dos resultados (5 minutos para ações e mercado) | Adotada |
+| Estado do cliente | Zustand | 5.1 | Store pequeno e simples para idioma e lista de acompanhamento | Adotada |
+| Idiomas | next-intl | 4.17 | Inglês, japonês e português a partir das mesmas chaves (989 textos cada) | Adotada |
+| Validação | Zod | 4.6 | Confere cada requisição antes da lógica | Adotada |
+| Datas | date-fns | 4.4 | Formatação de datas por idioma | Adotada |
 | Fontes | Inter, Noto Sans JP, Geist Mono | — | Texto latino legível, caracteres japoneses corretos, códigos em fonte monoespaçada | Adotada (escolha final no 05 Design) |
 
 ## Dados e IA
@@ -62,7 +62,7 @@ O navegador só exibe os resultados. A coleta de dados, as notas e as chaves de 
 | EDINET API v2 (Agência de Serviços Financeiros) | Relatórios anuais japoneses: correções e histórico de cinco anos | Chave gratuita | A fonte oficial das empresas japonesas |
 | SEC EDGAR | Números do 10-K dos EUA: correções e histórico de cinco anos | Sem chave | A fonte oficial das empresas americanas |
 | Ministério das Finanças do Japão | Juros do título de 10 anos para as avaliações | Sem chave | O juro oficial, usado como taxa livre de risco do Japão |
-| Claude API (Anthropic) | Resumo em linguagem simples; pesquisa de empresas com busca na web | Chave de API | Escreve nos três idiomas. Opcional: o veredito funciona sem ela. A pesquisa tem limites diários e mensais de orçamento |
+| Claude API (Anthropic) | Resumo em linguagem simples; pesquisa de empresas com busca na web | Chave de API | Escreve nos três idiomas. Opcional: o veredito funciona sem ela. O resumo e a pesquisa têm cada um seu orçamento: o resumo no máximo 300 chamadas e US$ 0,50 por dia, a pesquisa limites diários e mensais |
 | PostgreSQL 17 (`pg` 8.23) | Histórico de vereditos, cache de pesquisa, carteira, regras, alertas, histórico contra o TOPIX, relatórios salvos | `DATABASE_URL` | Desde 2026-12-25 (antes: um arquivo SQLite, copiado com `npm run db:copy`). Local no Docker (`npm run db:up`), no site ao vivo o Neon (ver Contas e banco de dados), nos testes o PGlite (Postgres dentro do processo de teste, 0.6). Configuração: [DATABASE.md §5](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md) |
 
 ## Contas e banco de dados
@@ -88,10 +88,10 @@ Ordem do trabalho:
 
 | Área | Ferramenta | Detalhes |
 | --- | --- | --- |
-| Testes | Vitest 4.1 + Testing Library | 834 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
+| Testes | Vitest 5.1 + Testing Library | 1.035 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas e as rotas da API. A cobertura é medida sobre todo o `src/`, com um piso que a CI exige (`vitest.config.mts`) |
 | Testes de ponta a ponta | Playwright 1.66 (Chromium) | Os fluxos principais num navegador real contra um build de produção (`npm run test:e2e`, testes em `e2e/`): Início, análise da ação, screener, Como funciona, simulador, 404, idiomas, modo escuro, sem rolagem lateral em 390 / 1440 px. Toda chamada à API é respondida com os dados de demonstração salvos, sem Yahoo nem IA ao vivo; um erro no console ou aviso de hidratação reprova o teste |
-| Lint e formatação | ESLint 9, Prettier 3.5 | 0 erros, 0 avisos. Regras exigem chaves, imports só de tipo, igualdade estrita e nada de `any` |
-| Integração contínua | GitHub Actions | A cada push e pull request: instalação, lint, verificação de tipos, testes, cobertura e depois os testes de ponta a ponta (relatório e traces guardados quando um falha) |
+| Lint e formatação | ESLint 9.39, Prettier 3.10 | 0 erros, 0 avisos. Regras exigem chaves, imports só de tipo, igualdade estrita e nada de `any` |
+| Integração contínua | GitHub Actions | A cada push e pull request: instalação, uma verificação de que nenhum alerta alto ou crítico afeta os pacotes que o site usa (`npm audit`), lint, verificação de tipos, testes, cobertura com seu piso e depois os testes de ponta a ponta (relatório e traces guardados quando um falha). Token só de leitura; actions fixadas por commit. O Dependabot propõe atualizações de pacotes e actions toda segunda-feira |
 | Hospedagem do app | Vercel | [Demo ao vivo](./demo.md), publicada automaticamente a partir da branch `dev` |
 | Site de documentação | VitePress 1.6 + Mermaid, GitHub Pages | Este site, em três idiomas, publicado automaticamente a cada push |
 | Diagramas | draw.io (`.drawio.svg`), Mermaid | Arquivo editável e imagem num só |

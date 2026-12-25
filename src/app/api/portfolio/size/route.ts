@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { portfolioStoreFor } from '@/lib/portfolio/storeFor';
-import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
+import { portfolioFailure, portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { positionSizeFor } from '@/lib/portfolio/positionSize';
 import { fetchPrices, USD_JPY } from '@/lib/services/quoteService';
 
@@ -19,9 +19,9 @@ export async function GET(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
   const store = await portfolioStoreFor(req);
-  if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
+  if (!store) {return portfolioFailure('unavailable');}
   const q = query.safeParse(Object.fromEntries(req.nextUrl.searchParams));
-  if (!q.success) {return NextResponse.json({ error: q.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });}
+  if (!q.success) {return portfolioFailure('invalid');}
   const live = await fetchPrices([...(await store.openPositions()).map((p) => p.ticker), USD_JPY]);
   return NextResponse.json(await positionSizeFor(store, live, q.data));
 }

@@ -89,13 +89,18 @@ export function ScreenerView({ saved, canRunLive }: Props) {
         <div className="flex min-w-0 flex-col gap-4">
           <ScreenerFilters filter={filter} onChange={changeFilter} counts={counts} checked={sorted.length - failed} industries={industryGroupsOf(sorted)} />
 
-          {scan.fatalError && (
+          {scan.fatalError === 'busy' && (
+            <Alert variant="warning" title={t('scrBusyTitle')}>
+              {t('scrBusyBody')}
+            </Alert>
+          )}
+          {scan.fatalError && scan.fatalError !== 'busy' && (
             <Alert
               variant="error"
               title={t('scrStoppedTitle')}
               action={canRunLive && <Button variant="outline" size="sm" onClick={() => void scan.start()}>{t('errorPageRetry')}</Button>}
             >
-              {t('scrStoppedBody')}
+              {t('scrStoppedBody', { processed: scan.processed, total: scan.total })}
             </Alert>
           )}
           {failed > 0 && !scan.scanning && (

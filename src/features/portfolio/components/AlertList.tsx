@@ -59,6 +59,7 @@ export function AlertList({ alerts, currencyOf, onMarkRead, onMarkAllRead }: Pro
                         shares: a.shares ?? 0,
                         from: a.fromVerdict ?? '',
                         to: a.toVerdict ?? '',
+                        weekOf: a.weekOf ?? 'none',
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">

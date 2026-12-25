@@ -3,6 +3,7 @@ import type { BalanceSheet, FinancialMetrics, StockOverview } from '@/types';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import {
   runAdvancedDCFForStock,
+  netDebtOf,
   riskFreeRateFor,
   selectCashFlowBase,
   persistentFcf,
@@ -720,5 +721,28 @@ describe('revenue that jumps in one year is not a growth input (MS&AD, 2026-12-0
     // only FCF ~5% and EPS growth 4% remain
     expect(estimateGrowthRate({ epsGrowth: 4 }, history)).toBeCloseTo(
       0.03 + DEFAULT_ENGINE_PARAMS.dcf.growthShrink * ((cagr(100, 116, 3)! + 0.04) / 2 - 0.03), 10);
+  });
+});
+
+describe('netDebtOf (unknown debt)', () => {
+  it('is debt minus cash when the debt is known', () => {
+    expect(netDebtOf({ totalDebt: 900, cash: 300 })).toBe(600);
+    expect(netDebtOf({ totalDebt: 0, cash: 300 })).toBe(-300);
+  });
+
+  it('is 0 when the debt is unknown: the cash is not added either', () => {
+    expect(netDebtOf({ totalDebt: null, cash: 300 })).toBe(0);
+  });
+
+  it('values a company with unknown debt below the same company read as debt-free', () => {
+    const overview = { ticker: '7203.T', sharesOutstanding: 100, currentPrice: 50, currency: 'JPY', financialCurrency: 'JPY' } as StockOverview;
+    // FCF 90% of earnings: the cash-flow basis, where net debt counts
+    const financials = { freeCashFlow: 3_600, eps: 40, roe: 12, beta: 1, epsGrowth: 3 } as FinancialMetrics;
+    const unknown = runAdvancedDCFForStock(overview, financials, { totalDebt: null, cash: 1_000 } as BalanceSheet);
+    const debtFree = runAdvancedDCFForStock(overview, financials, { totalDebt: 0, cash: 1_000 } as BalanceSheet);
+    const noCash = runAdvancedDCFForStock(overview, financials, { totalDebt: 0, cash: 0 } as BalanceSheet);
+    expect(unknown.cashFlowBasis).toBe('fcf');
+    expect(unknown.baseCase).toBeLessThan(debtFree.baseCase!);
+    expect(unknown.baseCase).toBe(noCash.baseCase);
   });
 });

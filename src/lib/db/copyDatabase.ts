@@ -6,7 +6,7 @@ import type { Db, SqlValue } from './client';
  * `npm run db:push` (local Postgres → Neon) copy them in this order.
  */
 export const COPY_ORDER = [
-  'users', 'sessions', 'auth_accounts', 'verifications',
+  'users', 'sessions', 'auth_accounts', 'verifications', 'rate_limits',
   'stocks', 'engine_versions', 'verdicts', 'verdict_inputs', 'company_research', 'api_usage',
   'positions', 'position_sales', 'user_rules', 'alerts', 'daily_checks', 'track_cohorts', 'track_members',
   'edinet_days', 'edinet_documents', 'edinet_figures', 'sec_companies', 'sec_figures',

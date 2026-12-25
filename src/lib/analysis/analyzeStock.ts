@@ -193,6 +193,8 @@ export async function analyzeStock(
     filing?: SavedFiling | null;
     /** Weights and thresholds for the verdict (default DEFAULT_ENGINE_PARAMS); the snapshot passes the split model to compare */
     engineParams?: EngineParams;
+    /** Keeps live research going after the response is sent (the stock route passes Next's `after`) */
+    keepAlive?: (work: Promise<unknown>) => void;
   }
 ): Promise<StockAnalysis> {
   const { stockData, priceHistory, news } = inputs;
@@ -267,16 +269,23 @@ export async function analyzeStock(
   let researchStatus: ResearchStatus;
   let research: CompanyResearch | null;
   if (opts.research === 'live' && store) {
-    const outcome = await getCompanyResearch(
-      {
-        ticker: overview.ticker, name: overview.name, industry: overview.industry, currency: overview.currency,
-        currentYear, impliedGrowth, modelGrowth, eps: financials.eps,
-        forwardEps: financials.forwardEps ?? null, nextYearEps: financials.nextYearEps ?? null,
-      },
-      { store, config: readResearchConfig() }
-    );
-    researchStatus = outcome.status;
-    research = outcome.research;
+    try {
+      const outcome = await getCompanyResearch(
+        {
+          ticker: overview.ticker, name: overview.name, industry: overview.industry, currency: overview.currency,
+          currentYear, impliedGrowth, modelGrowth, eps: financials.eps,
+          forwardEps: financials.forwardEps ?? null, nextYearEps: financials.nextYearEps ?? null,
+        },
+        { store, config: readResearchConfig(), ...(opts.keepAlive ? { keepAlive: opts.keepAlive } : {}) }
+      );
+      researchStatus = outcome.status;
+      research = outcome.research;
+    } catch (err) {
+      // The database went down after start-up: the verdict goes on without research (CALCULATIONS §9)
+      console.error(`[research] ${overview.ticker}: research store failed`, err);
+      researchStatus = 'error';
+      research = null;
+    }
   } else {
     // Saved research only: free, and the same events the stock page used
     research = store ? await store.latest(overview.ticker).catch(() => null) : null;
@@ -404,7 +413,12 @@ export async function analyzeStock(
  * Decision journal: records the verdict and what it was based on. Never
  * throws; returns the verdict's id, or null when the log is off or saving failed.
  */
-export async function logVerdict(analysis: StockAnalysis, source: 'full' | 'screener'): Promise<number | null> {
+export async function logVerdict(
+  analysis: StockAnalysis,
+  source: 'full' | 'screener',
+  /** The weights and thresholds the verdict was made with (pass them when they weren't the defaults) */
+  params: EngineParams = DEFAULT_ENGINE_PARAMS
+): Promise<number | null> {
   const { overview, verdict, fairValueEstimate: fv, macroRegime } = analysis;
   try {
     const log = await getVerdictLog();
@@ -421,7 +435,7 @@ export async function logVerdict(analysis: StockAnalysis, source: 'full' | 'scre
       fairValue: { bear: fv.bear, bull: fv.bull, method: fv.method, note: fv.unavailableReason ?? fv.adjustment },
       regime: macroRegime.regime,
       regimeMosBonus: macroRegime.marginOfSafetyBonus / 100,
-      params: DEFAULT_ENGINE_PARAMS,
+      params,
       inputs: {
         financials: analysis.financials,
         balanceSheet: analysis.balanceSheet,

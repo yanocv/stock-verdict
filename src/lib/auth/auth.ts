@@ -10,7 +10,8 @@ import type { AuthMailer } from './mail';
  * - email and password; the address must be confirmed before the first login
  *   (the link logs the member in), Google when its keys are set;
  * - a session lasts 30 days after the last visit, renewed at most once a day;
- * - a password reset ends every session of that member.
+ * - a password reset ends every session of that member;
+ * - tries per client address are limited (AUTH_RATE_LIMITS), in production.
  */
 
 const DAY_SECONDS = 24 * 60 * 60;
@@ -22,6 +23,21 @@ export const SESSION_RENEW_DAYS = 1;
 export const MIN_PASSWORD_LENGTH = 8;
 /** The address-check and reset links work this long */
 export const LINK_HOURS = 1;
+
+const MINUTE = 60;
+/**
+ * Tries per client address (CALCULATIONS §14), counted in the database
+ * (`rate_limits`) so every server instance shares one count. Better Auth's
+ * own defaults (3 sign-ins per 10 s, kept in each instance's memory) would let
+ * one address try thousands of passwords a day across Vercel's instances.
+ */
+export const AUTH_RATE_LIMITS = {
+  '/sign-in/email': { window: 15 * MINUTE, max: 10 },
+  '/sign-up/email': { window: 60 * MINUTE, max: 5 },
+  '/request-password-reset': { window: 60 * MINUTE, max: 3 },
+  '/send-verification-email': { window: 60 * MINUTE, max: 3 },
+  '/reset-password': { window: 15 * MINUTE, max: 5 },
+} as const;
 
 /** A `pg` Pool, or anything with its `connect` (the in-process Postgres in tests) */
 export type AuthDatabase = NonNullable<BetterAuthOptions['database']>;
@@ -35,6 +51,8 @@ export interface AuthConfig {
   baseURL: string;
   /** Google sign-in, only when both keys are set */
   google?: { clientId: string; clientSecret: string } | null;
+  /** Rate limits on (AUTH_RATE_LIMITS); default: in production only, Better Auth's own default */
+  rateLimit?: boolean;
 }
 
 export function authOptions(config: AuthConfig): BetterAuthOptions {
@@ -85,6 +103,18 @@ export function authOptions(config: AuthConfig): BetterAuthOptions {
       autoSignInAfterVerification: true,
       expiresIn: LINK_HOURS * 60 * 60,
       sendVerificationEmail: async ({ user, url }) => mailer({ kind: 'verify-email', to: user.email, url }),
+    },
+    rateLimit: {
+      enabled: config.rateLimit ?? process.env.NODE_ENV === 'production',
+      storage: 'database',
+      modelName: 'rate_limits',
+      fields: { lastRequest: 'last_request' },
+      customRules: AUTH_RATE_LIMITS,
+    },
+    advanced: {
+      // The client address as Vercel sets it (it replaces any value a client
+      // sends), read the same way as the app's own limits (lib/rateLimit.ts)
+      ipAddress: { ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'] },
     },
     ...(config.google ? { socialProviders: { google: config.google } } : {}),
   };

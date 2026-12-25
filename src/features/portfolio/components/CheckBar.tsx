@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { PortfolioPayload, usePortfolioActions } from '../hooks/usePortfolio';
 import { formatDateTime } from '@/utils/format';
+import { portfolioErrorMessage } from '../utils';
 
 type Props = {
   data: PortfolioPayload | undefined;
@@ -14,6 +15,7 @@ type Props = {
 /** "Check now" against the user's rules, the result, and when the last check ran (CALCULATIONS §11) */
 export function CheckBar({ data, check }: Props) {
   const t = useTranslations('common');
+  const checkError = check.error ? portfolioErrorMessage(check.error) : null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -28,7 +30,7 @@ export function CheckBar({ data, check }: Props) {
             {check.data.summary.noPrice.length > 0 && ` · ${t('pfNoPrice', { tickers: check.data.summary.noPrice.join(', ') })}`}
           </span>
         )}
-        {check.error && <span className="text-sm text-destructive">{check.error.message}</span>}
+        {checkError && <span className="text-sm text-destructive">{t(checkError.key, checkError.values)}</span>}
         {!check.data && data?.autoCheck && (
           <span className="text-sm text-muted-foreground">
             {t('pfAutoChecked', { checked: data.autoCheck.checked, alerts: data.autoCheck.alerts.length })}

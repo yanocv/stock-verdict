@@ -11,7 +11,7 @@
  * positions, position_sales, user_rules and alerts hold the portfolio and
  * the daily check (step 5b); stop and take-profit alerts fire once per
  * position (partial unique index). users, sessions, auth_accounts and
- * verifications are the accounts (#32); positions, user_rules and
+ * verifications are the accounts (#32), rate_limits their sign-in limits; positions, user_rules and
  * daily_checks carry the member's user_id (NULL: the local workspace).
  */
 export const SCHEMA = `
@@ -147,6 +147,15 @@ CREATE TABLE IF NOT EXISTS verifications (
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Sign-in tries per client address and path (Better Auth's rate limit, CALCULATIONS §14),
+-- shared by every server instance. last_request: milliseconds since 1970
+CREATE TABLE IF NOT EXISTS rate_limits (
+  id           TEXT PRIMARY KEY,
+  key          TEXT NOT NULL UNIQUE,
+  count        INTEGER NOT NULL,
+  last_request BIGINT NOT NULL
 );
 
 -- Portfolio, rules and alerts (step 5b, CALCULATIONS §11). user_id: the member the row
@@ -339,6 +348,17 @@ CREATE INDEX IF NOT EXISTS positions_by_user ON positions (user_id, status);
 CREATE INDEX IF NOT EXISTS checks_by_user ON daily_checks (user_id, checked_at);
 CREATE UNIQUE INDEX IF NOT EXISTS rules_per_user ON user_rules (user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS rules_local ON user_rules ((user_id IS NULL)) WHERE user_id IS NULL;
+-- A verdict change alerts once per position and logged verdict: two checks at once could
+-- write it twice. Extra copies are removed once, before the index that keeps it so
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'verdict_change_once') THEN
+    DELETE FROM alerts a USING alerts b
+     WHERE a.type = 'verdict-change' AND b.type = 'verdict-change' AND a.position_id = b.position_id
+       AND a.verdict_id = b.verdict_id AND a.id > b.id;
+    CREATE UNIQUE INDEX verdict_change_once ON alerts (position_id, verdict_id) WHERE type = 'verdict-change';
+  END IF;
+END $$;
 `;
 
 /** Minimal handle so this file needs no import from client.ts. */

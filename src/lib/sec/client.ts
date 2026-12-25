@@ -28,9 +28,14 @@ async function getJson(url: string, fetchFn: FetchFn): Promise<unknown> {
   return res.json();
 }
 
-/** US tickers only: letters, digits, dot or dash (BRK.B), no exchange suffix. */
+/**
+ * US tickers only: a letter first, up to 7 letters or digits, optionally a share
+ * class after a dash (BRK-B, BAC-PL) or a dot (BRK.B, A or B only). An exchange
+ * suffix (7203.T, VOD.L, SAP.DE, RY.TO) is not a US ticker, so it never reaches SEC.
+ */
 export function isUsTicker(ticker: string): boolean {
-  return /^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker.trim().toUpperCase()) && !ticker.includes('.T');
+  const t = ticker.trim().toUpperCase();
+  return /^[A-Z][A-Z0-9]{0,6}(?:-[A-Z]{1,2})?$/.test(t) || /^[A-Z]{1,5}\.[AB]$/.test(t);
 }
 
 /**

@@ -3,6 +3,8 @@ import type { ScreenerResult } from '@/lib/screener/screenerRow';
 /** One event from /api/screener (server-sent events, one JSON object per `data:` line) */
 export type ScreenerEvent =
   | { type: 'saved'; savedAsOf: string; total?: number }
+  /** A live scan: when it started (a request that joins a running or finished scan gets its start, not now) */
+  | { type: 'scanned'; scannedAt: string; total?: number }
   | { type: 'done'; fatalError: string | null }
   | { type: 'row'; processed: number; row: ScreenerResult };
 
@@ -14,6 +16,9 @@ export function toScreenerEvent(data: unknown): ScreenerEvent | null {
   const d = data as Record<string, unknown>;
   if (typeof d.savedAsOf === 'string') {
     return typeof d.total === 'number' ? { type: 'saved', savedAsOf: d.savedAsOf, total: d.total } : { type: 'saved', savedAsOf: d.savedAsOf };
+  }
+  if (typeof d.scannedAt === 'string') {
+    return typeof d.total === 'number' ? { type: 'scanned', scannedAt: d.scannedAt, total: d.total } : { type: 'scanned', scannedAt: d.scannedAt };
   }
   if (d.done === true) {
     return { type: 'done', fatalError: typeof d.fatalError === 'string' ? d.fatalError : null };

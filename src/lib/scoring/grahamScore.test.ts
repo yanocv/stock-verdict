@@ -141,6 +141,14 @@ describe('evaluateGraham', () => {
     expect(evaluateGraham({ ...grahamFriendlyMetrics, currentRatio: 1.2 }, netCash, { currentPrice: 60 }).checks.find((c) => c.label === label)!.value).toBe('Net cash');
   });
 
+  it('does not count net cash when the debt is unknown', () => {
+    const label = 'Net cash or current ratio > 1.5';
+    const unknownDebt = { ...balanceSheet, cash: 2_000, totalDebt: null };
+    const check = evaluateGraham({ ...grahamFriendlyMetrics, currentRatio: 1.2 }, unknownDebt, { currentPrice: 60 }).checks.find((c) => c.label === label)!;
+    expect(check.passed).toBe(false);
+    expect(check.value).toBe('1.20');
+  });
+
   it('requires a profit in each of the last 4 years', () => {
     const inc = (ni: number[]) => ({ incomeAnnual: ni.map((v, i) => ({ period: String(2023 + i), endDate: `${2023 + i}-03-31`, netIncome: v })) });
     const label = 'Profit in each of the last 4 years';

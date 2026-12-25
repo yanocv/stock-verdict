@@ -353,6 +353,8 @@ export function fieldPresence(inputs: Pick<StockInputs, 'stockData' | 'financial
     operatingCashFlow: anyRow(h?.cashFlowAnnual, 'operatingCashFlow'),
     capex: anyRow(h?.cashFlowAnnual, 'capitalExpenditures'),
     equity: anyRow(h?.balanceAnnual, 'shareholderEquity'),
+    // The quote's figure, or any annual statement's
+    debt: num(inputs.stockData.balanceSheet.totalDebt) !== null || anyRow(h?.balanceAnnual, 'totalDebt'),
     shares: anyRow(h?.balanceAnnual, 'sharesOutstanding'),
     eps: num(f.eps) !== null,
     // Counted only when backed by enough analysts for the model to use it (NEC fell to 1 on Yahoo, 2026-12)

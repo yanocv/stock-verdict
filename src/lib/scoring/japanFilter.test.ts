@@ -35,6 +35,11 @@ describe('isJapaneseTicker', () => {
     expect(isJapaneseTicker('6758')).toBe(true);
   });
 
+  it('identifies Tokyo codes with a letter as Japanese', () => {
+    expect(isJapaneseTicker('285A.T')).toBe(true);
+    expect(isJapaneseTicker('285A')).toBe(true);
+  });
+
   it('identifies non-Japanese tickers correctly', () => {
     expect(isJapaneseTicker('AAPL')).toBe(false);
     expect(isJapaneseTicker('TSLA')).toBe(false);
@@ -96,6 +101,15 @@ describe('runJapanFilter — ALL_PASS', () => {
     const gate3 = result.gates.find((g) => g.gate === 3);
     expect(gate3?.status).toBe('PASS');
     expect(gate3?.value).toContain('Net cash');
+  });
+});
+
+describe('runJapanFilter — unknown debt', () => {
+  it('Gate 3 does not auto-pass as net cash when the debt is unknown', () => {
+    const result = runJapanFilter('7203.T', { ...goodFinancials, debtToEquity: null }, { cash: 500_000_000_000, totalDebt: null }, 'Auto Manufacturing');
+    const gate3 = result.gates.find((g) => g.gate === 3);
+    expect(gate3?.status).toBe('SOFT_FAIL');
+    expect(gate3?.value).not.toContain('Net cash');
   });
 });
 

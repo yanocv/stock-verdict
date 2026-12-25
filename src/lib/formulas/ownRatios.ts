@@ -260,9 +260,10 @@ export function withOwnRatios(input: OwnRatioInputs): { financials: FinancialMet
     roe: known(netIncome) && known(avgEquity) ? pct(netIncome, avgEquity) : undefined,
     operatingMargin: known(operatingIncome) && known(revenue) ? pct(operatingIncome, revenue) : undefined,
     netProfitMargin: known(netIncome) && known(revenue) ? pct(netIncome, revenue) : undefined,
-    debtToEquity: equity !== null || balanceSheet.shareholderEquity < 0
-      ? (equity !== null && isNum(balanceSheet.totalDebt) ? balanceSheet.totalDebt / equity : null)
-      : undefined,
+    // Negative equity: no meaningful D/E. Debt or equity unknown: Yahoo's ratio, if it has one
+    debtToEquity: balanceSheet.shareholderEquity < 0
+      ? null
+      : equity !== null && isNum(balanceSheet.totalDebt) ? balanceSheet.totalDebt / equity : undefined,
     currentRatio:
       balanceSheet.totalCurrentAssets > 0 && balanceSheet.totalCurrentLiabilities > 0
         ? balanceSheet.totalCurrentAssets / balanceSheet.totalCurrentLiabilities

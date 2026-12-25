@@ -1,11 +1,13 @@
 /**
  * Claude API prices used to record the cost of each research call
- * (USD per million tokens, first-party API, as of 2026-11). Check
+ * (USD per million tokens, first-party API, as of 2026-12; Claude Haiku 5.5 at its rate for prompts up to 100K tokens). Check
  * https://platform.claude.com/docs/en/about-claude/pricing when they change;
  * update this table and CALCULATIONS §9 together.
  */
 const PRICES: Record<string, { input: number; output: number }> = {
+  'claude-opus-5-6': { input: 4, output: 20 },
   'claude-opus-5-5': { input: 4, output: 20 },
+  'claude-sonnet-5-6': { input: 2, output: 10 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-fable-5-2': { input: 8, output: 40 },

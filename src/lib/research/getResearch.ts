@@ -49,8 +49,11 @@ export interface ResearchOutcome {
 /**
  * Returns research for a stock, spending money only when allowed: a fresh
  * cache wins; without a key or over budget the cached result (if any) is
- * returned; otherwise a new research call starts. If it takes longer than
- * `waitMs`, the page continues without it and the result is saved for the
+ * returned; otherwise a new research call starts. The call is written to
+ * api_usage at FAILED_CALL_ESTIMATE_USD before it starts and corrected when it
+ * ends, so a call cut off on the way still counts. If it takes longer than
+ * `waitMs`, the page continues without it, `keepAlive` (the route's `after()`)
+ * keeps the server running until it ends, and the result is saved for the
  * next load.
  */
 export async function getCompanyResearch(
@@ -60,6 +63,8 @@ export async function getCompanyResearch(
     config: ResearchConfig;
     research?: typeof researchCompany;
     now?: () => Date;
+    /** Keeps work going after the response is sent (Next's `after`); without it a slow call may be frozen on Vercel */
+    keepAlive?: (work: Promise<unknown>) => void;
   }
 ): Promise<ResearchOutcome> {
   const { store, config } = deps;
@@ -74,38 +79,33 @@ export async function getCompanyResearch(
   const started = await oneAtATime(async (): Promise<{ promise: Promise<CompanyResearch> } | 'budget'> => {
     const running = inFlight.get(input.ticker);
     if (running) {return { promise: running };}
-    // Budget guard, counted in UTC days and months, including calls still running
+    // Budget guard for research calls only, counted in UTC days and months; calls still
+    // running are already in api_usage at their estimate (written below, before the call)
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-    const runningCost = inFlight.size * FAILED_CALL_ESTIMATE_USD;
     const [spentToday, spentMonth, callsToday] = await Promise.all([
-      store.spentUsd(dayStart), store.spentUsd(monthStart), store.callsSince(dayStart),
+      store.spentUsd(dayStart, 'research'), store.spentUsd(monthStart, 'research'), store.callsSince(dayStart, 'research'),
     ]);
-    if (
-      spentToday + runningCost >= config.dailyBudgetUsd ||
-      spentMonth + runningCost >= config.monthlyBudgetUsd ||
-      callsToday + inFlight.size >= config.dailyMaxCalls
-    ) {
+    if (spentToday >= config.dailyBudgetUsd || spentMonth >= config.monthlyBudgetUsd || callsToday >= config.dailyMaxCalls) {
       return 'budget';
     }
 
+    const usageId = await store.recordUsage({
+      purpose: 'research', ticker: input.ticker, model: config.model, inputTokens: 0, outputTokens: 0,
+      webSearches: 0, costUsd: FAILED_CALL_ESTIMATE_USD, ok: false,
+    });
     const run = deps.research ?? researchCompany;
     const promise = run(input, { model: config.model })
       .then(async (r) => {
         await store.save(r);
-        await store.recordUsage({
-          purpose: 'research', ticker: input.ticker, model: r.model, inputTokens: r.usage.inputTokens,
-          outputTokens: r.usage.outputTokens, webSearches: r.usage.webSearches, costUsd: r.costUsd, ok: true,
+        await store.settleUsage(usageId, {
+          model: r.model, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens,
+          webSearches: r.usage.webSearches, costUsd: r.costUsd, ok: true,
         });
         return r;
       })
-      .catch(async (err: unknown) => {
-        await store
-          .recordUsage({
-            purpose: 'research', ticker: input.ticker, model: config.model, inputTokens: 0, outputTokens: 0,
-            webSearches: 0, costUsd: FAILED_CALL_ESTIMATE_USD, ok: false,
-          })
-          .catch(() => {});
+      .catch((err: unknown) => {
+        // The row written before the call stays at the conservative estimate
         console.error(`[research] ${input.ticker} failed:`, err);
         throw err;
       })
@@ -122,7 +122,11 @@ export async function getCompanyResearch(
   const timeout = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), config.waitMs));
   try {
     const result = await Promise.race([promise, timeout]);
-    return result === 'timeout' ? { status: 'pending', research: cached } : { status: 'fresh', research: result };
+    if (result === 'timeout') {
+      deps.keepAlive?.(promise.catch(() => {}));
+      return { status: 'pending', research: cached };
+    }
+    return { status: 'fresh', research: result };
   } catch {
     return { status: 'error', research: cached };
   }

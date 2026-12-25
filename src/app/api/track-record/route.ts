@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getTrackStore } from '@/lib/db/instances';
-import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
+import { portfolioFailure, portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { fetchAdjustedCloses } from '@/lib/services/adjustedPrices';
 import { buildTrackRecord } from '@/lib/track/trackRecord';
 
@@ -9,6 +9,6 @@ export async function GET() {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
   const store = await getTrackStore();
-  if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
+  if (!store) {return portfolioFailure('unavailable');}
   return NextResponse.json(await buildTrackRecord(store, fetchAdjustedCloses));
 }

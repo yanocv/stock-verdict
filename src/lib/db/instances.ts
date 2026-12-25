@@ -1,5 +1,5 @@
 import 'server-only';
-import { loadDatabaseUrl, openDatabase, type Db } from './client';
+import { APP_QUERY_TIMEOUT_MS, loadDatabaseUrl, openDatabase, type Db } from './client';
 import { createVerdictLog, type VerdictLog } from './verdictLog';
 import { createResearchStore, type ResearchStore } from './researchStore';
 import { createPortfolioStore, type PortfolioStore } from './portfolioStore';
@@ -54,9 +54,15 @@ export function createDbGetter(
  * Shared database handles for the API routes, opened on first use from
  * DATABASE_URL (Docker Postgres locally, Neon on the live site). Null when
  * DATABASE_URL isn't set or the database can't be reached: the app then works
- * without logging or cached research instead of failing.
+ * without logging or cached research instead of failing. One query waits at
+ * most APP_QUERY_TIMEOUT_MS. The tables are created and upgraded on the first
+ * open unless DATABASE_SCHEMA_ON_START=false: then `npm run db:schema` does it
+ * with the owner's login, and the app's login only reads and writes rows
+ * (DATABASE.md §5).
  */
-const shared = createDbGetter(openDatabase);
+const shared = createDbGetter((url) =>
+  openDatabase(url, { queryTimeoutMs: APP_QUERY_TIMEOUT_MS, schema: process.env.DATABASE_SCHEMA_ON_START !== 'false' })
+);
 
 /** The shared connection pool, or null (no DATABASE_URL, or it can't be reached right now). */
 export const getDb = (): Promise<Db | null> => shared.get();

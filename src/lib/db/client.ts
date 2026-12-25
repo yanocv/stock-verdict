@@ -24,8 +24,13 @@ interface PgLike {
   query(sql: string, params?: unknown[]): Promise<{ rows: unknown[] }>;
 }
 
-/** Wraps one `pg` client or pool connection (no nested transactions). */
-const fromPgClient = (c: PgLike, close: () => Promise<void>): Db => {
+/**
+ * Wraps one `pg` client or pool connection (no nested transactions). A
+ * ROLLBACK that fails leaves the connection in an unknown state: it is
+ * reported to `onBroken` (the pool then closes that connection instead of
+ * lending it out again), and the error that started it is the one thrown.
+ */
+export const fromPgClient = (c: PgLike, close: () => Promise<void>, onBroken: (err: Error) => void = () => {}): Db => {
   const db: Db = {
     async query<T>(sql: string, params: readonly SqlValue[] = []) {
       return (await c.query(sql, [...params])).rows as T[];
@@ -40,7 +45,9 @@ const fromPgClient = (c: PgLike, close: () => Promise<void>): Db => {
         await c.query('COMMIT');
         return result;
       } catch (err) {
-        await c.query('ROLLBACK');
+        await c.query('ROLLBACK').catch((rollbackErr: unknown) => {
+          onBroken(rollbackErr instanceof Error ? rollbackErr : new Error(String(rollbackErr)));
+        });
         throw err;
       }
     },
@@ -57,21 +64,36 @@ const fromPgClient = (c: PgLike, close: () => Promise<void>): Db => {
  * check after an upgrade. `channel_binding` isn't read from the string by
  * `pg`, so it is passed as its own option.
  */
-export function poolConfig(url: string) {
+export function poolConfig(url: string, { queryTimeoutMs }: { queryTimeoutMs?: number } = {}) {
   const u = new URL(url);
   if (u.searchParams.get('sslmode') === 'require') {
     u.searchParams.set('sslmode', 'verify-full');
   }
   const enableChannelBinding = u.searchParams.get('channel_binding') === 'require';
   u.searchParams.delete('channel_binding');
-  // A connection attempt gives up after 10 s instead of hanging a request
-  return { connectionString: u.toString(), max: 5, connectionTimeoutMillis: 10_000, enableChannelBinding };
+  // A connection attempt gives up after 10 s instead of hanging a request; a
+  // query after `queryTimeoutMs` (pg's own clock, so it works the same through
+  // Neon's pooled address), and its connection is closed
+  return {
+    connectionString: u.toString(), max: 5, connectionTimeoutMillis: 10_000, enableChannelBinding,
+    ...(queryTimeoutMs ? { query_timeout: queryTimeoutMs } : {}),
+  };
+}
+
+/** The app's limit on one query (DATABASE.md §5); scripts, which copy and check in bulk, have none */
+export const APP_QUERY_TIMEOUT_MS = 30_000;
+
+export interface OpenOptions {
+  /** A query gives up after this long (the app: APP_QUERY_TIMEOUT_MS); left out → no limit */
+  queryTimeoutMs?: number;
+  /** Create and upgrade the tables first (default). Off when the app runs on a login that may only read and write rows */
+  schema?: boolean;
 }
 
 /** Opens a pool on a Postgres connection string (Docker locally, Neon on the live site). */
-export async function openPostgres(url: string): Promise<Db> {
+export async function openPostgres(url: string, { queryTimeoutMs }: OpenOptions = {}): Promise<Db> {
   const { Pool } = await import('pg');
-  const pool = new Pool(poolConfig(url));
+  const pool = new Pool(poolConfig(url, { queryTimeoutMs }));
   // An idle connection the server closes (Neon suspending, a network drop) is
   // reported here; without a listener Node would crash the whole process. The
   // pool drops that connection and opens a new one on the next query.
@@ -85,10 +107,14 @@ export async function openPostgres(url: string): Promise<Db> {
     },
     async transaction(fn) {
       const client = await pool.connect();
+      let broken: Error | undefined;
       try {
-        return await fromPgClient(client, async () => {}).transaction(fn);
+        return await fromPgClient(client, async () => {}, (err) => {
+          broken = err;
+        }).transaction(fn);
       } finally {
-        client.release();
+        // Given an error, the pool closes this connection instead of reusing it
+        client.release(broken);
       }
     },
     async close() {
@@ -97,9 +123,10 @@ export async function openPostgres(url: string): Promise<Db> {
   };
 }
 
-/** Opens the database at `url` and makes sure every table exists. */
-export async function openDatabase(url: string): Promise<Db> {
-  const db = await openPostgres(url);
+/** Opens the database at `url` and makes sure every table exists (unless `schema: false`). */
+export async function openDatabase(url: string, { schema = true, ...options }: OpenOptions = {}): Promise<Db> {
+  const db = await openPostgres(url, options);
+  if (!schema) {return db;}
   try {
     await applySchema(db);
   } catch (err) {

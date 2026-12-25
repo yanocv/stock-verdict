@@ -41,7 +41,8 @@ describe('getCompanyResearch', () => {
     const r = await getCompanyResearch(input, d);
     expect(r.status).toBe('fresh');
     expect(await d.store.latest('4503.T')).not.toBeNull();
-    expect(await d.store.spentUsd('2026-11-23T00:00:00Z')).toBeCloseTo(0.3, 6);
+    expect(await d.store.spentUsd('2026-11-23T00:00:00Z', 'research')).toBeCloseTo(0.3, 6);
+    expect(await d.store.callsSince('2026-11-23T00:00:00Z', 'research')).toBe(1);
   });
 
   it('reuses research younger than the cache window without paying', async () => {
@@ -83,17 +84,36 @@ describe('getCompanyResearch', () => {
   it('counts a failed call at the conservative estimate', async () => {
     const d = deps({ research: async () => { throw new Error('api down'); } });
     expect((await getCompanyResearch(input, d)).status).toBe('error');
-    expect(await d.store.spentUsd('2026-11-23T00:00:00Z')).toBe(FAILED_CALL_ESTIMATE_USD);
+    expect(await d.store.spentUsd('2026-11-23T00:00:00Z', 'research')).toBe(FAILED_CALL_ESTIMATE_USD);
   });
 
   it('returns "pending" when research takes longer than the wait, and saves it when done', async () => {
     let finish!: () => void;
     const slow = () => new Promise<CompanyResearch>((resolve) => { finish = () => resolve(research(NOW.toISOString())); });
-    const d = deps({ config: { ...config, waitMs: 10 }, research: slow });
+    const kept: Promise<unknown>[] = [];
+    const d = deps({ config: { ...config, waitMs: 10 }, research: slow, keepAlive: (work) => kept.push(work) });
     expect((await getCompanyResearch(input, d)).status).toBe('pending');
+    // The call still running is kept alive past the response and already counted at its estimate
+    expect(kept).toHaveLength(1);
+    expect(await d.store.spentUsd('2026-11-23T00:00:00Z', 'research')).toBe(FAILED_CALL_ESTIMATE_USD);
     finish();
-    await new Promise((r) => setTimeout(r, 10));
+    await kept[0];
     expect(await d.store.latest('4503.T')).not.toBeNull();
+    expect(await d.store.spentUsd('2026-11-23T00:00:00Z', 'research')).toBeCloseTo(0.3, 6);
+  });
+
+  it('counts a call that never finishes at the estimate (written before the call)', async () => {
+    // Its own tickers: a call that never ends stays in progress for the rest of this file
+    const d = deps({ config: { ...config, waitMs: 10, dailyMaxCalls: 1 }, research: () => new Promise<CompanyResearch>(() => {}) });
+    expect((await getCompanyResearch({ ...input, ticker: '9999.T' }, d)).status).toBe('pending');
+    expect(await d.store.callsSince('2026-11-23T00:00:00Z', 'research')).toBe(1);
+    expect((await getCompanyResearch({ ...input, ticker: '9998.T' }, d)).status).toBe('budget');
+  });
+
+  it("the AI summary's calls don't use the research budget", async () => {
+    const d = deps({ config: { ...config, dailyMaxCalls: 1 } });
+    await d.store.recordUsage({ purpose: 'narrative', ticker: 'X', model: 'm', inputTokens: 0, outputTokens: 0, webSearches: 0, costUsd: 5, ok: true });
+    expect((await getCompanyResearch(input, d)).status).toBe('fresh');
   });
 });
 

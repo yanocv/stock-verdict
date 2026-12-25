@@ -658,6 +658,17 @@ export function riskFreeRateFor(
 }
 
 /**
+ * Debt minus cash, taken off the value of the business to get the equity
+ * value (CALCULATIONS §5.4). Unknown debt (null) counts as no net debt: the
+ * debt isn't subtracted and the cash isn't added either, since cash can't be
+ * netted against a debt we don't know. Lower than reading it as "no debt"
+ * (which would add all the cash), so the fair value errs on the safe side.
+ */
+export function netDebtOf(balanceSheet: Pick<BalanceSheet, 'totalDebt' | 'cash'>): number {
+  return balanceSheet.totalDebt === null ? 0 : balanceSheet.totalDebt - balanceSheet.cash;
+}
+
+/**
  * Runs the advanced DCF from fetched stock data, so every caller (full
  * analysis, screener) values a stock with the same inputs.
  */
@@ -690,7 +701,7 @@ export function runAdvancedDCFForStock(
     sharesOutstanding: overview.sharesOutstanding,
     // Net income is already after interest, so debt isn't subtracted again.
     // This also keeps finance-arm debt (Toyota) out of the equity value.
-    netDebt: base?.basis === 'earnings' ? 0 : balanceSheet.totalDebt - balanceSheet.cash,
+    netDebt: base?.basis === 'earnings' ? 0 : netDebtOf(balanceSheet),
     beta: financials.beta ?? 1.0,
     // Cyclicals: no growth of their own on cycle-average earnings, since
     // today's profits may be a peak (Graham's no-growth case); after year 10
@@ -707,7 +718,7 @@ export function runAdvancedDCFForStock(
     base && !currencyMismatch && analysis.wacc !== null
       ? solveImpliedGrowth({
           cashFlow: base.amount,
-          netDebt: base.basis === 'earnings' ? 0 : balanceSheet.totalDebt - balanceSheet.cash,
+          netDebt: base.basis === 'earnings' ? 0 : netDebtOf(balanceSheet),
           sharesOutstanding: overview.sharesOutstanding,
           wacc: analysis.wacc,
           terminalGrowthRate: analysis.terminalGrowthRate,

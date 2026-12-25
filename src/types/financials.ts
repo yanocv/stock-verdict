@@ -58,7 +58,8 @@ export interface BalanceSheet {
   totalLiabilities: number;
   shareholderEquity: number;
   longTermDebt: number;
-  totalDebt: number;
+  /** null = unknown, never read as "no debt" (CALCULATIONS §2) */
+  totalDebt: number | null;
   cash: number;
   retainedEarnings: number;
 }
