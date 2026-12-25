@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { portfolioRisk, sizeForRisk, splitIntoSteps, toJpy, type RiskPositionInput } from './risk';
+import { portfolioRisk, priceSwings, sizeForRisk, splitIntoSteps, SWING_DAYS, toJpy, type RiskPositionInput } from './risk';
 
 const rules = { riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 };
 const pos = (over: Partial<RiskPositionInput>): RiskPositionInput => ({
@@ -81,5 +81,41 @@ describe('splitIntoSteps', () => {
     expect(splitIntoSteps(100, 100)).toEqual([100]);
     expect(splitIntoSteps(22, 1)).toEqual([8, 7, 7]);
     expect(splitIntoSteps(0, 100)).toEqual([]);
+  });
+});
+
+describe('priceSwings (price swings over the past year)', () => {
+  it('worst drop is the deepest fall from a high to a later low', () => {
+    // 100 → 120 (high) → 90 (−25%) → 130 → 117 (−10%), padded to 61 closes
+    const closes = [...Array(56).fill(100), 120, 90, 130, 117, 117];
+    expect(priceSwings(closes).worstDrop).toBeCloseTo(-0.25, 10);
+  });
+
+  it('volatility = stdev of daily log returns × √252', () => {
+    // Alternating +1% / −1% log moves: sample stdev ≈ 0.01, so ≈ 15.9% a year
+    const closes = Array.from({ length: 101 }, (_, i) => 100 * Math.exp(i % 2 === 0 ? 0 : 0.01));
+    const v = priceSwings(closes).volatility!;
+    expect(v).toBeGreaterThan(0.158);
+    expect(v).toBeLessThan(0.161);
+  });
+
+  it('a flat price has no swings, and fewer than 60 returns give nothing', () => {
+    expect(priceSwings(Array(100).fill(500))).toEqual({ volatility: 0, worstDrop: 0 });
+    expect(priceSwings(Array(60).fill(500))).toEqual({ volatility: null, worstDrop: null });
+    expect(priceSwings(null)).toEqual({ volatility: null, worstDrop: null });
+  });
+
+  it('uses only the last year of closes', () => {
+    // A crash two years ago, then a calm year: no drop counted
+    const closes = [100, 40, ...Array(SWING_DAYS + 1).fill(80)];
+    expect(priceSwings(closes).worstDrop).toBe(0);
+  });
+
+  it('portfolioRisk carries the swings per position', () => {
+    const r = portfolioRisk(
+      [{ ticker: '7203.T', sector: null, sharesHeld: 100, price: 117, currency: 'JPY', stop: 90, closes: [...Array(56).fill(100), 120, 90, 130, 117, 117] }],
+      0, null, { riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 }
+    );
+    expect(r.positions[0]!.worstDrop).toBeCloseTo(-0.25, 10);
   });
 });

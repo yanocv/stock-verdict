@@ -10,6 +10,7 @@ import type { PortfolioRisk } from '@/lib/portfolio/risk';
 import type { UserRules } from '@/lib/portfolio/dailyCheck';
 import { FormField } from '@/components/common/FormField';
 import { Stat } from '@/components/common/Stat';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatMoney, formatRatio } from '@/utils/format';
 
 interface Props {
@@ -39,6 +40,8 @@ export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props
       .filter((p) => p.overRiskPerTrade)
       .map((p) => t('riskOverPerTrade', { ticker: p.ticker, loss: pct(p.lossToStopPct), cap: pct(rules.riskPerTradePct) })),
   ];
+
+  const swings = risk.positions.filter((p) => p.volatility !== null || p.worstDrop !== null);
 
   return (
     <Card>
@@ -76,6 +79,31 @@ export function RiskCard({ risk, rules, usdJpy, cashPending, onSaveCash }: Props
                 <span className="w-12 text-right">{pct(s.weight)}</span>
               </div>
             ))}
+          </div>
+        )}
+
+        {swings.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs text-muted-foreground">{t('riskSwingsTitle')}</p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('riskSwingsStock')}</TableHead>
+                  <TableHead className="text-right">{t('riskVolatility')}</TableHead>
+                  <TableHead className="text-right">{t('riskWorstDrop')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {swings.map((p) => (
+                  <TableRow key={p.ticker}>
+                    <TableCell>{p.ticker}</TableCell>
+                    <TableCell className="text-right">{pct(p.volatility)}</TableCell>
+                    <TableCell className="text-right">{pct(p.worstDrop)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="text-xs text-muted-foreground">{t('riskSwingsNote')}</p>
           </div>
         )}
 

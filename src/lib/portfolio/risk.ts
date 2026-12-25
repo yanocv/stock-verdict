@@ -14,6 +14,8 @@ export interface RiskPositionInput {
   currency: string;
   /** The stop that applies now: the trailing stop once armed, else the stop-loss */
   stop: number;
+  /** Daily closes, oldest first (only the last SWING_DAYS + 1 are used); none → no price swings */
+  closes?: readonly number[] | null;
 }
 
 export interface PositionRisk {
@@ -26,6 +28,9 @@ export interface PositionRisk {
   lossToStopPct: number | null;
   overStockCap: boolean;
   overRiskPerTrade: boolean;
+  /** Price swings over the past year (5c later items, CALCULATIONS §11.1) */
+  volatility: number | null;
+  worstDrop: number | null;
 }
 
 export interface SectorWeight {
@@ -59,6 +64,34 @@ export function toJpy(amount: number, currency: string, usdJpy: number | null): 
     return amount * usdJpy;
   }
   return null;
+}
+
+/** Trading days in a year: the window and the annualising factor for price swings. */
+export const SWING_DAYS = 252;
+/** Fewer daily returns than this → no price swings (too short to mean anything). */
+export const SWING_MIN_RETURNS = 60;
+
+/**
+ * Price swings over the past year (pure): volatility = standard deviation of
+ * daily log returns × √252; worst drop = the largest fall from a high to a
+ * later low, as a negative fraction (−0.32 = −32%). Both null with fewer than
+ * SWING_MIN_RETURNS returns. Display only: they describe the past, not a forecast.
+ */
+export function priceSwings(closes: readonly number[] | null | undefined): { volatility: number | null; worstDrop: number | null } {
+  const c = (closes ?? []).filter((x) => Number.isFinite(x) && x > 0).slice(-(SWING_DAYS + 1));
+  if (c.length - 1 < SWING_MIN_RETURNS) {
+    return { volatility: null, worstDrop: null };
+  }
+  const returns = c.slice(1).map((x, i) => Math.log(x / c[i]!));
+  const mean = returns.reduce((s, r) => s + r, 0) / returns.length;
+  const variance = returns.reduce((s, r) => s + (r - mean) ** 2, 0) / (returns.length - 1);
+  let peak = c[0]!;
+  let worstDrop = 0;
+  for (const x of c) {
+    peak = Math.max(peak, x);
+    worstDrop = Math.min(worstDrop, x / peak - 1);
+  }
+  return { volatility: Math.sqrt(variance * SWING_DAYS), worstDrop };
 }
 
 /** Label for stocks the verdict log has no sector for. */
@@ -107,6 +140,7 @@ export function portfolioRisk(
         lossToStopPct: lossPct,
         overStockCap: weight !== null && weight > rules.maxStockPct,
         overRiskPerTrade: lossPct !== null && lossPct > rules.riskPerTradePct,
+        ...priceSwings(p.closes),
       };
     }),
     sectors: [...bySector.entries()]

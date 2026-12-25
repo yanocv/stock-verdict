@@ -48,7 +48,9 @@ export async function buildPortfolioView(
   store: PortfolioStore,
   verdictLog: VerdictLog | null,
   prices: Readonly<Record<string, LivePrice>>,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Daily closes for the price swings (the routes pass `yearCloses`); left out → no swings */
+  closesFor?: (ticker: string) => Promise<number[] | null>
 ): Promise<PortfolioView> {
   const rules = await store.rules();
   const open = await store.openPositions();
@@ -81,14 +83,16 @@ export async function buildPortfolioView(
   }));
   const [cashJpy, alerts, lastCheck] = await Promise.all([store.cashJpy(), store.alerts({ limit: 50 }), store.lastCheck()]);
   const usdJpy = prices[USD_JPY]?.price ?? null;
+  const closes = closesFor ? await Promise.all(positions.map((p) => closesFor(p.ticker).catch(() => null))) : [];
   const risk = portfolioRisk(
-    positions.map((p) => ({
+    positions.map((p, i) => ({
       ticker: p.ticker,
       sector: p.sector,
       sharesHeld: p.sharesHeld,
       price: p.price,
       currency: p.currency,
       stop: Math.max(p.levels.stopLoss, p.levels.trailingStop ?? 0),
+      closes: closes[i] ?? null,
     })),
     cashJpy,
     usdJpy,
