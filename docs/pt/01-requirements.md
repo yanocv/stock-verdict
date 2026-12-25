@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 01 Definição de Requisitos |
-| Versão | 1.2 |
-| Atualizado | 2026-12-12 |
+| Versão | 1.3 |
+| Atualizado | 2026-12-25 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.2](../01-requirements.md) |
+| Original | Tradução da [versão em inglês v1.3](../01-requirements.md) |
 
 ## 1. Visão geral
 
@@ -51,9 +51,12 @@ Os requisitos estão agrupados por área. Cada um mostra quem pode usá-lo e a f
 
 | Requisito | Perfil | Fase |
 |---|---|---|
-| O usuário pode se cadastrar com e-mail e senha ou com uma conta Google | Sem login | 2 |
+| O usuário pode se cadastrar e fazer login com e-mail e senha ou com uma conta Google. Não há outras formas de login no lançamento: a Apple vem só com um app nativo para iPhone (fase 4), e o LINE pode ser adicionado depois | Sem login | 2 |
 | O usuário confirma o e-mail antes do primeiro login | Sem login | 2 |
 | O usuário pode fazer login e logout | Todos | 2 |
+| O membro continua conectado por 30 dias após a última visita; cada visita reinicia os 30 dias. Não há a caixa "manter conectado" | Membro | 2 |
+| O membro pode sair de todos os dispositivos de uma vez | Membro | 2 |
+| O membro confirma a senha (membros com Google: entram com o Google de novo) antes de alterar o e-mail ou a senha, ou de excluir a conta | Membro | 2 |
 | O usuário pode redefinir a senha esquecida por e-mail | Sem login | 2 |
 | O membro pode alterar perfil, e-mail, senha e idioma | Membro | 2 |
 | O membro pode excluir a conta e todos os seus dados | Membro | 2 |
@@ -112,6 +115,7 @@ Os requisitos estão agrupados por área. Cada um mostra quem pode usá-lo e a f
 |---|---|---|
 | O membro pode criar alertas de preço (acima ou abaixo de um nível), mudança de veredito e data de resultados | Membro | 2 |
 | O membro pode ver, editar e excluir todos os seus alertas em um só lugar | Membro | 2 |
+| Os alertas são verificados uma vez após cada fechamento (Tóquio 15:30 JST, Nova York 16:00 ET) por uma execução agendada para todos os membros, mesmo que não abram o app. Todo alerta, inclusive os de nível de preço, é julgado pelo preço de fechamento; não há verificações durante o pregão | Membro | 2 |
 | Os alertas disparados aparecem no app | Membro | 2 |
 | Os alertas disparados também são enviados por e-mail | Membro | 3 |
 
@@ -121,12 +125,13 @@ Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login
 
 | Requisito | Perfil | Fase |
 |---|---|---|
-| O membro pode alterar o peso de cada dimensão da nota (valuation, finanças, saúde, técnica, macro, notícias) | Membro | 2 |
-| O membro pode alterar os limites do veredito e os valores dos critérios, por exemplo a nota para COMPRAR ou a margem de segurança mínima | Membro | 2 |
-| O membro pode criar fórmulas próprias com as métricas disponíveis e incluí-las na nota | Membro | 2 |
+| O membro pode alterar o peso de cada dimensão da nota (valuation, finanças, saúde, técnica, macro, notícias). Cada peso vai de 0% a 50%, e juntos somam 100% | Membro | 2 |
+| O membro pode deixar os critérios do veredito mais rígidos que o padrão, nunca mais frouxos: qualidade para COMPRAR 5,5–8, valuation para COMPRAR 8–10, retorno sobre risco 2–4 (para 1), qualidade para EVITAR 3–4 (pelo menos 1 abaixo da qualidade para COMPRAR). Assim, as configurações do membro podem transformar um COMPRAR padrão em AGUARDAR, mas nunca um AGUARDAR padrão em COMPRAR. Os pesos mudam a nota e a confiança exibidas, não o veredito | Membro | 2 |
+| O membro pode criar fórmulas próprias em forma de regra: uma métrica de uma lista fixa, um operador (≥, ≤, >, <, entre), um valor e de −2 a +2 pontos, por exemplo "dividend yield ≥ 3% → +1". Juntas, mudam a nota de 0 a 10 em no máximo ±2. Nunca mudam os critérios, então uma fórmula não transforma em COMPRAR uma ação com alerta de dados ou um negócio fraco. Dado ausente vale 0 ponto. Não há expressões livres | Membro | 3 |
 | O membro pode ver, antes de salvar, como uma mudança afeta o veredito de uma ação escolhida | Membro | 2 |
 | O membro pode restaurar o padrão de uma configuração ou de todas | Membro | 2 |
 | Cada veredito mostra quais configurações diferem do padrão | Membro | 2 |
+| Um veredito feito com as configurações ou fórmulas do próprio membro é identificado como dele, e o veredito padrão do KabuCheck aparece ao lado | Membro | 2 |
 
 ### 3-9. Regras de investimento e histórico
 
@@ -143,6 +148,17 @@ Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login
 | Qualquer pessoa pode ler como o veredito funciona, em palavras simples, com um exemplo de uma ação real e, se quiser, as fórmulas | Todos | 1 |
 | Qualquer pessoa pode ver como os vereditos COMPRAR passados se saíram contra o TOPIX, julgados por regras fixadas antes | Todos | 3 |
 | O usuário pode ler os termos de uso e a política de privacidade, e precisa aceitá-los ao se cadastrar | Todos | 2 |
+
+### 3-11. Limites por membro
+
+| Item | Limite por membro |
+| --- | --- |
+| Lista de acompanhamento | 50 ações |
+| Posições | 50 |
+| Alertas | 50 |
+| Fórmulas próprias | 5 |
+
+As listas mostram quantos estão em uso ("12 de 50"). Ao tentar adicionar além do limite, uma mensagem diz o que remover. Os limites mantêm a verificação agendada dentro dos orçamentos de dados e de IA e podem ser aumentados depois.
 
 ## 4. Dados gerenciados
 
@@ -182,7 +198,7 @@ Fontes externas: Yahoo Finance (preços, finanças, notícias, eventos) e EDINET
 
 | Área | Requisito |
 | --- | --- |
-| Autenticação | Senhas são guardadas com hash. O login com Google usa OAuth. A sessão expira após um período sem uso |
+| Autenticação | Senhas são guardadas com hash. O login com Google usa OAuth. A sessão termina após 30 dias sem visita. O membro pode sair de todos os dispositivos. Alterar o e-mail ou a senha, ou excluir a conta, exige a senha de novo (seção 3-1) |
 | Autorização | O membro só vê e altera os próprios dados e configurações |
 | Segredos | Chaves de API e credenciais ficam só no servidor, nunca no navegador nem no repositório de código |
 | Proteção de dados | Todo o tráfego usa HTTPS. Os dados pessoais são apagados quando o membro exclui a conta |
@@ -196,8 +212,8 @@ O serviço é lançado em quatro fases. Cada fase funciona sozinha e se apoia na
 | Fase | Nome | Conteúdo |
 | --- | --- | --- |
 | 1 | Análise básica | Análise da ação, panorama do mercado, screener do Nikkei, simulador de resultado, resumo de IA, três idiomas, layouts para computador e celular |
-| 2 | Contas e recursos pessoais | Cadastro e login, Minha página, lista de acompanhamento, carteira, alertas no app, regras de investimento, histórico de vereditos, configurações de análise |
-| 3 | Análise avançada | Alertas por e-mail, detecção de "já está no preço", sinais de alerta antecipado, orientação sobre posições (manter, aumentar, reduzir, sair), verificação de 10 anos da solidez do negócio, desempenho comparado ao TOPIX |
+| 2 | Contas e recursos pessoais | Cadastro e login, Minha página, lista de acompanhamento, carteira, alertas no app verificados após cada fechamento, regras de investimento, histórico de vereditos, pesos e valores dos critérios personalizados |
+| 3 | Análise avançada | Alertas por e-mail, fórmulas próprias, detecção de "já está no preço", sinais de alerta antecipado, orientação sobre posições (manter, aumentar, reduzir, sair), verificação de 10 anos da solidez do negócio, desempenho comparado ao TOPIX |
 | 4 | App para celular | Apps nativos para iOS e Android com notificações push |
 
 ## 8. Fora do escopo
@@ -205,7 +221,7 @@ O serviço é lançado em quatro fases. Cada fase funciona sozinha e se apoia na
 - Compra ou venda de ações e qualquer integração com corretoras.
 - Recomendação de investimento personalizada. Os vereditos descrevem dados e não mandam o usuário negociar.
 - Mercados além do Japão e dos EUA.
-- Preços em tempo real e sinais de negociação intradiária.
+- Preços em tempo real, alertas durante o pregão e sinais de negociação intradiária.
 - Planos pagos e cobrança.
 
 ## 9. Documentos relacionados
@@ -229,3 +245,13 @@ Este documento define o que o serviço deve fazer. Os documentos abaixo definem 
 ## 10. Pendências
 
 Pendências e decisões são acompanhadas nas [GitHub Issues](https://github.com/yanocv/stock-verdict/issues?q=label%3Arequirements) com o rótulo `requirements`.
+
+Decidido (responsável, 2026-12-25):
+
+| Issue | Decisão | Seção |
+| --- | --- | --- |
+| [#9](https://github.com/yanocv/stock-verdict/issues/9) Formas de login | E-mail e senha, e Google | 3-1 |
+| [#10](https://github.com/yanocv/stock-verdict/issues/10) Duração da sessão | 30 dias após a última visita, sem caixa; sair de todos os dispositivos; senha de novo para mudanças sensíveis | 3-1, 6 |
+| [#11](https://github.com/yanocv/stock-verdict/issues/11) Fórmulas próprias e faixas | Primeiro pesos e critérios apenas mais rígidos que o padrão (fase 2), depois fórmulas em forma de regra (fase 3); sem expressões livres | 3-8 |
+| [#13](https://github.com/yanocv/stock-verdict/issues/13) Limites por membro | 50 na lista / 50 posições / 50 alertas / 5 fórmulas | 3-11 |
+| [#14](https://github.com/yanocv/stock-verdict/issues/14) Horário dos alertas | Uma vez após cada fechamento, agendado; sem verificações durante o pregão | 3-7 |
