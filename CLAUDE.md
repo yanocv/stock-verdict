@@ -31,7 +31,7 @@ npm run db:up       # Postgres 17 in Docker (docker-compose.yml, port 5433); DAT
 npm run dev
 npm run lint        # eslint . (flat config; 0 errors, 0 warnings)
 npm run typecheck
-npm run test:run    # vitest; 863 tests as of 2026-12-25
+npm run test:run    # vitest; 865 tests as of 2026-12-25
 npm run test:e2e    # Playwright (#53): main flows in Chromium against a production build on port 3200 (builds first; E2E_SKIP_BUILD=1 reuses the last build); every /api call answered from data/demo/ + e2e/fixtures/, no live Yahoo or AI; a console error or hydration warning fails a test; first run: npx playwright install chromium
 npm run snapshot    # full analysis over the Nikkei 225 (live Yahoo, ~2–3 min); diff vs the previous run in data/snapshots/comparison.md. Run before and after every rule change; `SNAPSHOT_SPLIT=1` also compares the split model (step 7, off) → split-comparison.md, incl. which BUYs each candidate gate 5 threshold would cap
 npm run demo-snapshot  # refresh the saved demo data in data/demo/ (committed): Nikkei scan + full analysis of 7203.T, 6762.T, 4751.T, AAPL, 7011.T (`DEMO_ONLY=7011.T` saves only the named stocks, no scan); the live site falls back to it when Yahoo fails or takes >10 s, and the screener opens on the saved scan, with Run a new scan also on the live site since 2026-12-24 (`SCREENER_SOURCE=saved` turns it off; CALCULATIONS §1.2)
@@ -48,7 +48,7 @@ Env: copy `.env.example` → `.env.local`. `ANTHROPIC_API_KEY` is optional (AI s
 
 ## Code map
 
-- Verdict engine: `src/lib/scoring/verdictEngine.ts`; weights and thresholds in `src/lib/scoring/params.ts` (`DEFAULT_ENGINE_PARAMS`; pass `engineParams` to override, e.g. in a backtest; `analyzeStock` takes it too). Split model (step 7, `split.enabled: false`): `expectationsScore`, gates 0/1/1b and 5 (`split.expectationsCap` 8.5), `verdict.split` and `verdict.caps`, CALCULATIONS §6.8
+- Verdict engine: `src/lib/scoring/verdictEngine.ts`; weights and thresholds in `src/lib/scoring/params.ts` (`DEFAULT_ENGINE_PARAMS`; pass `engineParams` to override, e.g. in a backtest; `analyzeStock` takes it too). Split model (step 7, `split.enabled: false`): `expectationsScore`, gates 0/1/1b and 5 (`split.expectationsCap` 8.5), D/E with a consolidated bank or card arm only 1b (`scoring/financialArms.ts`, Aeon and Rakuten), `verdict.split` and `verdict.caps`, CALCULATIONS §6.8
 - Lenses and filters: `scoring/buffettScore.ts`, `grahamScore.ts`, `lynchScore.ts`, `japanFilter.ts` (6 TOPIX gates), `macroRegime.ts`, `macroScore.ts`
 - Formulas: `src/lib/formulas/` — `cyclical.ts` (cyclical industries: lower of trailing EPS and 3–5-year average, no forecasts, zero growth), `ownRatios.ts` (every ratio calculated by us from raw figures: 12-month EPS from quarters, P/E, P/B, ROE, margins, weekly beta vs TOPIX/S&P 500; `dataChecks` compares each with Yahoo's), `fairValue.ts` (`estimateFairValue`: method choice, P/B–ROE for financials, sanity cap; the fair value the verdict uses), `dcfAdvanced.ts` (`runAdvancedDCFForStock`, cash-flow base, risk-free rate per market, growth estimate + fade, ADR currency check), `indexTrend.ts`, `valuation.ts`, `rsi.ts`, `health.ts`, `ratios.ts`
 - AI research: `src/lib/research/` — `researchService.ts` (Claude Opus 5.5 + web search + strict `report_research` tool; drops events whose source wasn't retrieved), `getResearch.ts` (cache, budget guard, wait/pending), `eventAdjustment.ts` (events → fair value by fixed rules), `pricing.ts`; UI `features/verdict/components/KnownEventsCard.tsx`; SDK `@anthropic-ai/sdk` 1.x
