@@ -6,6 +6,7 @@ import type { WatchlistTag } from './hooks/useWatchlist';
 import type { CheckedRatio } from '@/lib/formulas/ownRatios';
 import type { NoValueReason } from '@/lib/formulas/fairValue';
 import type { ChartLine, Range } from './chart';
+import type { ValueMeasures } from '@/lib/formulas/valueMeasures';
 
 export type ScoreDimension = {
   key: Exclude<keyof VerdictScore, 'overall'>;
@@ -97,6 +98,14 @@ export const KEY_METRICS: { labelKey: string; value: (f: Financials) => number |
   { labelKey: 'metricCurrentRatio', value: (f) => f.currentRatio, kind: 'number', digits: 2, check: 'currentRatio' },
   { labelKey: 'metricDivYield', value: (f) => f.dividendYield, kind: 'percent', digits: 1, check: 'dividendYield' },
   { labelKey: 'metricBeta', value: (f) => f.beta, kind: 'number', digits: 2, check: 'beta' },
+];
+
+/** Wider value measures card (CALCULATIONS §7.4): label, value and how it is shown */
+export const VALUE_MEASURES: { labelKey: string; value: (v: ValueMeasures) => number | null; kind: 'ratio' | 'signed' | 'times' }[] = [
+  { labelKey: 'vmFcfYield', value: (v) => v.fcfYield, kind: 'ratio' },
+  { labelKey: 'vmEvEbit', value: (v) => v.evToEbit, kind: 'times' },
+  { labelKey: 'vmPeMedian', value: (v) => v.peHistory?.median ?? null, kind: 'times' },
+  { labelKey: 'vmPeVsHistory', value: (v) => v.peVsHistory, kind: 'signed' },
 ];
 
 /** Tabs of the stock page, in order */

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Verdict, VerdictRecommendation } from '@/types';
+import type { Verdict, VerdictCap, VerdictRecommendation } from '@/types';
 import type { EngineParams } from '@/lib/scoring/params';
 import { isJapaneseTicker } from '@/lib/scoring/japanFilter';
 import { num, numOrNull, placeholders, type Db } from './client';
@@ -57,6 +57,10 @@ export interface StoredVerdict {
   fairValueBear: number | null;
   fairValueBull: number | null;
   rewardToRisk: number | null;
+  /** Split model only (CALCULATIONS §6.8); null when it was off */
+  scoreQuality: number | null;
+  scoreExpectations: number | null;
+  caps: VerdictCap[] | null;
   engineVersionId: number;
 }
 
@@ -87,8 +91,9 @@ const INSERT_VERDICT = `
   INSERT INTO verdicts (ticker, engine_version_id, created_at, data_as_of, source, price, recommendation,
     score_overall, confidence, score_valuation, score_financials, score_health, score_technical,
     score_macro, score_news, fair_value, fair_value_bear, fair_value_bull, fair_value_method,
-    fair_value_note, suggested_buy, reward_to_risk, regime, regime_mos_bonus, missing_data_json, reasons_json)
-  VALUES (${placeholders(26)})
+    fair_value_note, suggested_buy, reward_to_risk, regime, regime_mos_bonus, missing_data_json, reasons_json,
+    score_quality, score_expectations, caps_json)
+  VALUES (${placeholders(29)})
   RETURNING id`;
 const INSERT_INPUTS = `
   INSERT INTO verdict_inputs (verdict_id, financials_json, balance_sheet_json, dcf_json, technicals_json, macro_json, research_json)
@@ -107,6 +112,9 @@ const toStored = (r: Record<string, unknown>): StoredVerdict => ({
   fairValueBear: numOrNull(r.fair_value_bear),
   fairValueBull: numOrNull(r.fair_value_bull),
   rewardToRisk: numOrNull(r.reward_to_risk),
+  scoreQuality: numOrNull(r.score_quality),
+  scoreExpectations: numOrNull(r.score_expectations),
+  caps: r.caps_json == null ? null : (JSON.parse(String(r.caps_json)) as VerdictCap[]),
   engineVersionId: num(r.engine_version_id),
 });
 
@@ -141,6 +149,7 @@ export function createVerdictLog(db: Db, now: () => Date = () => new Date()): Ve
           v.scores.technical, v.scores.macro, v.scores.news, v.fairValue, fv.bear, fv.bull, fv.method,
           fv.note, v.suggestedBuyPrice, v.rewardToRisk ?? null, entry.regime, entry.regimeMosBonus,
           JSON.stringify(v.missingData), JSON.stringify(v.reasons),
+          v.split?.quality ?? null, v.split?.expectations ?? null, v.split ? JSON.stringify(v.caps ?? []) : null,
         ]);
         const id = num(rows[0]?.id);
         const i = entry.inputs;

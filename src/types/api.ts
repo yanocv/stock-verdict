@@ -23,6 +23,7 @@ import type { RatioCheck } from '@/lib/formulas/ownRatios';
 import type { ResearchEvent, ResearchStatus } from '@/lib/research/types';
 import type { CompanyDriver } from '@/lib/drivers/companyDrivers';
 import type { YenSensitivity } from '@/lib/drivers/yenSensitivity';
+import type { ValueMeasures } from '@/lib/formulas/valueMeasures';
 
 /**
  * The full response shape from GET /api/stock/[ticker].
@@ -39,6 +40,8 @@ export interface StockVerdictResponse {
   /** `yen`: measured yen sensitivity (Tokyo stocks; missing in data saved before 2026-12-25) */
   drivers: { profile: string | null; drivers: CompanyDriver[]; yen?: YenSensitivity | null };
   financials: FinancialMetrics;
+  /** Wider value measures (CALCULATIONS §7.4), display only; missing in data saved before 2026-12-25 */
+  valueMeasures?: ValueMeasures | null;
   balanceSheet: BalanceSheet;
   incomeStatement: IncomeStatement;
   verdict: Verdict;

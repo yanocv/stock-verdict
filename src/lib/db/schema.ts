@@ -59,7 +59,10 @@ CREATE TABLE IF NOT EXISTS verdicts (
   regime            TEXT,
   regime_mos_bonus  DOUBLE PRECISION,
   missing_data_json TEXT NOT NULL,
-  reasons_json      TEXT NOT NULL
+  reasons_json      TEXT NOT NULL,
+  score_quality      DOUBLE PRECISION,
+  score_expectations DOUBLE PRECISION,
+  caps_json          TEXT
 );
 
 CREATE TABLE IF NOT EXISTS verdict_inputs (
@@ -238,6 +241,10 @@ export const ADDED_COLUMNS: readonly { table: string; column: string; definition
   { table: 'user_rules', column: 'max_stock_pct', definition: 'DOUBLE PRECISION NOT NULL DEFAULT 0.2' },
   { table: 'user_rules', column: 'max_sector_pct', definition: 'DOUBLE PRECISION NOT NULL DEFAULT 0.3' },
   { table: 'user_rules', column: 'cash_jpy', definition: 'DOUBLE PRECISION NOT NULL DEFAULT 0' },
+  // Split model (CALCULATIONS §6.8): null while split.enabled is false
+  { table: 'verdicts', column: 'score_quality', definition: 'DOUBLE PRECISION' },
+  { table: 'verdicts', column: 'score_expectations', definition: 'DOUBLE PRECISION' },
+  { table: 'verdicts', column: 'caps_json', definition: 'TEXT' },
 ];
 
 /** Minimal handle so this file needs no import from client.ts. */

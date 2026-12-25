@@ -58,6 +58,15 @@ describe('verdict log (Postgres)', () => {
     expect(v).toMatchObject({ recommendation: 'WAIT', scoreOverall: 6.5, fairValue: 4215, fairValueBear: 3168, rewardToRisk: 5.7, source: 'full' });
   });
 
+  it('saves the split model scores and caps, null while the model is off', async () => {
+    const log = createVerdictLog(db, clock());
+    await log.save(entry());
+    expect(await log.latest('6762.T')).toMatchObject({ scoreQuality: null, scoreExpectations: null, caps: null });
+    const caps = [{ gate: '5' as const, to: 'WAIT' as const, reason: 'Expectations 9.0 of 10: the price already assumes good news' }];
+    await log.save(entry({ verdict: { ...verdict, split: { quality: 4.8, value: 10, expectations: 9, overall: 6.1 }, caps } }));
+    expect(await log.latest('6762.T')).toMatchObject({ scoreQuality: 4.8, scoreExpectations: 9, caps });
+  });
+
   it('returns the most recent verdict and filters by source', async () => {
     const log = createVerdictLog(db, clock());
     await log.save(entry());

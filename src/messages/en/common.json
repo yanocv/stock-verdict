@@ -944,5 +944,13 @@
   "legalP6Title": "Questions",
   "legalP6Body": "For questions about these terms or this policy, please <link>open an issue on the project's GitHub page</link>.",
   "legalP7Title": "Changes",
-  "legalP7Body": "This policy may change. A change takes effect when it is posted on this page with a new effective date."
+  "legalP7Body": "This policy may change. A change takes effect when it is posted on this page with a new effective date.",
+  "vmTitle": "Value measures",
+  "vmFcfYield": "Free cash flow yield",
+  "vmEvEbit": "EV / operating profit",
+  "vmPeMedian": "Usual P/E (year ends)",
+  "vmPeYears": "{years} years",
+  "vmPeVsHistory": "P/E vs its usual",
+  "vmPbBelowOne": "Trades under its book value (P/B under 1). The Tokyo Stock Exchange asks such companies to explain how they will raise it, which can lead to higher dividends or buybacks.",
+  "vmNote": "Shown for comparison only; these figures do not change the verdict. Usual P/E is the median of the price at each fiscal year end divided by that year's EPS."
 }

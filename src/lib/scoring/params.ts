@@ -325,6 +325,11 @@ export interface EngineParams {
      * (11 of 225 stocks reach it, 79 sit at 8 or more; it caps none of today's BUYs)
      */
     expectationsCap: number;
+    /**
+     * Gate 4 (step 8): in a risk-off market (macroRegime) a BUY needs Quality
+     * at or above this, else at most WAIT. 7.0 from ENGINE_SPEC §6 `quality.strong`
+     */
+    riskOffQualityMin: number;
     /** Expectations score steps (0–10, start 5; high = the price already assumes good news) */
     expectations: {
       /** Market's implied growth above the model's by ≥ big (decimal): +bigPoints; ≥ small: +smallPoints. Below by the same: −bigDown / −smallDown */
@@ -482,6 +487,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     dataConfidenceCap: 50,
     lowRoeMedian: 0.03,
     expectationsCap: 8.5,
+    riskOffQualityMin: 7,
     expectations: {
       gapBig: 0.06,
       gapSmall: 0.03,

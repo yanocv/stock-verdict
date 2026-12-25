@@ -97,6 +97,7 @@ export type StockAnalysis = Omit<StockVerdictResponse, 'aiNarrative'>;
 
 import { companyDrivers } from '@/lib/drivers/companyDrivers';
 import { yenSensitivity } from '@/lib/drivers/yenSensitivity';
+import { valueMeasures } from '@/lib/formulas/valueMeasures';
 import { financialArmOf } from '@/lib/scoring/financialArms';
 export { normalizeTicker } from '@/lib/tickers';
 
@@ -311,6 +312,7 @@ export async function analyzeStock(
     bearFairValuePerShare: fairValueEstimate.bear,
     financialCompany,
     financialArm: financialArmOf(ticker),
+    marketRegime: macroRegime.regime,
     dataWarnings,
     equityToAssets: balanceSheet.totalAssets > 0 ? balanceSheet.shareholderEquity / balanceSheet.totalAssets : null,
     uncertainValue:
@@ -364,6 +366,20 @@ export async function analyzeStock(
     dcfAnalysis,
     fairValueEstimate,
     dataChecks: own.checks,
+    // FCF yield, EV/EBIT, P/E vs its own history, P/B under 1 (display only, CALCULATIONS §7.4)
+    valueMeasures: valueMeasures({
+      ticker,
+      price: overview.currentPrice,
+      sharesOutstanding: overview.sharesOutstanding,
+      freeCashFlow: financials.freeCashFlow,
+      peRatio: financials.peRatio,
+      pbRatio: financials.pbRatio,
+      balanceSheet,
+      history: financialHistory,
+      priceHistory: closedHistory,
+      financialCompany,
+      currencyMismatch: dcfAnalysis.currencyMismatch != null,
+    }),
     filingCorrections,
     durability,
     japanFilter,

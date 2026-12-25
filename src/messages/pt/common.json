@@ -944,5 +944,13 @@
   "legalP6Title": "Dúvidas",
   "legalP6Body": "Para dúvidas sobre estes termos ou esta política, <link>abra uma issue na página do projeto no GitHub</link>.",
   "legalP7Title": "Mudanças",
-  "legalP7Body": "Esta política pode mudar. Uma mudança vale a partir do momento em que é publicada nesta página com uma nova data de vigência."
+  "legalP7Body": "Esta política pode mudar. Uma mudança vale a partir do momento em que é publicada nesta página com uma nova data de vigência.",
+  "vmTitle": "Medidas de valor",
+  "vmFcfYield": "Rendimento do fluxo de caixa livre",
+  "vmEvEbit": "EV / lucro operacional",
+  "vmPeMedian": "P/L habitual (fim de exercício)",
+  "vmPeYears": "{years} anos",
+  "vmPeVsHistory": "P/L vs o habitual",
+  "vmPbBelowOne": "Negocia abaixo do valor patrimonial (P/VP abaixo de 1). A Bolsa de Tóquio pede a essas empresas que expliquem como vão elevá-lo, o que pode levar a dividendos maiores ou recompras.",
+  "vmNote": "Mostrado só para comparação; estes números não mudam o veredito. O P/L habitual é a mediana do preço no fim de cada exercício dividido pelo LPA daquele ano."
 }

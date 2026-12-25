@@ -11,6 +11,7 @@ import type {
 import type { IndustryBenchmarks } from '@/lib/benchmarks/industries';
 import type { TechnicalIndicators } from '@/types/technicals';
 import type { GateResult } from '@/types/japanFilter';
+import type { MacroRegime } from './macroRegime';
 import { isFalling } from './trend';
 import { classifyLynchCategory } from '@/lib/classifiers/lynchCategory';
 import { dcfFairValue } from '@/lib/formulas/valuation';
@@ -72,6 +73,8 @@ export interface VerdictEngineParams {
    * null: split model only, a debt hard fail is then at most WAIT, not AVOID
    */
   financialArm?: string | null;
+  /** Market regime (`macroRegime`): split model only, risk-off raises the Quality a BUY needs (gate 4) */
+  marketRegime?: MacroRegime | null;
   /** Growth the price implies (reverse DCF, decimal) and the model's own starting growth */
   impliedGrowth?: number | null;
   modelGrowth?: number | null;
@@ -172,6 +175,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     bearFairValuePerShare = null,
     financialCompany = false,
     financialArm = null,
+    marketRegime = null,
     impliedGrowth = null,
     modelGrowth = null,
     extraReasons,
@@ -470,6 +474,8 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   // The trend no longer blocks a BUY; a falling price adds a warning instead.
   const g = p.verdict.gates;
   const qualityOk = quality >= g.qualityMin;
+  // Gate 4 (step 8, split model only): in a risk-off market only a strong business is a BUY
+  const failsRiskOff = splitOn && marketRegime === 'risk-off' && quality < p.split.riskOffQualityMin;
   const priceOk = scores.valuation >= g.valueBuyMin;
   // AVOID is for a weak business only (owner, 2026-11-23; §8.2): a sound
   // business at a high price is WAIT, however low the average gets
@@ -543,6 +549,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     if (!priceOk) {caps.push({ gate: '3', to: 'WAIT', reason: `Value ${scores.valuation.toFixed(1)} is below ${g.valueBuyMin}` });}
     else if (displayFairValue === null) {caps.push({ gate: '3', to: 'WAIT', reason: 'No reliable fair value' });}
     else if (aboveBuyBelow) {caps.push({ gate: '3', to: 'WAIT', reason: 'Price is above Buy Below' });}
+    if (failsRiskOff) {caps.push({ gate: '4', to: 'WAIT', reason: `Market in risk-off: a BUY needs quality ${p.split.riskOffQualityMin.toFixed(1)}, this is ${quality.toFixed(1)}` });}
     if (failsExpectations) {caps.push({ gate: '5', to: 'WAIT', reason: `Expectations ${expectations?.toFixed(1)} of 10: the price already assumes good news` });}
     if (failsRewardToRisk) {caps.push({ gate: '6', to: 'WAIT', reason: `Upside vs downside ${rewardToRisk?.toFixed(1)} : 1 is below ${p.verdict.minRewardToRisk} : 1` });}
     if (failsDurability) {caps.push({ gate: 'durability', to: 'WAIT', reason: `Lost money in ${durability.lossYears} of the last ${durability.judgedYears} years` });}
@@ -552,7 +559,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const recommendation: VerdictRecommendation =
     quality < g.weakQualityMax || hardAvoid
       ? 'AVOID'
-      : passesBuyGates && !blockedByData && !failsDataGate && !failsExpectations && japanPriceFails.length === 0
+      : passesBuyGates && !blockedByData && !failsDataGate && !failsRiskOff && !failsExpectations && japanPriceFails.length === 0
         ? 'BUY'
         : 'WAIT';
   // Falling knife (5c step 3): price under both its 50- and 200-day averages.

@@ -68,6 +68,9 @@ erDiagram
         real regime_mos_bonus "extra discount the regime asked for"
         text missing_data_json
         text reasons_json "for and against"
+        real score_quality "split model only, else null"
+        real score_expectations "split model only, else null"
+        text caps_json "gates that held it down, split model only"
     }
 
     verdict_inputs {
@@ -182,6 +185,7 @@ A unique index on `alerts (position_id, type)` for every type except verdict-cha
 | **`engine_versions` table** | Each verdict records which parameter set produced it. When params change, old verdicts still say which rules they followed, and the backtest can compare versions. |
 | **Inputs in a separate table (`verdict_inputs`)** | The raw data (financials, DCF, macro) is large and rarely read. Keeping it apart keeps the main log fast for lists and charts, while a verdict can still be re-checked or re-run later. |
 | **Scores as columns, reasons as JSON** | Scores are filtered and charted (e.g. "all BUYs in October"), so they get columns. Reasons and missing data are only displayed, so JSON is enough. |
+| **Split model columns (2026-12-25)** | `score_quality`, `score_expectations` and `caps_json` (the `{gate, to, reason}` list, CALCULATIONS §6.8) are filled only when the verdict came from the split model (`split.enabled`); with it off they stay null, so a row says which model judged it. Added through `ADDED_COLUMNS`, so older rows read null. |
 | **`source`: full or screener** | Screener verdicts are quick scores (no news, no price history). Both are useful, but must never be mixed up in the forward test. |
 | **`account` on positions** | Owner decision §9.6.2: NISA first, taxable above the limit; tax effects apply only to the taxable part. |
 | **`peak_price` on positions** | The trailing stop (the last part of the exit plan, §10.4.2) needs the highest price since buying. |
