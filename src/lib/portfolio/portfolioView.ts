@@ -3,7 +3,7 @@ import type { Account, CheckRecord, PortfolioStore, StoredAlert } from '@/lib/db
 import type { VerdictLog } from '@/lib/db/verdictLog';
 import { USD_JPY, type LivePrice } from '@/lib/services/quoteService';
 import { positionLevels, type PositionLevels, type UserRules } from './dailyCheck';
-import { portfolioRisk, type PortfolioRisk } from './risk';
+import { portfolioRisk, type DatedClose, type PortfolioRisk } from './risk';
 
 export interface PositionView {
   id: number;
@@ -49,8 +49,8 @@ export async function buildPortfolioView(
   verdictLog: VerdictLog | null,
   prices: Readonly<Record<string, LivePrice>>,
   now: Date = new Date(),
-  /** Daily closes for the price swings (the routes pass `yearCloses`); left out → no swings */
-  closesFor?: (ticker: string) => Promise<number[] | null>
+  /** Dated daily closes for the price swings and correlation (the routes pass `yearCloses`); left out → neither */
+  closesFor?: (ticker: string) => Promise<DatedClose[] | null>
 ): Promise<PortfolioView> {
   const rules = await store.rules();
   const open = await store.openPositions();

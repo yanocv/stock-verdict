@@ -1,8 +1,8 @@
 import { fetchPriceHistory } from '@/lib/services/financialHistoryService';
-import { SWING_DAYS } from './risk';
+import { SWING_DAYS, type DatedClose } from './risk';
 
-/** Daily closes for the price swings on the portfolio page (CALCULATIONS §11.1); null when Yahoo had none. */
-export async function yearCloses(ticker: string): Promise<number[] | null> {
+/** Dated daily closes for the price swings and correlation on the portfolio page (CALCULATIONS §11.1); null when Yahoo had none. */
+export async function yearCloses(ticker: string): Promise<DatedClose[] | null> {
   const bars = await fetchPriceHistory(ticker);
-  return bars.length > 0 ? bars.slice(-(SWING_DAYS + 1)).map((b) => b.close) : null;
+  return bars.length > 0 ? bars.slice(-(SWING_DAYS + 1)).map((b) => ({ date: b.date, close: b.close })) : null;
 }
