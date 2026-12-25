@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | 02 Tech Stack |
-| Version | 1.1 |
+| Version | 1.2 |
 | Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md) |
@@ -17,7 +17,9 @@ flowchart LR
     U([Browser]) --> W[Next.js app<br/>pages + API routes]
     subgraph S[Server]
         W --> E[Verdict engine<br/>scores, gates, fair value]
-        E --> DB[(SQLite<br/>verdict log, portfolio,<br/>cached filings)]
+        W --> AU[Better Auth<br/>accounts, sessions]
+        AU --> DB
+        E --> DB[(SQLite today,<br/>Postgres on Neon in phase 2<br/>verdict log, portfolio,<br/>cached filings)]
     end
     subgraph X[External services]
         direction TB
@@ -60,13 +62,32 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 | SEC EDGAR | US 10-K figures: corrections and the five-year record | No key | The official source for US companies |
 | Ministry of Finance, Japan | 10-year government bond yield for valuations | No key | The official yield, used as Japan's risk-free rate |
 | Claude API (Anthropic) | Plain-language summary; company research with web search | API key | Writes in all three languages. Optional: the verdict works without it. Research has daily and monthly budget limits |
-| SQLite (Node's built-in `node:sqlite`) | Verdict log, research cache, portfolio, rules, alerts, track record, saved filings | Local file | No server to run at this stage; one file, fully tested. Replaced by a hosted database in phase 2 |
+| SQLite (Node's built-in `node:sqlite`) | Verdict log, research cache, portfolio, rules, alerts, track record, saved filings | Local file | No server to run at this stage; one file, fully tested. Replaced by Postgres on Neon in phase 2 (see Accounts and database) |
+
+## Accounts and database
+
+Decided by the owner on 2026-12-25 ([#32](https://github.com/yanocv/stock-verdict/issues/32)). Built with accounts in phase 2.
+
+| Area | Technology | Why it was chosen | Status |
+| --- | --- | --- | --- |
+| Sign-in | Better Auth (open-source library) | Email and password, and Google ([requirements 3-1](./01-requirements.md#_3-1-account)). Users and sessions are stored in our own database, next to each member's data, so deleting an account is one step and no other company holds the accounts. The session rules decided in #10 work without a paid plan: 30 days after the last visit (`expiresIn` 30 days, `updateAge` 1 day), log out on all devices (sessions can be revoked), other sessions ended when the password changes. The screens and emails follow our own designs. No fee per user | Planned |
+| Database | PostgreSQL on Neon | Managed Postgres with a free plan (1 GB per project, 100 compute-hours a month, pauses itself when idle) and a Vercel integration that sets the connection settings. Region: the closest to Japan that Neon offers, with the Vercel functions in the same region (checked at setup) | Planned |
+
+Not chosen:
+- **Auth.js:** now maintained by the Better Auth team, who recommend Better Auth for new projects.
+- **Supabase Auth:** ending sessions after a period without use (#10) needs its paid plan (US$25 a month).
+- **Clerk:** accounts would be held in Clerk (US) and the rest of the data in our database, and its ready-made sign-in screens don't match our designs.
+
+Order of work:
+1. Move the database from SQLite to Postgres as its own change: the 19 tables in `src/lib/db/schema.ts` and their stores (queries become asynchronous), tests kept in-process. Verdicts don't change.
+2. Point the live site at it, so portfolio and track record no longer need to be local only.
+3. Accounts (#32) on Better Auth, with `user_id` on the member tables ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
 
 ## Quality and delivery
 
 | Area | Tool | Details |
 | --- | --- | --- |
-| Tests | Vitest 4.1 + Testing Library | 822 tests next to the code, including figures hand-checked against companies' own earnings reports |
+| Tests | Vitest 4.1 + Testing Library | 826 tests next to the code, including figures hand-checked against companies' own earnings reports |
 | End-to-end tests | Playwright 1.66 (Chromium) | The main flows in a real browser against a production build (`npm run test:e2e`, tests in `e2e/`): Home, stock check, screener, How it works, simulator, 404, languages, dark mode, no sideways scroll at 390 / 1440 px. Every API call is answered from the saved demo data, so no live Yahoo or AI; a console error or hydration warning fails the test |
 | Lint and format | ESLint 9, Prettier 3.5 | 0 errors, 0 warnings. Rules enforce braces, type-only imports, strict equality and no `any` |
 | Continuous integration | GitHub Actions | On every push and pull request: install, lint, type check, tests, coverage, then the end-to-end tests (report and traces kept when one fails) |
@@ -83,12 +104,10 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 | Live demo | Vercel | Stock check, market overview, screener, simulator. No database and no AI: the host keeps no files, and a public link should not spend AI budget |
 | Docs | GitHub Pages | This site |
 
-Settings are given by environment variables (see `.env.example`): the AI key and models, the research budget, the database path, and the EDINET and SEC options. Keys are never committed.
+Settings are given by environment variables (see `.env.example`): the AI key and models, the research budget, the database path, and the EDINET and SEC options. Keys are never committed. Phase 2 adds the Neon connection string, the Better Auth secret and the Google sign-in keys.
 
 ## Not decided yet
 
 | Need | When | Candidates |
 | --- | --- | --- |
-| Sign-in | Phase 2 | A proven service with email and Google login (for example Auth.js, Clerk or Supabase Auth), not a custom build |
-| Hosted database | Phase 2 | PostgreSQL on a managed service |
-| Email sending | Phase 3 | A transactional email service for alerts |
+| Email sending | Phase 2 (sign-up confirmation and password reset), phase 3 (alerts) | A transactional email service, for example Resend (free plan: 3,000 emails a month, 100 a day) |
