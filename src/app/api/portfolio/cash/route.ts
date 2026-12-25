@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { getPortfolioStore } from '@/lib/db/instances';
+import { portfolioStoreFor } from '@/lib/portfolio/storeFor';
 import { portfolioUnavailable } from '@/lib/portfolio/localOnly';
 import { cashRequest } from '@/lib/portfolio/requests';
 
@@ -8,7 +8,7 @@ import { cashRequest } from '@/lib/portfolio/requests';
 export async function PUT(req: NextRequest) {
   const blocked = portfolioUnavailable();
   if (blocked) {return blocked;}
-  const store = await getPortfolioStore();
+  const store = await portfolioStoreFor(req);
   if (!store) {return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });}
   const body = cashRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) {return NextResponse.json({ error: body.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });}
