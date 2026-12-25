@@ -55,6 +55,8 @@ export interface CheckAlert {
   shares: number | null;
   fromVerdict?: VerdictRecommendation;
   toVerdict?: VerdictRecommendation;
+  /** A stop-loss hit on an earlier week's close: the date of that close (YYYY-MM-DD) */
+  weekOf?: string;
 }
 
 export interface PositionState {
@@ -79,15 +81,35 @@ export interface CheckInput {
   alreadyFired: ReadonlySet<CheckAlertType>;
   /**
    * The price is the week's last close (`isWeekClose`). With the weekly stop
-   * basis the stop-loss is checked only then; omitted = checked
+   * basis today's price counts for the stop-loss only then; omitted = counts
    */
   weekClose?: boolean;
+  /**
+   * Closes of the weeks finished since the buy date, oldest first
+   * (`finishedWeekCloses`). With the weekly stop basis the stop-loss is also
+   * checked on each, so a week counts even when no check ran between its
+   * close and the next Monday's open (CALCULATIONS §11)
+   */
+  weekCloses?: readonly { date: string; close: number }[];
 }
 
 export interface CheckResult {
   peakPrice: number;
   lastVerdict: VerdictRecommendation | null;
   alerts: CheckAlert[];
+}
+
+/**
+ * What hit the stop-loss, if anything. Daily basis: today's price. Weekly
+ * basis: the first finished week since the buy that closed at or under the
+ * stop, else today's price when it is the week's close.
+ */
+function stopHit(input: CheckInput, stop: number): { price: number; weekOf?: string } | null {
+  const daily = DEFAULT_ENGINE_PARAMS.verdict.stopBasis === 'daily';
+  const week = daily ? undefined : input.weekCloses?.find((w) => w.close > 0 && w.close <= stop);
+  if (week) {return { price: week.close, weekOf: week.date };}
+  const todayCounts = daily || input.weekClose !== false;
+  return todayCounts && input.price <= stop ? { price: input.price } : null;
 }
 
 export function checkPosition(input: CheckInput, rules: UserRules = DEFAULT_USER_RULES): CheckResult {
@@ -98,9 +120,9 @@ export function checkPosition(input: CheckInput, rules: UserRules = DEFAULT_USER
 
   if (pos.sharesHeld > 0 && price > 0) {
     const stop = pos.buyPrice * (1 - rules.stopLossPct);
-    const stopCounts = DEFAULT_ENGINE_PARAMS.verdict.stopBasis === 'daily' || input.weekClose !== false;
-    if (stopCounts && price <= stop && fresh('stop-loss')) {
-      alerts.push({ type: 'stop-loss', price, level: stop, shares: pos.sharesHeld });
+    const hit = fresh('stop-loss') ? stopHit(input, stop) : null;
+    if (hit) {
+      alerts.push({ type: 'stop-loss', price: hit.price, level: stop, shares: pos.sharesHeld, ...(hit.weekOf ? { weekOf: hit.weekOf } : {}) });
     }
 
     if (fairValue !== null && fairValue > 0) {

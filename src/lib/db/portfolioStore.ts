@@ -9,6 +9,7 @@ import {
   type UserRules,
 } from '@/lib/portfolio/dailyCheck';
 import { normalizeTicker } from '@/lib/tickers';
+import { PortfolioError } from '@/lib/portfolio/errors';
 import { num, type Db } from './client';
 
 export type Account = 'nisa' | 'taxable';
@@ -61,7 +62,11 @@ export interface PortfolioStore {
   position(id: number): Promise<Position | null>;
   /** Open positions, oldest first */
   openPositions(): Promise<Position[]>;
-  /** Records a sale; closes the position when no shares are left. Refuses more shares than held. */
+  /**
+   * Records a sale; closes the position when no shares are left. Refuses
+   * (PortfolioError) a closed position, more shares than held, and a sale
+   * dated before the buy.
+   */
   recordSale(positionId: number, sale: { soldOn: string; shares: number; price: number }): Promise<void>;
   rules(): Promise<UserRules>;
   saveRules(rules: UserRules): Promise<void>;
@@ -77,8 +82,17 @@ export interface PortfolioStore {
   alerts(filter?: { unreadOnly?: boolean; limit?: number }): Promise<StoredAlert[]>;
   markRead(alertId: number): Promise<void>;
   markAllRead(): Promise<void>;
-  /** Records one run of the daily check (time = now) */
-  recordCheck(run: Omit<CheckRecord, 'checkedAt'>): Promise<void>;
+  /**
+   * Claims a run of the daily check: under a lock per owner, records a run
+   * now when `isDue(time of the last run)` says one is due and returns its
+   * id, else null. Two page loads at once then run one automatic check, not
+   * two; `recordCheck` with the id fills in its result.
+   */
+  claimCheck(trigger: CheckTrigger, isDue: (lastCheckedAt: string | null) => boolean): Promise<number | null>;
+  /** Records one run of the daily check (time = now), or fills in the run `claimId` claimed */
+  recordCheck(run: Omit<CheckRecord, 'checkedAt'>, claimId?: number | null): Promise<void>;
+  /** Removes a claimed run whose check failed, so the next visit tries again */
+  dropCheck(claimId: number): Promise<void>;
   /** Most recent run of the daily check, or null */
   lastCheck(): Promise<CheckRecord | null>;
 }
@@ -111,6 +125,9 @@ interface RulesRow {
 const POSITION_SELECT = `
   SELECT p.*, COALESCE((SELECT SUM(s.shares) FROM position_sales s WHERE s.position_id = p.id), 0) AS sold
   FROM positions p`;
+
+/** Lock class of the daily check (with the owner as the second key); any fixed number */
+const DAILY_CHECK_LOCK = 52_310_002;
 
 /** Rows of one owner: `$n` is the member's id, or null for the local workspace. */
 const OWNED_BY = (column: string, n: number) => `${column} IS NOT DISTINCT FROM $${n}`;
@@ -181,7 +198,7 @@ export function createPortfolioStore(db: Db, now: () => Date = () => new Date(),
   return {
     async addPosition(p) {
       if (!(p.buyPrice > 0) || !Number.isInteger(p.shares) || p.shares <= 0) {
-        throw new Error('buy price must be > 0 and shares a positive whole number');
+        throw new PortfolioError('invalid');
       }
       const rows = await db.query<{ id: unknown }>(
         `INSERT INTO positions (ticker, account, buy_price, shares, bought_on, peak_price, last_verdict, notes, user_id)
@@ -200,10 +217,13 @@ export function createPortfolioStore(db: Db, now: () => Date = () => new Date(),
     async recordSale(positionId, sale) {
       const pos = await position(positionId);
       if (!pos || pos.status !== 'open') {
-        throw new Error(`position ${positionId} is not open`);
+        throw new PortfolioError('not_open');
       }
       if (!Number.isInteger(sale.shares) || sale.shares <= 0 || sale.shares > pos.sharesHeld) {
-        throw new Error(`can sell 1–${pos.sharesHeld} shares of position ${positionId}`);
+        throw new PortfolioError('too_many_shares', { max: pos.sharesHeld });
+      }
+      if (sale.soldOn < pos.boughtOn) {
+        throw new PortfolioError('sold_before_bought');
       }
       await db.transaction(async (tx) => {
         await tx.query('INSERT INTO position_sales (position_id, sold_on, shares, price) VALUES ($1, $2, $3, $4)', [
@@ -222,7 +242,7 @@ export function createPortfolioStore(db: Db, now: () => Date = () => new Date(),
     },
     async saveCash(cashJpy) {
       if (!(cashJpy >= 0) || !Number.isFinite(cashJpy)) {
-        throw new Error('cash must be 0 or more');
+        throw new PortfolioError('invalid');
       }
       if (!(await rulesRow())) {
         await saveRules(await rules());
@@ -297,11 +317,38 @@ export function createPortfolioStore(db: Db, now: () => Date = () => new Date(),
         [now().toISOString(), userId]
       );
     },
-    async recordCheck(run) {
+    async claimCheck(trigger, isDue) {
+      return db.transaction(async (tx) => {
+        // Held until this transaction ends: a second claim for the same owner waits here, then sees this run
+        await tx.query('SELECT pg_advisory_xact_lock($1::int, hashtext($2::text))', [DAILY_CHECK_LOCK, userId ?? 'local']);
+        const [last] = await tx.query<{ checked_at: string }>(
+          `SELECT checked_at FROM daily_checks WHERE ${OWNED_BY('user_id', 1)} ORDER BY checked_at DESC, id DESC LIMIT 1`,
+          [userId]
+        );
+        if (!isDue(last?.checked_at ?? null)) {return null;}
+        const [row] = await tx.query<{ id: unknown }>(
+          `INSERT INTO daily_checks (checked_at, trigger, positions_checked, alerts, no_price_json, user_id)
+           VALUES ($1, $2, 0, 0, '[]', $3) RETURNING id`,
+          [now().toISOString(), trigger, userId]
+        );
+        return num(row?.id);
+      });
+    },
+    async recordCheck(run, claimId = null) {
+      if (claimId !== null) {
+        await db.query(
+          `UPDATE daily_checks SET positions_checked = $1, alerts = $2, no_price_json = $3 WHERE id = $4 AND ${OWNED_BY('user_id', 5)}`,
+          [run.positionsChecked, run.alerts, JSON.stringify(run.noPrice), claimId, userId]
+        );
+        return;
+      }
       await db.query(
         'INSERT INTO daily_checks (checked_at, trigger, positions_checked, alerts, no_price_json, user_id) VALUES ($1, $2, $3, $4, $5, $6)',
         [now().toISOString(), run.trigger, run.positionsChecked, run.alerts, JSON.stringify(run.noPrice), userId]
       );
+    },
+    async dropCheck(claimId) {
+      await db.query(`DELETE FROM daily_checks WHERE id = $1 AND ${OWNED_BY('user_id', 2)}`, [claimId, userId]);
     },
     async lastCheck() {
       const rows = await db.query<{ checked_at: string; trigger: CheckTrigger; positions_checked: unknown; alerts: unknown; no_price_json: string }>(
