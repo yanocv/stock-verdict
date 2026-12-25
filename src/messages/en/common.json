@@ -224,6 +224,8 @@
   "drvHelps": "tends to help profit",
   "drvHurts": "tends to hurt profit",
   "drvNote": "Typical for the industry, from a fixed table; one company can differ. News to watch, not advice. It doesn't change the verdict.",
+  "drvYenMeasured": "Measured on this stock over the past 2 years ({weeks} weeks): when the yen weakened 1% against the dollar, the share price moved {value} on average, apart from the market’s own move.",
+  "drvYenUnclear": "Measured on this stock over the past 2 years ({weeks} weeks): no clear link between the yen and the share price, apart from the market’s own move.",
   "drvFactor_weakYen": "The yen weakens",
   "drvFactor_jpRatesUp": "Japanese interest rates rise",
   "drvFactor_usRatesUp": "US interest rates rise",
