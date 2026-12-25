@@ -107,5 +107,5 @@ describe('portfolio store (Postgres)', () => {
     expect(await s.rules()).toMatchObject({ stopLossPct: 0.12, trailingStopPct: 0.08, riskPerTradePct: 0.01, maxStockPct: 0.2, maxSectorPct: 0.3 });
     expect(await s.cashJpy()).toBe(0);
     await old.close();
-  });
+  }, DB_HOOK_TIMEOUT);
 });
