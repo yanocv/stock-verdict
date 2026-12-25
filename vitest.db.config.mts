@@ -11,6 +11,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
+      // Marker that fails outside the Next server build; tests and scripts run on the server.
+      'server-only': path.resolve(import.meta.dirname, './node_modules/server-only/empty.js'),
     },
   },
 });

@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * EDINET API v2 (Financial Services Agency), per the FSA's "EDINET API仕様書
  * (Version 2)", updated 2026-06-03. Server only: the API refuses browser
