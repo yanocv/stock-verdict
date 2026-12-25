@@ -126,7 +126,7 @@ Cada membro pode ajustar como o KabuCheck avalia as ações. Quem não fez login
 | Requisito | Perfil | Fase |
 |---|---|---|
 | O membro pode alterar o peso de cada dimensão da nota (valuation, finanças, saúde, técnica, macro, notícias). Cada peso vai de 0% a 50%, e juntos somam 100% | Membro | 2 |
-| O membro pode alterar os valores dos critérios do veredito dentro de faixas seguras: qualidade para COMPRAR 4–8, valuation para COMPRAR 6–10, retorno sobre risco 1,5–4 (para 1), qualidade para EVITAR 2–4 | Membro | 2 |
+| O membro pode deixar os critérios do veredito mais rígidos que o padrão, nunca mais frouxos: qualidade para COMPRAR 5,5–8, valuation para COMPRAR 8–10, retorno sobre risco 2–4 (para 1), qualidade para EVITAR 3–4 (pelo menos 1 abaixo da qualidade para COMPRAR). Assim, as configurações do membro podem transformar um COMPRAR padrão em AGUARDAR, mas nunca um AGUARDAR padrão em COMPRAR. Os pesos mudam a nota e a confiança exibidas, não o veredito | Membro | 2 |
 | O membro pode criar fórmulas próprias em forma de regra: uma métrica de uma lista fixa, um operador (≥, ≤, >, <, entre), um valor e de −2 a +2 pontos, por exemplo "dividend yield ≥ 3% → +1". Juntas, mudam a nota de 0 a 10 em no máximo ±2. Nunca mudam os critérios, então uma fórmula não transforma em COMPRAR uma ação com alerta de dados ou um negócio fraco. Dado ausente vale 0 ponto. Não há expressões livres | Membro | 3 |
 | O membro pode ver, antes de salvar, como uma mudança afeta o veredito de uma ação escolhida | Membro | 2 |
 | O membro pode restaurar o padrão de uma configuração ou de todas | Membro | 2 |
@@ -252,6 +252,6 @@ Decidido (responsável, 2026-12-25):
 | --- | --- | --- |
 | [#9](https://github.com/yanocv/stock-verdict/issues/9) Formas de login | E-mail e senha, e Google | 3-1 |
 | [#10](https://github.com/yanocv/stock-verdict/issues/10) Duração da sessão | 30 dias após a última visita, sem caixa; sair de todos os dispositivos; senha de novo para mudanças sensíveis | 3-1, 6 |
-| [#11](https://github.com/yanocv/stock-verdict/issues/11) Fórmulas próprias e faixas | Primeiro pesos e critérios dentro de faixas seguras (fase 2), depois fórmulas em forma de regra (fase 3); sem expressões livres | 3-8 |
+| [#11](https://github.com/yanocv/stock-verdict/issues/11) Fórmulas próprias e faixas | Primeiro pesos e critérios apenas mais rígidos que o padrão (fase 2), depois fórmulas em forma de regra (fase 3); sem expressões livres | 3-8 |
 | [#13](https://github.com/yanocv/stock-verdict/issues/13) Limites por membro | 50 na lista / 50 posições / 50 alertas / 5 fórmulas | 3-11 |
 | [#14](https://github.com/yanocv/stock-verdict/issues/14) Horário dos alertas | Uma vez após cada fechamento, agendado; sem verificações durante o pregão | 3-7 |

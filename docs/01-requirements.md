@@ -125,7 +125,7 @@ Each member can tune how KabuCheck judges stocks. People who are not logged in, 
 | Requirement | Role | Phase |
 |---|---|---|
 | Members can change the weight of each score dimension (valuation, financials, health, technical, macro, news). Each weight is 0–50%, and together they add up to 100% | Member | 2 |
-| Members can change the verdict gate values within safe ranges: BUY quality 4–8, BUY valuation 6–10, reward-to-risk 1.5–4 (to 1), AVOID quality 2–4 | Member | 2 |
+| Members can make the verdict gates stricter than the default, never looser: BUY quality 5.5–8, BUY valuation 8–10, reward-to-risk 2–4 (to 1), AVOID quality 3–4 (at least 1 below the BUY quality). So a member's settings can turn a default BUY into WAIT, but never a default WAIT into BUY. Weights change the score and confidence shown, not the verdict | Member | 2 |
 | Members can add their own rule-style formulas: a metric from a fixed list, an operator (≥, ≤, >, <, between), a value and −2 to +2 points, for example "dividend yield ≥ 3% → +1". Together they move the 0–10 score by at most ±2. They never change the gates, so a formula cannot turn a stock with a data warning or a weak business into a BUY. Missing data scores 0 points. There are no free-form expressions | Member | 3 |
 | Members can preview how a change affects the verdict of a chosen stock before saving | Member | 2 |
 | Members can reset any setting, or all settings, to the default | Member | 2 |
@@ -251,6 +251,6 @@ Decided (owner, 2026-12-25):
 | --- | --- | --- |
 | [#9](https://github.com/yanocv/stock-verdict/issues/9) Login methods | Email and password, and Google | 3-1 |
 | [#10](https://github.com/yanocv/stock-verdict/issues/10) Session length | 30 days after the last visit, no checkbox; log out on all devices; password again for sensitive changes | 3-1, 6 |
-| [#11](https://github.com/yanocv/stock-verdict/issues/11) Custom formulas and ranges | Weights and gate values within safe ranges first (phase 2), then rule-style formulas (phase 3); no free-form expressions | 3-8 |
+| [#11](https://github.com/yanocv/stock-verdict/issues/11) Custom formulas and ranges | Weights, and gates stricter than the default only, first (phase 2), then rule-style formulas (phase 3); no free-form expressions | 3-8 |
 | [#13](https://github.com/yanocv/stock-verdict/issues/13) Member limits | 50 watchlist / 50 holdings / 50 alerts / 5 formulas | 3-11 |
 | [#14](https://github.com/yanocv/stock-verdict/issues/14) Alert timing | Once after each close, on a schedule; no checks during market hours | 3-7 |
