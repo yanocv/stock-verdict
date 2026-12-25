@@ -153,7 +153,7 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 | `user_rules` | id (always 1 until 2026-12-25; now from a sequence, one row per member), stop_loss_pct, trailing_stop_pct, take_profit_json, updated_at; since 2026-12-10 (5c): risk_per_trade_pct (0.01), max_stock_pct (0.2), max_sector_pct (0.3, the diagram's theme_limit_pct), cash_jpy (0) | mode and language come with the settings screen. Cash is kept here because there is one user; it moves to its own table with accounts |
 | `alerts` | id, position_id, verdict_id, **type**, **details_json**, triggered_at, read_at | No `alert_rules` table yet: every position gets the same checks, and `type` names the rule (stop-loss, take-profit-1, take-profit-2, trailing-stop, verdict-change). `alert_rules` arrives with the watchlist alerts (buy level, results). `details_json` (price, level, shares, verdict before and after) replaces the stored `message`; the text is written in the user's language when shown |
 
-| `daily_checks` (2026-12-10) | id, checked_at, trigger (`auto` / `manual`), positions_checked, alerts, no_price_json | Not in the diagram: one row per run of the daily check, so the page knows when the next automatic check is due (CALCULATIONS §11) |
+| `daily_checks` (2026-12-10) | id, checked_at, trigger (`auto` / `manual`), positions_checked, alerts, no_price_json | Not in the diagram: one row per run of the daily check, so the page knows when the next automatic check is due (CALCULATIONS §11). Since 2026-12-26 a run is claimed first: under a lock per owner (an advisory lock on the owner's id), the row is written with 0, 0 and `[]` when a check is due and filled in when the check ends, or deleted when it fails, so two page loads at once run one check (`claimCheck`, `recordCheck`, `dropCheck`) |
 
 | `track_cohorts` (2026-12-10) | id, month (YYYY-MM, Tokyo), run_at, engine_version_id, pilot, universe_json | Not in the diagram: one row per monthly screener run for the TOPIX track record (CALCULATIONS §12). A unique index allows one non-pilot cohort per month |
 | `track_members` (2026-12-10) | id, cohort_id, ticker, verdict_id, signal_price | The BUYs of a cohort, linked to their logged verdicts |
@@ -166,14 +166,14 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 
 **Adding columns later:** `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so columns added after a table was first created are listed in `ADDED_COLUMNS` (`schema.ts`) and added with `ALTER TABLE … ADD COLUMN` when the database opens, with their defaults filling existing rows.
 
-A unique index on `alerts (position_id, type)` for every type except verdict-change makes the stop and take-profit alerts fire once per position.
+A unique index on `alerts (position_id, type)` for every type except verdict-change makes the stop and take-profit alerts fire once per position. Since 2026-12-26 a second one, `verdict_change_once` on `alerts (position_id, verdict_id)` for verdict-change only, keeps a verdict change to one alert per position and logged verdict: two checks at once could otherwise both write it. On a database made before that, the step in `UPGRADES` first deletes the extra copies (the oldest of each stays), then creates the index; it runs once.
 
 ### Research tables (added 2026-11-23)
 
 | Table | Columns | Purpose |
 |---|---|---|
 | `company_research` | id, ticker, researched_at, model, research_json, cost_usd | Saved AI research per stock (CALCULATIONS §9); the newest is reused for 7 days |
-| `api_usage` | id, at, purpose, ticker, model, input_tokens, output_tokens, web_searches, cost_usd, ok | Every paid API call, successful or not, for the budget guard and cost history |
+| `api_usage` | id, at, purpose, ticker, model, input_tokens, output_tokens, web_searches, cost_usd, ok | Every paid API call, successful or not, for the budget guard and cost history. `purpose` is `research` (CALCULATIONS §9) or, since 2026-12-26, `narrative` (the AI summary, §7.5); each has its own budget. A research call is written **before** it starts, at the most it could cost (US$0.50, `FAILED_CALL_ESTIMATE_USD`), and corrected when it finishes (`settleUsage`), so calls still running count against the budget and a call that never finishes stays counted. The summary's call is written when it returns (it waits at most 10 s) |
 
 `verdict_inputs` also has `research_json`: the research a verdict used.
 
@@ -185,6 +185,7 @@ A unique index on `alerts (position_id, type)` for every type except verdict-cha
 | `sessions` | id, user_id → users, token (unique), expires_at, ip_address, user_agent, created_at, updated_at | One row per logged-in device; deleted on log-out and on a password reset |
 | `auth_accounts` | id, user_id → users, account_id, provider_id (`credential` or `google`), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, password (hashed), created_at, updated_at | How a member logs in: the password hash, or the Google link |
 | `verifications` | id, identifier, value, expires_at, created_at, updated_at | One-time tokens for the address check and the password reset |
+| `rate_limits` (2026-12-26) | id, key (unique: address and path), count, last_request (milliseconds since 1970, `BIGINT`) | Sign-in, sign-up and reset tries per visitor address and path (Better Auth's rate limit, CALCULATIONS §14), so every server instance counts the same tries |
 
 **Member data (2026-12-25):** `positions`, `user_rules` and `daily_checks` have `user_id → users` (`ON DELETE CASCADE`); `position_sales` and `alerts` belong to a member through their position and are deleted with it (`ON DELETE CASCADE` on `position_id`). A row with no `user_id` is the local workspace: what was saved before accounts, and what the local app saves when nobody is signed in. Indexes: `positions_by_user (user_id, status)`, `checks_by_user (user_id, checked_at)`, unique `rules_per_user (user_id)`, and `rules_local`, which allows one rules row without a member. An existing database is changed on open by `UPGRADES` in `schema.ts`, after `ADDED_COLUMNS`: each step checks first, so it runs once (user_rules loses its `CHECK (id = 1)` and gets an id sequence starting at 2; the two position foreign keys are recreated with `ON DELETE CASCADE`). `claimLocalWorkspace` moves the local workspace to one member (CALCULATIONS §14).
 
@@ -212,7 +213,7 @@ Indexes: `verdicts (ticker, created_at)` for "latest verdict per stock" (needed 
 3. **Keep raw inputs: yes**, for now. At roughly 20–50 KB per verdict, even 100 verdicts a day is under 2 GB a year; revisit if it grows.
 4. **File:** `data/kabucheck.db`, excluded from git (personal data and large). *Replaced 2026-12-25 by Postgres (§5); the file is kept as a backup and read only by `npm run db:copy`.*
 
-## 5. Engine and setup (as built 2026-12-25)
+## 5. Engine and setup (as built 2026-12-25; limits and the schema step 2026-12-26)
 
 Code: `src/lib/db/` — `client.ts` (`Db`: `query` with `$1, $2, …` placeholders, `exec`, `transaction`, `close`; `openPostgres` on `pg`), `schema.ts` (`SCHEMA`, `applySchema`), one store per area (`verdictLog.ts`, `researchStore.ts`, `portfolioStore.ts`, `trackStore.ts`, `edinetStore.ts`, `secStore.ts`; every call returns a promise), `instances.ts` (one shared pool for the app).
 
@@ -225,19 +226,37 @@ Code: `src/lib/db/` — `client.ts` (`Db`: `query` with `$1, $2, …` placeholde
 
 **When the database is down:** the app runs without it (no verdict log, saved filings, cached research or portfolio) and tries again: after a failed connection, requests get "no database" at once for 30 seconds (`DB_RETRY_MS`), then the next one reconnects, so a network blip or Neon waking a suspended database never leaves a server without one. A connection attempt gives up after 10 seconds. An idle connection the server closes is logged and replaced on the next query instead of crashing the process (`instances.ts`, `client.ts`).
 
+**Time limit** (since 2026-12-26): one query from the app, through its own pool and Better Auth's, gives up after **30 seconds** (`APP_QUERY_TIMEOUT_MS`, `pg`'s `query_timeout`), so a stuck database can't hold a page or a function open. It is kept on the app's side, which works the same through Neon's pooled address. The scripts have none: copying to Neon in 200-row batches can take longer. A connection is closed instead of going back to the pool when its query timed out or a transaction's `ROLLBACK` failed too, so the next request never gets a broken one (the first error is the one reported).
+
 **Connection string:** Neon's string ends in `?sslmode=require&channel_binding=require`. `pg` 8 already treats `require` as `verify-full` (encrypted, server certificate and host name checked) but warns that `pg` 9 will weaken it, so the app asks for `verify-full` itself; `channel_binding=require` is passed to `pg` as its own option because `pg` doesn't read it from the string (`poolConfig` in `client.ts`). The local Docker address has neither and is used unchanged. Each server process keeps at most 5 connections; Neon's pooled address (host with `-pooler`) shares them across the live site's functions.
 
 **Types:** ids are `INTEGER GENERATED BY DEFAULT AS IDENTITY` (`user_rules` keeps its fixed id 1); numbers are `DOUBLE PRECISION` (Postgres `REAL` would keep only about 7 digits); SEC CIKs are `BIGINT`; dates stay ISO-8601 text in UTC, so they sort as before; JSON columns stay text. The stores turn numbers that `pg` returns as text (`BIGINT`, `COUNT`, `SUM`) back into numbers.
 
-**Schema on open:** the first connection runs `SCHEMA` (every `CREATE TABLE IF NOT EXISTS`, indexes, triggers) and `ADDED_COLUMNS` (`ADD COLUMN IF NOT EXISTS`) in one transaction under an advisory lock, so two processes starting together don't clash. A new column goes in both the `CREATE TABLE` and `ADDED_COLUMNS`.
+**Schema on open:** the first connection runs `SCHEMA` (every `CREATE TABLE IF NOT EXISTS`, indexes, triggers) and `ADDED_COLUMNS` (`ADD COLUMN IF NOT EXISTS`) in one transaction under an advisory lock, so two processes starting together don't clash. A new column goes in both the `CREATE TABLE` and `ADDED_COLUMNS`; a change to existing rows or constraints goes in `UPGRADES`, which checks first so it runs once.
 
-**Rules kept from SQLite:** verdicts are append-only (a PL/pgSQL trigger refuses `UPDATE` and `DELETE`); stop and take-profit alerts once per position and one counted cohort per month (partial unique indexes; a repeated alert is skipped with `ON CONFLICT DO NOTHING`); a verdict, a sale, a daily-check result, a cohort and a day of EDINET filings are each saved in one transaction. Empty dates sort last in "latest" lookups, as in SQLite (`NULLS LAST`).
+**Schema as a separate step** (since 2026-12-26, optional): with `DATABASE_SCHEMA_ON_START=false` the app skips the step above and only reads and writes rows. `npm run db:schema` then applies it (tables, indexes, `ADDED_COLUMNS`, `UPGRADES`) to the database at `DATABASE_URL` and lists every table with its row count; safe to run again. Run it with the owner login after every schema change, before the deploy that needs it: `$env:DATABASE_URL = '<owner connection string>'; npm run db:schema`. The live site's `DATABASE_URL` can then be a login that can't create, change or drop tables (ENGINE_SPEC §15). Once, as the owner login (in Neon's SQL editor; the role can also be added under Roles in the console):
 
-**Scripts** (`npm run cohort`, `track-record`, `edinet-check`, `sec-check`, `snapshot`, `demo-snapshot`, `db:copy`, `db:push`) run under vitest, which doesn't load `.env.local`; they read only `DATABASE_URL` from it (`loadDatabaseUrl`, never the AI key). `cohort`, `track-record`, `edinet-check`, `sec-check`, `db:copy` and `db:push` stop without a database; `snapshot` and `demo-snapshot` warn and run without saved filings, which can change verdicts, so start Postgres first.
+```sql
+CREATE ROLE kabucheck_app LOGIN PASSWORD '<a long random password>';
+GRANT USAGE ON SCHEMA public TO kabucheck_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO kabucheck_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kabucheck_app;
+-- tables and sequences the owner login creates later get the same rights
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kabucheck_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kabucheck_app;
+-- optional: the verdict log can only grow (its trigger already refuses both)
+REVOKE UPDATE, DELETE ON verdicts FROM kabucheck_app;
+```
+
+Then put that login's pooled connection string in Vercel's `DATABASE_URL`, add `DATABASE_SCHEMA_ON_START=false`, and redeploy. `db:push` and `db:schema` keep using the owner login.
+
+**Rules kept from SQLite:** verdicts are append-only (a PL/pgSQL trigger refuses `UPDATE` and `DELETE`); stop and take-profit alerts once per position, a verdict change once per logged verdict (since 2026-12-26) and one counted cohort per month (partial unique indexes; a repeated alert is skipped with `ON CONFLICT DO NOTHING`); a verdict, a sale, a daily-check result, a cohort and a day of EDINET filings are each saved in one transaction. Empty dates sort last in "latest" lookups, as in SQLite (`NULLS LAST`).
+
+**Scripts** (`npm run cohort`, `track-record`, `edinet-check`, `sec-check`, `snapshot`, `demo-snapshot`, `db:copy`, `db:push`, `db:schema`) run under vitest, which doesn't load `.env.local`; they read only `DATABASE_URL` from it (`loadDatabaseUrl`, never the AI key). `cohort`, `track-record`, `edinet-check`, `sec-check`, `db:copy`, `db:push` and `db:schema` stop without a database; `snapshot` and `demo-snapshot` warn and run without saved filings, which can change verdicts, so start Postgres first.
 
 **Moving the old SQLite file across** (`npm run db:copy`, once): copies all 18 tables from `data/kabucheck.db` (or `KABUCHECK_DB_PATH`) into an empty Postgres in one transaction, keeping every id so verdicts, positions, alerts and cohorts still link up, then moves each id sequence past the highest copied id. It refuses a database that already holds rows, so it can't run twice; the SQLite file is opened read-only. Checked 2026-12-25 on the owner's file: every table's row count matches (5,348 verdicts, 10,850 EDINET documents, 225 saved filings, 30 SEC filings, 1 cohort), and every company's saved EDINET report and SEC figures read back the same.
 
-**Moving to Neon** (`npm run db:push`, once): copies all 18 tables from the local Postgres (`DATABASE_URL`) into the empty database at `TARGET_DATABASE_URL`, the same way as `db:copy`: tables created first, ids kept, sequences moved on, one transaction, refused when the target already holds rows or is the same database as the source. Afterwards it counts every table again on the target and fails if a count differs. The target address is given for that one command only and never saved in `.env.local`. Checked 2026-12-25 into a second database on the local server: 16,000+ rows in about 4 seconds, every count and a checksum over all verdicts identical, a second run refused.
+**Moving to Neon** (`npm run db:push`, once): copies all 23 tables (`COPY_ORDER` in `copyDatabase.ts`) from the local Postgres (`DATABASE_URL`) into the empty database at `TARGET_DATABASE_URL`, the same way as `db:copy`: tables created first, ids kept, sequences moved on, one transaction, refused when the target already holds rows or is the same database as the source. Afterwards it counts every table again on the target and fails if a count differs. The target address is given for that one command only and never saved in `.env.local`. Checked 2026-12-25 into a second database on the local server: 16,000+ rows in about 4 seconds, every count and a checksum over all verdicts identical, a second run refused.
 
 Steps (owner and Claude, once):
 

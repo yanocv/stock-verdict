@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | 02 Tech Stack |
-| Version | 1.3 |
-| Updated | 2026-12-25 |
+| Version | 1.4 |
+| Updated | 2026-12-26 |
 | Owner | Hayato Yano (PM) |
 | Based on | [01 Requirements Definition](./01-requirements.md) |
 
@@ -38,19 +38,19 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 
 | Area | Technology | Version | Why it was chosen | Status |
 | --- | --- | --- | --- | --- |
-| Runtime | Node.js | 24 | Current long-term support | Adopted |
-| Framework | Next.js (App Router) | 16.2 | Pages and API in one app; server-side code keeps keys and calculations off the browser; deploys natively to Vercel | Adopted |
-| UI | React | 19.2 | Component model, the largest ecosystem | Adopted |
-| Language | TypeScript (strict) | 5.9 | Catches type errors in financial calculations before they reach users | Adopted |
-| Styling | Tailwind CSS | 4.1 | Consistent spacing and colours from one set of design tokens | Adopted |
+| Runtime | Node.js | 26 | Current long-term support; Vercel runs it for builds and functions, chosen by `engines` in `package.json` | Adopted |
+| Framework | Next.js (App Router) | 16.5 | Pages and API in one app; server-side code keeps keys and calculations off the browser; deploys natively to Vercel | Adopted |
+| UI | React | 19.3 | Component model, the largest ecosystem | Adopted |
+| Language | TypeScript (strict) | 6.0 | Catches type errors in financial calculations before they reach users | Adopted |
+| Styling | Tailwind CSS | 4.3 | Consistent spacing and colours from one set of design tokens | Adopted |
 | Components | shadcn/ui pattern (Radix UI primitives) | — | Accessible dialogs, tabs and selects that we own and can restyle | Adopted |
-| Icons | lucide-react | 0.511 | One consistent icon set | Adopted |
-| Charts | Recharts | 3.8 | React-native charts for the price history | Adopted |
-| Server data in the browser | TanStack Query | 5.90 | Caching and loading states for analysis results (5 minutes for stocks and market data) | Adopted |
-| Client state | Zustand | 5.0 | Small, simple store for language and watchlist | Adopted |
-| Languages | next-intl | 4.5 | English, Japanese and Portuguese from one set of keys (343 strings each) | Adopted |
-| Validation | Zod | 4.1 | Checks every request body before it reaches the logic | Adopted |
-| Dates | date-fns | 4.1 | Date formatting per language | Adopted |
+| Icons | lucide-react | 1.96 | One consistent icon set | Adopted |
+| Charts | Recharts | 3.11 | React-native charts for the price history | Adopted |
+| Server data in the browser | TanStack Query | 5.108 | Caching and loading states for analysis results (5 minutes for stocks and market data) | Adopted |
+| Client state | Zustand | 5.1 | Small, simple store for language and watchlist | Adopted |
+| Languages | next-intl | 4.17 | English, Japanese and Portuguese from one set of keys (989 strings each) | Adopted |
+| Validation | Zod | 4.6 | Checks every request body before it reaches the logic | Adopted |
+| Dates | date-fns | 4.4 | Date formatting per language | Adopted |
 | Fonts | Inter, Noto Sans JP, Geist Mono | — | Clear Latin text, proper Japanese characters, monospaced tickers | Adopted (final choice in 05 Design) |
 
 ## Data and AI
@@ -61,7 +61,7 @@ The browser only displays results. Data fetching, scoring and API keys stay on t
 | EDINET API v2 (Financial Services Agency) | Japanese annual reports: corrections and the five-year record | Free key | The official source for Japanese companies |
 | SEC EDGAR | US 10-K figures: corrections and the five-year record | No key | The official source for US companies |
 | Ministry of Finance, Japan | 10-year government bond yield for valuations | No key | The official yield, used as Japan's risk-free rate |
-| Claude API (Anthropic) | Plain-language summary; company research with web search | API key | Writes in all three languages. Optional: the verdict works without it. Research has daily and monthly budget limits |
+| Claude API (Anthropic) | Plain-language summary; company research with web search | API key | Writes in all three languages. Optional: the verdict works without it. The summary and the research each have their own budget: the summary at most 300 calls and US$0.50 a day, the research daily and monthly limits |
 | PostgreSQL 17 (`pg` 8.23) | Verdict log, research cache, portfolio, rules, alerts, track record, saved filings | `DATABASE_URL` | Since 2026-12-25 (before: a SQLite file, copied across with `npm run db:copy`). Locally in Docker (`npm run db:up`), on the live site Neon (see Accounts and database), in tests PGlite (Postgres inside the test process, 0.6). Setup: [DATABASE.md §5](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md) |
 
 ## Accounts and database
@@ -87,10 +87,10 @@ Order of work:
 
 | Area | Tool | Details |
 | --- | --- | --- |
-| Tests | Vitest 4.1 + Testing Library | 834 tests next to the code, including figures hand-checked against companies' own earnings reports |
+| Tests | Vitest 5.1 + Testing Library | 1,035 tests next to the code, including figures hand-checked against companies' own earnings reports, and the API routes. Coverage is measured over all of `src/`, with a floor CI enforces (`vitest.config.mts`) |
 | End-to-end tests | Playwright 1.66 (Chromium) | The main flows in a real browser against a production build (`npm run test:e2e`, tests in `e2e/`): Home, stock check, screener, How it works, simulator, 404, languages, dark mode, no sideways scroll at 390 / 1440 px. Every API call is answered from the saved demo data, so no live Yahoo or AI; a console error or hydration warning fails the test |
-| Lint and format | ESLint 9, Prettier 3.5 | 0 errors, 0 warnings. Rules enforce braces, type-only imports, strict equality and no `any` |
-| Continuous integration | GitHub Actions | On every push and pull request: install, lint, type check, tests, coverage, then the end-to-end tests (report and traces kept when one fails) |
+| Lint and format | ESLint 9.39, Prettier 3.10 | 0 errors, 0 warnings. Rules enforce braces, type-only imports, strict equality and no `any` |
+| Continuous integration | GitHub Actions | On every push and pull request: install, a check that no high or critical advisory affects the packages the live site runs (`npm audit`), lint, type check, tests, coverage with its floor, then the end-to-end tests (report and traces kept when one fails). Read-only token; actions pinned to exact commits. Dependabot proposes updates to the packages and actions every Monday |
 | App hosting | Vercel | [Live demo](./demo.md), deployed automatically from the `dev` branch |
 | Docs site | VitePress 1.6 + Mermaid, GitHub Pages | This site, in three languages, published automatically on every push |
 | Diagrams | draw.io (`.drawio.svg`), Mermaid | Editable source and picture in one file |
