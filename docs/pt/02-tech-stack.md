@@ -3,10 +3,10 @@
 | Item | Valor |
 | --- | --- |
 | Documento | 02 Stack Tecnológica |
-| Versão | 1.1 |
+| Versão | 1.2 |
 | Atualizado | 2026-12-25 |
 | Responsável | Hayato Yano (PM) |
-| Original | Tradução da [versão em inglês v1.1](../02-tech-stack.md) |
+| Original | Tradução da [versão em inglês v1.2](../02-tech-stack.md) |
 | Base | [01 Definição de Requisitos](./01-requirements.md) |
 
 O KabuCheck é uma única aplicação Next.js escrita em TypeScript. As telas e a API ficam no mesmo app, todos os cálculos financeiros rodam no servidor e a documentação é escrita como código, ao lado dele. Este documento lista cada tecnologia, por que foi escolhida e sua situação.
@@ -18,7 +18,9 @@ flowchart LR
     U([Navegador]) --> W[App Next.js<br/>telas + API]
     subgraph S[Servidor]
         W --> E[Motor de vereditos<br/>notas, critérios, valor justo]
-        E --> DB[(SQLite<br/>histórico, carteira,<br/>relatórios salvos)]
+        W --> AU[Better Auth<br/>contas, sessões]
+        AU --> DB
+        E --> DB[(SQLite hoje,<br/>Postgres no Neon na fase 2<br/>histórico, carteira,<br/>relatórios salvos)]
     end
     subgraph X[Serviços externos]
         direction TB
@@ -61,13 +63,32 @@ O navegador só exibe os resultados. A coleta de dados, as notas e as chaves de 
 | SEC EDGAR | Números do 10-K dos EUA: correções e histórico de cinco anos | Sem chave | A fonte oficial das empresas americanas |
 | Ministério das Finanças do Japão | Juros do título de 10 anos para as avaliações | Sem chave | O juro oficial, usado como taxa livre de risco do Japão |
 | Claude API (Anthropic) | Resumo em linguagem simples; pesquisa de empresas com busca na web | Chave de API | Escreve nos três idiomas. Opcional: o veredito funciona sem ela. A pesquisa tem limites diários e mensais de orçamento |
-| SQLite (`node:sqlite`, embutido no Node) | Histórico de vereditos, cache de pesquisa, carteira, regras, alertas, histórico contra o TOPIX, relatórios salvos | Arquivo local | Sem servidor de banco nesta fase; um só arquivo, bem testado. Será trocado por um banco hospedado na fase 2 |
+| SQLite (`node:sqlite`, embutido no Node) | Histórico de vereditos, cache de pesquisa, carteira, regras, alertas, histórico contra o TOPIX, relatórios salvos | Arquivo local | Sem servidor de banco nesta fase; um só arquivo, bem testado. Será trocado por Postgres no Neon na fase 2 (ver Contas e banco de dados) |
+
+## Contas e banco de dados
+
+Decidido pelo responsável em 2026-12-25 ([#32](https://github.com/yanocv/stock-verdict/issues/32)). Construído junto com as contas na fase 2.
+
+| Área | Tecnologia | Por que foi escolhida | Status |
+| --- | --- | --- | --- |
+| Login | Better Auth (biblioteca de código aberto) | E-mail e senha, e Google ([requisitos 3-1](./01-requirements.md#_3-1-conta)). Usuários e sessões ficam no nosso próprio banco, junto dos dados de cada membro, então excluir uma conta é um só passo e nenhuma outra empresa guarda as contas. As regras de sessão decididas na #10 funcionam sem plano pago: 30 dias após a última visita (`expiresIn` 30 dias, `updateAge` 1 dia), sair de todos os dispositivos (sessões podem ser revogadas), outras sessões encerradas quando a senha muda. As telas e os e-mails seguem o nosso design. Sem custo por usuário | Planejada |
+| Banco de dados | PostgreSQL no Neon | Postgres gerenciado com plano gratuito (1 GB por projeto, 100 horas de computação por mês, pausa sozinho quando ocioso) e integração com a Vercel que preenche a conexão. Região: a mais próxima do Japão que o Neon oferece, com as funções da Vercel na mesma região (conferido na configuração) | Planejada |
+
+Não escolhidos:
+- **Auth.js:** agora mantido pela equipe do Better Auth, que recomenda o Better Auth para projetos novos.
+- **Supabase Auth:** encerrar sessões após um período sem uso (#10) exige o plano pago (US$ 25 por mês).
+- **Clerk:** as contas ficariam no Clerk (EUA) e o resto dos dados no nosso banco, e as telas de login prontas não combinam com o nosso design.
+
+Ordem do trabalho:
+1. Migrar o banco de SQLite para Postgres como uma mudança própria: as 19 tabelas de `src/lib/db/schema.ts` e o código que as grava (as consultas passam a ser assíncronas), com os testes rodando no próprio processo. Os vereditos não mudam.
+2. Ligar o site ao vivo a esse banco, para que carteira e histórico contra o TOPIX deixem de ser só locais.
+3. Contas (#32) com Better Auth, com `user_id` nas tabelas dos membros ([DATABASE.md](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
 
 ## Qualidade e entrega
 
 | Área | Ferramenta | Detalhes |
 | --- | --- | --- |
-| Testes | Vitest 4.1 + Testing Library | 822 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
+| Testes | Vitest 4.1 + Testing Library | 826 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas |
 | Testes de ponta a ponta | Playwright 1.66 (Chromium) | Os fluxos principais num navegador real contra um build de produção (`npm run test:e2e`, testes em `e2e/`): Início, análise da ação, screener, Como funciona, simulador, 404, idiomas, modo escuro, sem rolagem lateral em 390 / 1440 px. Toda chamada à API é respondida com os dados de demonstração salvos, sem Yahoo nem IA ao vivo; um erro no console ou aviso de hidratação reprova o teste |
 | Lint e formatação | ESLint 9, Prettier 3.5 | 0 erros, 0 avisos. Regras exigem chaves, imports só de tipo, igualdade estrita e nada de `any` |
 | Integração contínua | GitHub Actions | A cada push e pull request: instalação, lint, verificação de tipos, testes, cobertura e depois os testes de ponta a ponta (relatório e traces guardados quando um falha) |
@@ -84,12 +105,10 @@ O navegador só exibe os resultados. A coleta de dados, as notas e as chaves de 
 | Demo ao vivo | Vercel | Análise da ação, panorama do mercado, screener, simulador. Sem banco e sem IA: a hospedagem não guarda arquivos, e um link público não deve gastar orçamento de IA |
 | Documentação | GitHub Pages | Este site |
 
-As configurações vêm de variáveis de ambiente (ver `.env.example`): chave e modelos de IA, orçamento da pesquisa, caminho do banco e opções do EDINET e da SEC. Chaves nunca vão para o repositório.
+As configurações vêm de variáveis de ambiente (ver `.env.example`): chave e modelos de IA, orçamento da pesquisa, caminho do banco e opções do EDINET e da SEC. Chaves nunca vão para o repositório. A fase 2 acrescenta a conexão do Neon, o segredo do Better Auth e as chaves do login com Google.
 
 ## Ainda não decidido
 
 | Necessidade | Quando | Candidatos |
 | --- | --- | --- |
-| Login | Fase 2 | Um serviço comprovado com login por e-mail e Google (por exemplo Auth.js, Clerk ou Supabase Auth), não algo feito do zero |
-| Banco de dados hospedado | Fase 2 | PostgreSQL num serviço gerenciado |
-| Envio de e-mails | Fase 3 | Um serviço de e-mail transacional para os alertas |
+| Envio de e-mails | Fase 2 (confirmação do cadastro e redefinição de senha), fase 3 (alertas) | Um serviço de e-mail transacional, por exemplo Resend (plano gratuito: 3.000 e-mails por mês, 100 por dia) |
