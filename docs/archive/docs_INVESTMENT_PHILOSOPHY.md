@@ -1,5 +1,7 @@
 # Investment Philosophy & System Design
 
+> **Superseded (2026-12-25).** Kept as background only. What still applies now lives in [ENGINE_SPEC.md](../ENGINE_SPEC.md) §10 (principles, investor modes, exit plan, tranches) and §3 (gate order); the MHI 2022 judgement rule became gate 1b (a revenue fail caps at WAIT, never AVOID; [CALCULATIONS.md](../CALCULATIONS.md) §6.8). Where this file disagrees with them, they win.
+
 > **Purpose:** This document defines the investment logic that drives every scoring, screening, and exit decision in the app. It is the "why" behind the parameters. Read this before reading `docs_MASTER_PARAMETERS.md`.
 >
 > **Last updated:** 2026-06-27

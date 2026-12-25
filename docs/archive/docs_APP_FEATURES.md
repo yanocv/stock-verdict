@@ -1,5 +1,7 @@
 # 🧠 Stock Verdict (KabuCheck) — Complete App Features Document
 
+> **Superseded (2026-12-25).** Kept as background only. What still applies now lives in [01 Requirements](../01-requirements.md), [02 Tech stack](../02-tech-stack.md), [04 Screen transitions](../04-screen-transitions.md) and [CALCULATIONS.md](../CALCULATIONS.md). Where this file disagrees with them, they win.
+
 > **Last updated:** 2026-06-27
 > **Repo:** [yanocv/stock-verdict](https://github.com/yanocv/stock-verdict)
 > **Codename:** KabuCheck (株チェック)

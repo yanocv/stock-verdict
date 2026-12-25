@@ -450,3 +450,30 @@ Not changeable by members: the data-warning block (5u, 5v), the need for a fair 
 **Tables:** `user_settings` (member, changed values as JSON, updated at) in phase 2; `user_formulas` (member, metric, operator, value, points, enabled) in phase 3. Both go into DATABASE.md when built.
 
 **Status:** decided, not built (needs accounts, #32).
+
+---
+
+## 13. Margin risk layer (planned, not built; moved from the archive 2026-12-25)
+
+From `archive/docs_MASTER_PARAMETERS.md` module 6 (owner approved the move, 2026-12-25). The "margin risk" item in the market layer (§2) means this: a **market-wide** signal, above single stocks, that leveraged retail debt has built up enough for forced selling to cascade. It would cap verdicts, never raise them, and the app would phrase it as a risk level (FIEA).
+
+**Why (the KOSPI 2026 episode, figures checked by web search 2026-12-25):** the KOSPI roughly doubled in the first half of 2026 on Samsung Electronics and SK Hynix, which together are more than half of the index. Margin loans passed ₩38 trillion in early June and peaked near ₩38.5 trillion in late June (KOFIA, as reported). Full circuit breakers fired on 8 and 10 June, and a sidecar on 5 June. The Bank of Korea raised its rate 0.25 points to 2.75% on 16 July, its first hike since January 2023. Margin debt had fallen to about ₩34–35 trillion by mid-July. Goldman Sachs estimated (as reported) that more than 1.2 million leveraged retail accounts got margin calls by 13 July, 320,000–360,000 of them liquidated. On 28 July the index fell more than 10% ("Black Tuesday"), with a sidecar and a 20-minute circuit breaker. **Not supported by any source found, so dropped:** "₩60 trillion before the crash" (contradicts the ₩38.5 trillion peak), a forced-liquidation ratio of 2.1% → 10.2%, and "35 sidecars and 7 circuit breakers by late June". The sources are news reports and blogs, not KOFIA or KRX primary data.
+
+**Signals and thresholds (first guesses from the archive, to be backtested before use):**
+
+| Signal | Warning | Data |
+|---|---|---|
+| Market-wide margin loans, growth over 90 days | above 20% | KRX / KOFIA (Korea), JPX 信用取引残高 (Japan, weekly), FINRA (US, monthly) |
+| Forced-liquidation ratio (forced sales ÷ margin outstanding) | above 3% elevated, above 7% critical | KRX daily; no direct JPX equivalent |
+| Leveraged-ETF share of daily volume | above 15% | exchange volume feeds |
+| Margin debt in the top 4 stocks | above 50% of the market's | exchange margin data by issue |
+| One stock's margin debt vs its free float | above 5% | JPX 銘柄別信用残 (Japan), FINRA Reg T (US) |
+| Central bank | first hike of a hiking cycle | BOJ, Fed, BoK |
+
+**Score (archive draft):** 0–10, starting at 5; +3 when forced liquidations are under 2% and margin growth under 10% in 90 days; −2 for forced liquidations of 3–7%, −4 above 7%; −2 for margin growth above 20% in 90 days; −1 during a hiking cycle; −1 when leveraged ETFs exceed 15% of volume. **Caps:** score under 3 → every BUY at most WAIT; the archive's "under 2 → every BUY and WAIT to AVOID" is **not** adopted, because AVOID is a judgement on the business, never on price or the market (§8.2).
+
+**Open before building:** Japan and the US have no daily forced-liquidation series like Korea's, so the score needs a Japan version built on JPX's weekly margin balances and margin ratios (信用倍率); thresholds need a backtest (§10.5 rules); placement is the market layer, next to the macro regime (§3.3 of CALCULATIONS).
+
+## 14. Not planned
+
+- **Portfolio builder** (`archive/docs_MASTER_PARAMETERS.md` module 4, from a BlackRock-style prompt: asset allocation, ETF and fund picks, rebalancing, glide paths, 401k and IRA accounts). Dropped 2026-12-25 (owner): naming funds and an allocation for a person is investment advice, which the app avoids (FIEA, 01 Requirements); the app judges single stocks and states risk against the user's own rules. The parts that fit already exist as the user's own limits (§10.3 step 5c: per stock, per sector, risk per position).

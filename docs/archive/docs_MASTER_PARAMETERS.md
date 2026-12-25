@@ -1,5 +1,7 @@
 # Investment App — Master Parameter Reference
 
+> **Superseded (2026-12-25).** Kept as background only. What still applies now lives in [ENGINE_SPEC.md](../ENGINE_SPEC.md) §6 (parameters), §13 (module 6, margin risk: planned, KOSPI figures checked and corrected) and §14 (module 4, portfolio builder: not planned); the Japan filter (module 5) as built is in [CALCULATIONS.md](../CALCULATIONS.md). Where this file disagrees with them, they win.
+
 > **Purpose:** This document defines all parameters the AI agent should evaluate, calculate, and surface for users. Organized by module. Each parameter is tagged with its status and data requirements.
 >
 > **Status tags:** `[CORE]` = must-have | `[NEEDS-LIVE-DATA]` = requires API feed | `[SUGGESTED]` = recommended addition | `[CRITICAL-GAP]` = missing, high priority
