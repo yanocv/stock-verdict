@@ -15,8 +15,23 @@ export interface AuthMail {
 
 export type AuthMailer = (mail: AuthMail) => Promise<void>;
 
-/** Local mailer: prints the link, so a developer can open it from the terminal. */
+/** "hana@example.com" → "h***@example.com": tells mails apart in a log without showing the address */
+export function maskAddress(address: string): string {
+  const at = address.lastIndexOf('@');
+  return at > 0 ? `${address[0]}***${address.slice(at)}` : '***';
+}
+
+/**
+ * Local mailer: prints the link, so a developer can open it from the
+ * terminal. In production it never prints the link, which carries a one-time
+ * token (anyone who can read the logs could use a reset link to take over the
+ * account): only the kind and a masked address.
+ */
 export const logMailer: AuthMailer = async (mail) => {
+  if (process.env.NODE_ENV === 'production') {
+    console.warn(`[auth] no email service: a ${mail.kind} mail for ${maskAddress(mail.to)} was not sent`);
+    return;
+  }
   console.warn(`[auth] no email service, open this link: ${mail.kind} for ${mail.to}: ${mail.url}`);
 };
 
