@@ -568,6 +568,18 @@ Display only: the page explains the rules of this document and changes nothing. 
 - Without the saved file the steps still show their rules, with a note instead of the example.
 - **Stock check's How it works tab** (same change): the same seven BUY checks with that stock's pass or fail and the number each looked at, how many fail, and a link "Read the full explanation" to the page. The checks are shown only when `gatesMatchVerdict` agrees with the verdict (always, while the split model is off). The tab's older text (score table, lens and model descriptions) is gone: the lens descriptions no longer matched the lens rules.
 
+### 7.4 Value measures (since 2026-12-25, ENGINE_SPEC §10.5 item 3, [`formulas/valueMeasures.ts`](../src/lib/formulas/valueMeasures.ts))
+
+Display only: a card on the stock check's Financials tab (`ValueMeasuresCard`, under Key metrics); no score, gate or fair value uses them until a backtest supports it (§10.5 rules). `valueMeasures` in the stock response (missing in data saved before 2026-12-25, then the card is hidden).
+
+- **Free cash flow yield** = free cash flow (§2, operating cash flow − capex) ÷ market value (price × shares).
+- **EV / operating profit** = (market value + total debt − cash, from the completed balance sheet) ÷ operating profit over 12 months (four quarters, else the latest year; `twelveMonths`). None when operating profit is zero or negative. It counts every debt on the group balance sheet, so a company with a finance arm looks dearer than its business is (Toyota 17.8 on 2026-12-25, with Toyota Financial Services' debt in).
+- Both are skipped for banks and insurers (debt is what they lend out) and when the statements are in another currency than the price (ADRs).
+- **Usual P/E** = the median of each fiscal year's P/E at its year end: the last close on or up to 10 days before the period end × today's shares ÷ that year's net income (Yahoo's annual rows have no EPS). Closes are split-adjusted, so splits don't break it; large buybacks since then make older years a few percent off. Years with a loss or no close are left out; at least **3** years (`PE_HISTORY_MIN_YEARS`), so 4 years with Yahoo's annual rows. **P/E vs its usual** = today's P/E ÷ usual − 1. Not for ADRs.
+- **P/B under 1** (Tokyo stocks): a note that the Tokyo Stock Exchange asks companies trading under book value to explain how they will raise it (March 2023 request), which can lead to higher dividends or buybacks.
+- **Live check, 2026-12-25:** Canon FCF yield 5.1%, EV/EBIT 10.5, usual P/E 11.5 (today 12.1, +5%); Astellas 9.9%, 10.0, usual 42.7 (today 12.5: past years' profits were low); Nippon Steel P/B 0.64 (note shown), usual P/E 8.3; MUFG usual P/E 11.9, no FCF yield or EV/EBIT; AAPL 2.7%, 32.0, usual 34.6; SoftBank Group negative FCF yield, no EV/EBIT, no usual P/E.
+- Not built: P/E against the sector (the sector bands already cover it in §6.2), and more than 4 years (EDINET's five-year table has net income, but no year-end prices before our 5-year price history).
+
 ---
 
 ## 8. Verdict log (database)

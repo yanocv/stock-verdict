@@ -101,7 +101,7 @@ The most important screen. The top part answers "what is the verdict and why"; e
 | Overview | AI summary (loads after the verdict) · Reasons for and against · Five-year record from the annual reports · Known events (AI research) · What moves this company · Three investor lenses (Buffett, Graham, Lynch) side by side · Key metrics (with Yahoo's figure where ours differs) · Japan 6 gates (Tokyo stocks) · Analyst consensus · Technical signals · DCF sensitivity |
 | Why this verdict | Step-by-step explanation of the scores and gates |
 | Chart | Price chart with moving averages |
-| Financials | Income statement, balance sheet, cash flow by year and quarter |
+| Financials | Key metrics · Value measures (FCF yield, EV / operating profit, usual P/E, P/B under 1 note; display only) · Income statement, balance sheet, cash flow by year and quarter |
 | Market and news | Market condition, upcoming economic and earnings dates, news |
 | How it works | How each score is calculated |
 
