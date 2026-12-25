@@ -100,7 +100,7 @@ A tela mais importante. A parte de cima responde "qual é o veredito e por quê"
 | Aba | Blocos |
 | --- | --- |
 | Visão geral | Resumo de IA (carrega após o veredito) · Motivos a favor e contra · Histórico de cinco anos dos relatórios anuais · Eventos conhecidos (pesquisa de IA) · O que move esta empresa · As três lentes (Buffett, Graham, Lynch) lado a lado · Indicadores principais (com o número do Yahoo quando o nosso difere) · Os 6 critérios do Japão (ações de Tóquio) · Consenso de analistas · Sinais técnicos · Sensibilidade do DCF |
-| Por que este veredito | Explicação passo a passo das notas e critérios |
+| Por que este veredito | Explicação passo a passo das notas e critérios · com o modelo dividido ativo: Qualidade, Valor e Expectativas, a pontuação geral combinada e cada critério que limitou o veredito |
 | Gráfico | Gráfico de preços com médias móveis |
 | Financeiro | Indicadores principais · Medidas de valor (rendimento do FCF, EV / lucro operacional, P/L habitual, nota de P/VP abaixo de 1; só exibição) · Demonstração de resultados, balanço e fluxo de caixa, por ano e trimestre |
 | Mercado e notícias | Condição do mercado, próximas datas econômicas e de resultados, notícias |
