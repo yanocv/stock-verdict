@@ -3,21 +3,23 @@ import type { PortfolioView } from '@/lib/portfolio/portfolioView';
 import type { DailyCheckSummary } from '@/lib/portfolio/runDailyCheck';
 import type { UserRules } from '@/lib/portfolio/dailyCheck';
 import type { Account } from '@/lib/db/portfolioStore';
+import { readJson } from '@/utils/apiError';
 
 const KEY = ['portfolio'] as const;
 
 /** GET /api/portfolio: the page data plus the automatic check, when one ran on this load. */
 export type PortfolioPayload = PortfolioView & { autoCheck: DailyCheckSummary | null };
 
+/**
+ * Calls the portfolio API. Every change goes as JSON (an empty object when
+ * there is nothing to send): the API refuses anything else (requestGuard).
+ * A refusal throws ApiError with the server's code; the page translates it.
+ */
 async function send<T>(url: string, method: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {throw new Error(data.error ?? `Request failed (${res.status})`);}
-  return data;
+  const res = await fetch(url, method === 'GET'
+    ? undefined
+    : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  return readJson<T>(res);
 }
 
 /** Positions with live prices, levels, rules and alerts (local only; see CALCULATIONS §11). */

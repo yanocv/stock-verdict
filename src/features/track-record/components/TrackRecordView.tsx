@@ -8,8 +8,10 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { TRACK_RULES } from '@/lib/track/evaluate';
+import { errorKey } from '@/utils/apiError';
 import { formatDateTime } from '@/utils/format';
 import { useTrackRecord } from '../hooks/useTrackRecord';
+import { TRACK_ERROR_KEYS } from '../constants';
 import { hasFinishedHold } from '../utils';
 import { CohortCard } from './CohortCard';
 import { TrackRecordHeader } from './TrackRecordHeader';
@@ -46,7 +48,7 @@ export function TrackRecordView() {
         <div className="flex min-w-0 flex-col gap-6">
           {error && (
             <Alert variant="error" title={t('trErrorTitle')} action={<Button size="sm" variant="outline" onClick={() => refetch()}>{t('errorPageRetry')}</Button>}>
-              {t('trError', { message: error.message })}
+              {t('trError', { message: t(errorKey(error, TRACK_ERROR_KEYS)) })}
             </Alert>
           )}
           {data?.benchmarkMissing && <Alert variant="warning">{t('trNoBenchmark')}</Alert>}
