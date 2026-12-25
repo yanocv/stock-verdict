@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | 01 Requirements Definition |
-| Version | 1.2 |
-| Updated | 2026-12-12 |
+| Version | 1.3 |
+| Updated | 2026-12-25 |
 | Owner | Hayato Yano (PM) |
 
 ## 1. Overview
@@ -50,9 +50,12 @@ Requirements are grouped by feature area. Each shows who can use it and the rele
 
 | Requirement | Role | Phase |
 |---|---|---|
-| Users can sign up with email and password, or with a Google account | Not logged in | 2 |
+| Users can sign up and log in with email and password, or with a Google account. No other login methods at launch: Apple comes only with a native iPhone app (phase 4), LINE may be added later | Not logged in | 2 |
 | Users verify their email address before first login | Not logged in | 2 |
 | Users can log in and log out | All | 2 |
+| Members stay logged in for 30 days after their last visit; each visit starts the 30 days again. There is no "keep me logged in" checkbox | Member | 2 |
+| Members can log out on all devices at once | Member | 2 |
+| Members confirm their password (Google members: log in with Google again) before changing their email or password, or deleting their account | Member | 2 |
 | Users can reset a forgotten password by email | Not logged in | 2 |
 | Members can change their profile, email, password and language | Member | 2 |
 | Members can delete their account and all their data | Member | 2 |
@@ -111,6 +114,7 @@ Requirements are grouped by feature area. Each shows who can use it and the rele
 |---|---|---|
 | Members can set alerts on price (above or below a level), verdict change and earnings date | Member | 2 |
 | Members can see, edit and delete all their alerts in one place | Member | 2 |
+| Alerts are checked once after each market close (Tokyo 15:30 JST, New York 16:00 ET) by a scheduled run for every member, whether or not they open the app. Every alert, including price levels, is judged on the closing price; there are no checks during market hours | Member | 2 |
 | Triggered alerts are shown in the app | Member | 2 |
 | Triggered alerts are also sent by email | Member | 3 |
 
@@ -120,12 +124,13 @@ Each member can tune how KabuCheck judges stocks. People who are not logged in, 
 
 | Requirement | Role | Phase |
 |---|---|---|
-| Members can change the weight of each score dimension (valuation, financials, health, technical, macro, news) | Member | 2 |
-| Members can change the verdict thresholds and gate values, for example the BUY score or the minimum margin of safety | Member | 2 |
-| Members can add their own formulas from the available metrics and include them in the score | Member | 2 |
+| Members can change the weight of each score dimension (valuation, financials, health, technical, macro, news). Each weight is 0–50%, and together they add up to 100% | Member | 2 |
+| Members can change the verdict gate values within safe ranges: BUY quality 4–8, BUY valuation 6–10, reward-to-risk 1.5–4 (to 1), AVOID quality 2–4 | Member | 2 |
+| Members can add their own rule-style formulas: a metric from a fixed list, an operator (≥, ≤, >, <, between), a value and −2 to +2 points, for example "dividend yield ≥ 3% → +1". Together they move the 0–10 score by at most ±2. They never change the gates, so a formula cannot turn a stock with a data warning or a weak business into a BUY. Missing data scores 0 points. There are no free-form expressions | Member | 3 |
 | Members can preview how a change affects the verdict of a chosen stock before saving | Member | 2 |
 | Members can reset any setting, or all settings, to the default | Member | 2 |
 | Each verdict shows which settings differ from the default | Member | 2 |
+| A verdict made with a member's own settings or formulas is labelled as theirs, and KabuCheck's default verdict is shown next to it | Member | 2 |
 
 ### 3-9. Investment rules and history
 
@@ -142,6 +147,17 @@ Each member can tune how KabuCheck judges stocks. People who are not logged in, 
 | Anyone can read how the verdict works in plain words, with a worked example on a real stock and, on request, the formulas | All | 1 |
 | Anyone can see how past BUY verdicts performed against TOPIX, judged by rules fixed in advance | All | 3 |
 | Users can read the terms of use and the privacy policy, and must accept them when signing up | All | 2 |
+
+### 3-11. Member limits
+
+| Item | Limit per member |
+| --- | --- |
+| Watchlist | 50 stocks |
+| Holdings | 50 |
+| Alerts | 50 |
+| Custom formulas | 5 |
+
+The lists show how many are used ("12 of 50"). Trying to add more than the limit shows a message saying what to remove. The limits keep the scheduled check within the data and AI budgets, and can be raised later.
 
 ## 4. Data managed
 
@@ -181,7 +197,7 @@ External data sources: Yahoo Finance (prices, financials, news, events) and EDIN
 
 | Area | Requirement |
 | --- | --- |
-| Authentication | Passwords are stored hashed. Google login uses OAuth. Sessions expire after a period of inactivity |
+| Authentication | Passwords are stored hashed. Google login uses OAuth. Sessions end after 30 days without a visit. Members can log out on all devices. Changing the email or password, or deleting the account, needs the password again (section 3-1) |
 | Authorization | Members can see and change only their own data and settings |
 | Secrets | API keys and credentials are kept only on the server and never exposed to the browser or the code repository |
 | Data protection | All traffic uses HTTPS. Personal data is deleted when the member deletes their account |
@@ -195,8 +211,8 @@ The service is released in four phases. Each phase is usable on its own and buil
 | Phase | Name | Contents |
 | --- | --- | --- |
 | 1 | Core analysis | Stock check, market overview, Nikkei screener, profit simulator, AI summary, three languages, desktop and mobile layouts |
-| 2 | Accounts and personal features | Sign-up and login, My Page, watchlist, portfolio, alerts in the app, investment rules, verdict history, custom analysis settings |
-| 3 | Advanced analysis | Email alerts, "priced in" detection, early-warning signals, advice on existing holdings (hold, add, reduce, exit), 10-year business durability check, performance tracking against TOPIX |
+| 2 | Accounts and personal features | Sign-up and login, My Page, watchlist, portfolio, alerts in the app checked after each close, investment rules, verdict history, custom weights and gate values |
+| 3 | Advanced analysis | Email alerts, custom formulas, "priced in" detection, early-warning signals, advice on existing holdings (hold, add, reduce, exit), 10-year business durability check, performance tracking against TOPIX |
 | 4 | Mobile app | Native iOS and Android apps with push notifications |
 
 ## 8. Out of scope
@@ -204,7 +220,7 @@ The service is released in four phases. Each phase is usable on its own and buil
 - Buying or selling shares, and any connection to a broker.
 - Personalised financial advice. Verdicts describe data and do not instruct users to trade.
 - Markets other than Japan and the US.
-- Real-time intraday prices and trading signals.
+- Real-time intraday prices, alerts during market hours and trading signals.
 - Paid plans and billing.
 
 ## 9. Related documents
@@ -228,3 +244,13 @@ This document defines what the service must do. The documents below define how, 
 ## 10. Open issues
 
 Open issues and decisions are tracked in [GitHub Issues](https://github.com/yanocv/stock-verdict/issues?q=label%3Arequirements) with the label `requirements`.
+
+Decided (owner, 2026-12-25):
+
+| Issue | Decision | Section |
+| --- | --- | --- |
+| [#9](https://github.com/yanocv/stock-verdict/issues/9) Login methods | Email and password, and Google | 3-1 |
+| [#10](https://github.com/yanocv/stock-verdict/issues/10) Session length | 30 days after the last visit, no checkbox; log out on all devices; password again for sensitive changes | 3-1, 6 |
+| [#11](https://github.com/yanocv/stock-verdict/issues/11) Custom formulas and ranges | Weights and gate values within safe ranges first (phase 2), then rule-style formulas (phase 3); no free-form expressions | 3-8 |
+| [#13](https://github.com/yanocv/stock-verdict/issues/13) Member limits | 50 watchlist / 50 holdings / 50 alerts / 5 formulas | 3-11 |
+| [#14](https://github.com/yanocv/stock-verdict/issues/14) Alert timing | Once after each close, on a schedule; no checks during market hours | 3-7 |
