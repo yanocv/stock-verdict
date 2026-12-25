@@ -1,3 +1,4 @@
+import 'server-only';
 import { loadDatabaseUrl, openDatabase, type Db } from './client';
 import { createVerdictLog, type VerdictLog } from './verdictLog';
 import { createResearchStore, type ResearchStore } from './researchStore';

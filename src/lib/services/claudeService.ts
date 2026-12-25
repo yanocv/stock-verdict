@@ -1,3 +1,4 @@
+import 'server-only';
 import type { StockOverview, FinancialMetrics, Verdict, MacroData, NewsArticle } from '@/types';
 
 // Uses Anthropic REST API directly via fetch — no SDK dependency required.
