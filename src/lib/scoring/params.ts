@@ -319,6 +319,12 @@ export interface EngineParams {
     dataConfidenceCap: number;
     /** Gate 1: a Japan ROE hard fail is AVOID only when the five-year median ROE (decimal, annual reports) is under this; otherwise at most WAIT */
     lowRoeMedian: number;
+    /**
+     * Gate 5 (step 8): Expectations at or above this → at most WAIT ("the price
+     * already assumes good news"). 8.5 proposed 2026-12-25 from the split report
+     * (11 of 225 stocks reach it, 79 sit at 8 or more; it caps none of today's BUYs)
+     */
+    expectationsCap: number;
     /** Expectations score steps (0–10, start 5; high = the price already assumes good news) */
     expectations: {
       /** Market's implied growth above the model's by ≥ big (decimal): +bigPoints; ≥ small: +smallPoints. Below by the same: −bigDown / −smallDown */
@@ -475,6 +481,7 @@ export const DEFAULT_ENGINE_PARAMS: EngineParams = {
     dataMaxMissing: 3,
     dataConfidenceCap: 50,
     lowRoeMedian: 0.03,
+    expectationsCap: 8.5,
     expectations: {
       gapBig: 0.06,
       gapSmall: 0.03,

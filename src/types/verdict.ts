@@ -81,7 +81,7 @@ export interface Verdict {
 /** One gate that capped the verdict (ENGINE_SPEC §3): "BUY → WAIT because …" */
 export interface VerdictCap {
   /** Gate number from ENGINE_SPEC §3 ('1b' for the Japan valuation hard fail) */
-  gate: '0' | '1' | '1b' | '2' | '3' | '6' | 'durability' | 'data';
+  gate: '0' | '1' | '1b' | '2' | '3' | '5' | '6' | 'durability' | 'data';
   /** Highest verdict the gate allows */
   to: 'WAIT' | 'AVOID';
   reason: string;

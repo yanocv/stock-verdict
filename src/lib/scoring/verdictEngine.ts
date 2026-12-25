@@ -434,6 +434,8 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   ];
   const gate0Missing = gate0Inputs.filter(([, v]) => v === null).map(([n]) => n);
   const gate0FcfMissing = !financialCompany && financials.freeCashFlow === null;
+  // Gate 5 (step 8, split model only): the price already assumes good news → at most WAIT
+  const failsExpectations = expectations !== null && expectations >= p.split.expectationsCap;
   const failsDataGate = splitOn && (gate0FcfMissing || gate0Missing.length >= p.split.dataMaxMissing);
   const rawConfidence = Math.round(
     Math.max(
@@ -531,6 +533,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
     if (!priceOk) {caps.push({ gate: '3', to: 'WAIT', reason: `Value ${scores.valuation.toFixed(1)} is below ${g.valueBuyMin}` });}
     else if (displayFairValue === null) {caps.push({ gate: '3', to: 'WAIT', reason: 'No reliable fair value' });}
     else if (aboveBuyBelow) {caps.push({ gate: '3', to: 'WAIT', reason: 'Price is above Buy Below' });}
+    if (failsExpectations) {caps.push({ gate: '5', to: 'WAIT', reason: `Expectations ${expectations?.toFixed(1)} of 10: the price already assumes good news` });}
     if (failsRewardToRisk) {caps.push({ gate: '6', to: 'WAIT', reason: `Upside vs downside ${rewardToRisk?.toFixed(1)} : 1 is below ${p.verdict.minRewardToRisk} : 1` });}
     if (failsDurability) {caps.push({ gate: 'durability', to: 'WAIT', reason: `Lost money in ${durability.lossYears} of the last ${durability.judgedYears} years` });}
     if (allWarnings.length > 0) {caps.push({ gate: 'data', to: 'WAIT', reason: 'A figure looks wrong and needs checking' });}
@@ -539,7 +542,7 @@ export function generateVerdict(params: VerdictEngineParams): Verdict {
   const recommendation: VerdictRecommendation =
     quality < g.weakQualityMax || hardAvoid
       ? 'AVOID'
-      : passesBuyGates && !blockedByData && !failsDataGate && japanPriceFails.length === 0
+      : passesBuyGates && !blockedByData && !failsDataGate && !failsExpectations && japanPriceFails.length === 0
         ? 'BUY'
         : 'WAIT';
   // Falling knife (5c step 3): price under both its 50- and 200-day averages.

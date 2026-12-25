@@ -916,6 +916,18 @@ describe('split model (step 7, behind split.enabled)', () => {
     expect(r.scores.overall).toBe(s.overall);
   });
 
+  it('gate 5: Expectations at or above split.expectationsCap → WAIT ("already assumes good news")', () => {
+    // The clean stock scores Expectations 5: a cap of 5 trips, the default 8.5 doesn't
+    const capAt5 = { ...SPLIT, split: { ...SPLIT.split, expectationsCap: 5 } };
+    const r = generateVerdict({ ...base, japanGates: [1, 2, 3, 4, 5, 6].map(pass), engineParams: capAt5 });
+    expect(r.recommendation).toBe('WAIT');
+    expect(r.caps).toEqual([{ gate: '5', to: 'WAIT', reason: 'Expectations 5.0 of 10: the price already assumes good news' }]);
+    expect(DEFAULT_ENGINE_PARAMS.split.expectationsCap).toBe(8.5);
+    // Off by default: the same cap does nothing while split.enabled is false
+    const off = { ...capAt5, split: { ...capAt5.split, enabled: false } };
+    expect(generateVerdict({ ...base, engineParams: off }).recommendation).toBe('BUY');
+  });
+
   it('gate 0: missing free cash flow → WAIT at best, confidence ≤ 50', () => {
     const r = generateVerdict({ ...base, financials: { ...strongMetrics, freeCashFlow: null }, engineParams: SPLIT });
     expect(r.recommendation).toBe('WAIT');
