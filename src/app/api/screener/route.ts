@@ -37,7 +37,7 @@ function sleep(ms: number) {
 async function processTicker(ticker: string, name: string, sector: string, market: MarketInputs): Promise<ScreenerResult> {
   const inputs = await fetchStockInputs(ticker);
   const analysis = await analyzeStock(ticker, inputs, market, { research: 'saved', sectorHint: sector });
-  logVerdict(analysis, 'screener');
+  await logVerdict(analysis, 'screener');
   return screenerRow(ticker, name, sector, analysis);
 }
 
