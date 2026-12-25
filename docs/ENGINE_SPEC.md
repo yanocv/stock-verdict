@@ -472,7 +472,36 @@ From `archive/docs_MASTER_PARAMETERS.md` module 6 (owner approved the move, 2026
 
 **Score (archive draft):** 0–10, starting at 5; +3 when forced liquidations are under 2% and margin growth under 10% in 90 days; −2 for forced liquidations of 3–7%, −4 above 7%; −2 for margin growth above 20% in 90 days; −1 during a hiking cycle; −1 when leveraged ETFs exceed 15% of volume. **Caps:** score under 3 → every BUY at most WAIT; the archive's "under 2 → every BUY and WAIT to AVOID" is **not** adopted, because AVOID is a judgement on the business, never on price or the market (§8.2).
 
-**Open before building:** Japan and the US have no daily forced-liquidation series like Korea's, so the score needs a Japan version built on JPX's weekly margin balances and margin ratios (信用倍率); thresholds need a backtest (§10.5 rules); placement is the market layer, next to the macro regime (§3.3 of CALCULATIONS).
+**Open before building:** Japan and the US have no daily forced-liquidation series like Korea's, so the score needs a Japan version (below); thresholds need a backtest (§10.5 rules); placement is the market layer, next to the macro regime (§3.3 of CALCULATIONS).
+
+### 13.1 Japan version (research 2026-12-25, Claude; proposal, not approved)
+
+**Data (checked by web search 2026-12-25):**
+
+| Source | What | When | Access |
+|---|---|---|---|
+| JPX 信用取引残高等 ([margin statistics](https://www.jpx.co.jp/markets/statistics-equities/margin/05.html)) | Market-wide margin buying and selling balances, Tokyo + Nagoya (二市場), customers and proprietary, in shares and yen | Weekly, as of Friday, published the 2nd business day (usually Tuesday) about 16:00 JST | Free, PDF |
+| JPX 銘柄別信用取引週末残高 | The same per stock | Weekly; JPX announced daily publication for all stocks, with yen amounts, from **2026-09-28** ([notice](https://www.jpx.co.jp/corporate/news/news-releases/6020/20250822-01.html)); not yet confirmed that it started | Free, PDF (Excel announced with the daily change) |
+| J-Quants API `/v2/markets/margin-interest` ([spec](https://jpx-jquants.com/en/spec/mkt-margin-int)) | Per-stock margin balances, daily since 2026-09-28 (was weekly) | Daily | Margin data appears to be in the **Light plan (¥1,650 a month)**, not the free plan (which also has a 12-week delay); to confirm |
+| 信用評価損益率 (margin buyers' unrealised gain or loss on their positions) | Market-wide, Tokyo + Nagoya | Weekly | **Not a JPX statistic**: brokers compute and publish it ([Matsui](https://www.matsui.co.jp/market/stock/netstock-info/rate/)); we can't calculate it from balances alone |
+| JPX margin restrictions (日々公表銘柄, 増担保規制) | Stocks the exchange flags for heavy margin use, or for which it raises the margin deposit | Daily notices | Free; a direct per-stock risk flag |
+
+**Draft signals** (Claude's first guesses, every threshold to be backtested before use):
+
+1. **Market: margin buying growth.** Yen margin buying balance (二市場) up more than 20% over 13 weeks (the 90 days of §13's table) → warning. Weekly JPX PDF.
+2. **Market: buyers already deep in loss.** Brokers read a 信用評価損益率 near 0% as froth and −20% as a bottom (selling exhausted); margin calls start somewhere between −10% (Nomura) and −20% (Matsui), depending on the broker's deposit rules. A cascade risk is a high balance with the ratio falling fast: down more than 8 points in 4 weeks while the balance is still near its high. Needs a broker's series, so it waits on a source we may use.
+3. **Stock: margin buying vs free float** above 5% (§13's table), and the stock's own buy-to-sell ratio (信用倍率). Per-stock JPX data.
+4. **Stock: exchange flag.** On JPX's daily-publication or higher-deposit list → a "margin risk" note on the card. Free, daily, no threshold to tune: the simplest first step.
+
+**Proposed order:** (a) the exchange flag as a display-only note (no backtest needed, it is the exchange's own judgement); (b) market-wide margin growth from the weekly PDF, display only, with history collected from the PDFs for a backtest; (c) a cap on BUYs only after (b) passes the §10.5 rules. Signal 2 only if a usable series is found.
+
+**Where the lists are** (checked 2026-12-25): JPX publishes both as plain HTML tables, [日々公表銘柄](https://www.jpx.co.jp/markets/equities/margin-daily/index.html) (name, code, date designated; ※ when a restriction also applies) and [信用取引に関する規制](https://www.jpx.co.jp/markets/equities/margin-reg/index.html) (name, code, date, the measure, e.g. margin deposit at least 50%, 20% in cash, and the criterion). On 2026-12-25 they held 22 and 5 stocks, all small caps, none in the Nikkei 225. The market-wide history is also on the site as Excel (`mtcurrent_hist.xlsx`).
+
+**Blocked by JPX's terms of use** ([サイトのご利用上の注意](https://www.jpx.co.jp/term-of-use/index.html), read 2026-12-25): without JPX's permission, the site's information may not be reused or redistributed for any purpose, paid or free, including data collection for commercial use. So steps (a) and (b) can't read jpx.co.jp: they need JPX's permission or a licensed source. J-Quants is JPX's own data service, but whether its terms allow showing the figures in a public app must be checked before it is used. **Not built.**
+
+**Related, found in the same terms:** TOPIX and the other JPX indices are JPX Market Innovation & Research's property; showing them on a website ("ホームページ等に掲載") may need a license fee, while using them yourself as a market indicator needs none. The app shows TOPIX on Home (markets card) and uses 1306.T and TOPIX in the track record and the comparisons. The Nikkei 225 is Nikkei Inc.'s, with its own rights. To check before the site goes public (owner, with JPX and Nikkei if needed).
+
+**Owner decisions needed:** whether to ask JPX for permission or use a licensed source (J-Quants Light, ¥1,650 a month, terms to check for display in the app); whether step (a) is wanted on the card; how to handle the TOPIX and Nikkei 225 display rights.
 
 ## 14. Not planned
 
