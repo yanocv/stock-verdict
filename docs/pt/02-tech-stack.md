@@ -88,7 +88,7 @@ Ordem do trabalho:
 
 | Área | Ferramenta | Detalhes |
 | --- | --- | --- |
-| Testes | Vitest 5.1 + Testing Library | 1.094 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas e as rotas da API. A cobertura é medida sobre todo o `src/`, com um piso que a CI exige (`vitest.config.mts`) |
+| Testes | Vitest 5.1 + Testing Library | 1.103 testes ao lado do código, incluindo números conferidos à mão com os relatórios de resultados das empresas e as rotas da API. A cobertura é medida sobre todo o `src/`, com um piso que a CI exige (`vitest.config.mts`) |
 | Testes de ponta a ponta | Playwright 1.66 (Chromium) | Os fluxos principais num navegador real contra um build de produção (`npm run test:e2e`, testes em `e2e/`): Início, análise da ação, screener, Como funciona, simulador, 404, idiomas, modo escuro, sem rolagem lateral em 390 / 1440 px. Toda chamada à API é respondida com os dados de demonstração salvos, sem Yahoo nem IA ao vivo; um erro no console ou aviso de hidratação reprova o teste |
 | Lint e formatação | ESLint 9.39, Prettier 3.10 | 0 erros, 0 avisos. Regras exigem chaves, imports só de tipo, igualdade estrita e nada de `any` |
 | Integração contínua | GitHub Actions | A cada push e pull request: instalação, uma verificação de que nenhum alerta alto ou crítico afeta os pacotes que o site usa (`npm audit`), lint, verificação de tipos, testes, cobertura com seu piso e depois os testes de ponta a ponta (relatório e traces guardados quando um falha). Token só de leitura; actions fixadas por commit. O Dependabot propõe atualizações de pacotes e actions toda segunda-feira |
