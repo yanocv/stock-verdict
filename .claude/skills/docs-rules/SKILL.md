@@ -25,6 +25,7 @@ Go through every item. A change that affects a result isn't done until the docs 
 
 ## 4. Live verdicts
 - If the change can alter verdicts or fair values: run `/snapshot` before and after (the owner triggers it, or ask), and list every verdict change by name so the owner can check real tickers.
+- If it can alter a verdict through code rather than a number in `params.ts` (a formula, a gate, a data rule): set `rulesVersion` in `DEFAULT_ENGINE_PARAMS` to today's date (a second change on the same day adds a letter), so it counts as a new engine version in the track record (CALCULATIONS §8).
 - Say plainly when a change does *not* alter verdicts.
 
 ## 5. Git
