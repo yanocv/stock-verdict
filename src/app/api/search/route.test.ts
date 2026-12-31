@@ -42,6 +42,20 @@ describe('GET /api/search', () => {
     expect(await ask('toyota')).toEqual(['7203.T', '8015.T']);
   });
 
+  it('answers Japanese text from the Japanese names, without asking Yahoo (it refuses such text) or counting it toward the limit', async () => {
+    mocks.search.mockResolvedValue({ quotes: [quote('TM')] });
+    const res = await GET(new NextRequest(`http://localhost:3000/api/search?q=${encodeURIComponent('トヨタ')}`, { headers: { 'x-real-ip': '203.0.113.70' } }));
+    expect(await res.json()).toEqual([
+      { ticker: '7203.T', name: 'トヨタ自動車', exchange: 'Tokyo Stock Exchange', type: 'EQUITY' },
+      { ticker: '8015.T', name: '豊田通商', exchange: 'Tokyo Stock Exchange', type: 'EQUITY' },
+    ]);
+    for (let i = 0; i < 60; i++) {
+      await ask('三菱', '203.0.113.70');
+    }
+    expect(mocks.search).not.toHaveBeenCalled();
+    expect(await ask('toyota', '203.0.113.70')).toEqual(['7203.T', '8015.T', 'TM']);
+  });
+
   it('gives nothing for an empty search and asks Yahoo nothing', async () => {
     expect(await ask('   ')).toEqual([]);
     expect(mocks.search).not.toHaveBeenCalled();

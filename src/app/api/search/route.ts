@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import YahooFinance from 'yahoo-finance2';
 import { withTimeout } from '@/lib/demo/savedData';
 import { clientIp, createRateLimit } from '@/lib/rateLimit';
-import { rankSuggestions, type SearchSuggestion } from '@/lib/search/suggestions';
+import { hasJapaneseScript, rankSuggestions, type SearchSuggestion } from '@/lib/search/suggestions';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -33,13 +33,18 @@ function fromYahoo(quotes: any[]): SearchSuggestion[] {
  * text is NFKC-normalised (full-width ７２０３ → 7203) and cut to 64
  * characters; none when it is empty. When Yahoo is slow or fails, or the
  * address searched too often (Yahoo isn't asked then), the list holds only
- * the Nikkei 225 matches.
+ * the Nikkei 225 matches. Japanese text (トヨタ, 三菱) is answered from the
+ * Nikkei 225's Japanese names alone: Yahoo refuses it, so it isn't asked and
+ * the search doesn't count toward the limit.
  */
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get('q') ?? '').normalize('NFKC').trim().slice(0, MAX_QUERY_LENGTH);
 
   if (q.length < 1) {
     return NextResponse.json([] as SearchSuggestion[]);
+  }
+  if (hasJapaneseScript(q)) {
+    return NextResponse.json(rankSuggestions(q, []));
   }
   if (!limit.hit(clientIp(request.headers)).ok) {
     return NextResponse.json(rankSuggestions(q, []));
