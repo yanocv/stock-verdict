@@ -3,11 +3,11 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Badge } from '@/components/ui/badge';
 import { lensInfo, SCORE_DIMENSIONS } from '@/features/verdict/constants';
 import { verdictSummary } from '@/features/verdict/utils';
 import { VerdictBadge, useVerdictWord } from '@/features/verdict/components/VerdictBadge';
 import type { ExplainedRules, WorkedExample } from '@/lib/explain/workedExample';
+import { exitPlanApplies } from '@/utils/exitPlan';
 import { DASH, formatBigMoney, formatMoney, formatRatio, formatSignedRatio } from '@/utils/format';
 import { fixed, officialGap, pct, weightBar } from '../utils';
 import { BuyChecksList } from './BuyChecksList';
@@ -240,8 +240,6 @@ export function FairValueStep(p: StepProps & { n: number }) {
 export function ExitStep(p: StepProps & { n: number }) {
   const t = useTranslations('common');
   const xp = p.rules.exitPlan;
-  const reached = (price: number, level: number) =>
-    price >= level ? <Badge variant="buy" className="ml-1.5 rounded-sm font-medium">{t('exitReachedBadge')}</Badge> : null;
   return (
     <StepSection
       id="exit-plan"
@@ -258,10 +256,14 @@ export function ExitStep(p: StepProps & { n: number }) {
           {(e) =>
             e.exit ? (
               <>
-                <ExampleRow label={t('exitTp1Label', { share: pct(xp.firstShare) })} value={<>{money(e, e.exit.takeProfit1)}{reached(e.price, e.exit.takeProfit1)}</>} />
-                <ExampleRow label={t('exitTp2Label', { step: pct(xp.secondStepAbove), share: pct(xp.secondShareOfRest) })} value={<>{money(e, e.exit.takeProfit2)}{reached(e.price, e.exit.takeProfit2)}</>} />
+                <ExampleRow label={t('exitTp1Label', { share: pct(xp.firstShare) })} value={money(e, e.exit.takeProfit1)} />
+                <ExampleRow label={t('exitTp2Label', { step: pct(xp.secondStepAbove), share: pct(xp.secondShareOfRest) })} value={money(e, e.exit.takeProfit2)} />
                 <ExampleRow label={t('exitRestLabel')} value={t('exitRestValue')} />
                 <ExampleRow label={t('exitStopLabel', { pct: pct(p.rules.stopLossPct) })} value={money(e, e.exit.stopLoss)} tone="down" />
+                {/* The levels stay to show the formula; the note says they don't fit a buy at this price (CALCULATIONS §6.5a) */}
+                {!exitPlanApplies(e.exit, e.price) && (
+                  <p className="py-2.5 text-note text-muted-foreground">{t('exitNotApplicable', { value: money(e, e.exit.takeProfit1) })}</p>
+                )}
               </>
             ) : (
               <p className="py-2.5 text-note text-muted-foreground">{t('hiwGateNoValue')}</p>
