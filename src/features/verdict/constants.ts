@@ -74,7 +74,6 @@ export const NO_VALUE_TEXT: Record<NoValueReason, string> = {
   'currency-mismatch': 'noValueCurrency',
   'non-operating-earnings': 'noValueNonOperating',
   'no-profit-or-cash': 'noValueNoProfit',
-  'debt-exceeds-value': 'noValueDebt',
   'roe-too-low': 'noValueRoe',
   'missing-data': 'noValueMissing',
 };

@@ -53,7 +53,6 @@ export interface FairValueEstimate {
  * - 'currency-mismatch': statements and price in different currencies (ADRs)
  * - 'non-operating-earnings': profit comes from outside operations (SoftBank)
  * - 'no-profit-or-cash': no positive earnings and no positive average free cash flow
- * - 'debt-exceeds-value': net debt is larger than the value of the cash flows
  * - 'roe-too-low': bank whose return on equity doesn't exceed long-run growth
  * - 'missing-data': shares, equity or ROE missing
  */
@@ -61,7 +60,6 @@ export type NoValueReason =
   | 'currency-mismatch'
   | 'non-operating-earnings'
   | 'no-profit-or-cash'
-  | 'debt-exceeds-value'
   | 'roe-too-low'
   | 'missing-data';
 
@@ -193,14 +191,10 @@ export function estimateFairValue(input: {
   } else {
     method = dcf.cashFlowBasis === 'earnings' ? 'dcf-earnings' : dcf.cashFlowBasis === 'fcf' ? 'dcf-fcf' : null;
     modelValue = dcf.baseCase;
-    // No cash-flow base: loss-making and no positive average FCF. With a
-    // base but no value: net debt is larger than the discounted cash flows.
-    noValueReason =
-      dcf.cashFlowBasis == null
-        ? 'no-profit-or-cash'
-        : overview.sharesOutstanding > 0
-          ? 'debt-exceeds-value'
-          : 'missing-data';
+    // No cash-flow base: loss-making and no positive average FCF. A base
+    // always has a value now that debt isn't subtracted (CALCULATIONS §5.4),
+    // unless the share count is missing.
+    noValueReason = dcf.cashFlowBasis == null ? 'no-profit-or-cash' : 'missing-data';
     bearModel = gridValue(dcf.sensitivityTable, BEAR_CELL);
     bullModel = gridValue(dcf.sensitivityTable, BULL_CELL);
   }
