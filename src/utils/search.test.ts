@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchSuggestion } from '@/lib/search/suggestions';
-import { defaultPickIdx, displayTicker, invalidSearchChar, isExactTicker, pickSearch } from './search';
+import { defaultPickIdx, displayTicker, invalidSearchChar, isExactTicker, japaneseKey, pickSearch } from './search';
 
 const toyota: SearchSuggestion = { ticker: '7203.T', name: 'Toyota Motor Corporation', exchange: 'Tokyo', type: 'EQUITY' };
 const hino: SearchSuggestion = { ticker: '7205.T', name: 'Hino Motors', exchange: 'Tokyo', type: 'EQUITY' };
@@ -31,6 +31,26 @@ describe('isExactTicker', () => {
     expect(isExactTicker('AAP', 'AAPL')).toBe(false);
     expect(isExactTicker('720', '7203.T')).toBe(false);
     expect(isExactTicker('Toyota', '7203.T')).toBe(false);
+  });
+});
+
+describe('japaneseKey', () => {
+  it('reads hiragana as katakana, half- and full-width alike, small kana as full-size', () => {
+    expect(japaneseKey('とよた')).toBe('トヨタ');
+    expect(japaneseKey('ﾄﾖﾀ')).toBe('トヨタ');
+    expect(japaneseKey('きゃのん')).toBe(japaneseKey('キヤノン'));
+    expect(japaneseKey('ＵＦＪ')).toBe('ufj');
+  });
+
+  it('spells out repeat marks and uses the common form of variant kanji', () => {
+    expect(japaneseKey('いすゞ')).toBe('イスズ');
+    expect(japaneseKey('髙島屋')).toBe('高島屋');
+  });
+
+  it('drops ー, spaces and punctuation', () => {
+    expect(japaneseKey('三菱UFJフィナンシャル・グループ')).toBe('三菱ufjフイナンシヤルグルプ');
+    expect(japaneseKey('セブン&アイ')).toBe('セブンアイ');
+    expect(japaneseKey('ー ・')).toBe('');
   });
 });
 
