@@ -8,7 +8,8 @@ export interface JapaneseName {
 
 /**
  * The Nikkei 225 companies' names in Japanese and their readings, for the
- * search boxes (CALCULATIONS §1.3).
+ * search boxes (CALCULATIONS §1.3), the names a page in Japanese shows and the
+ * screener's filter (§7.6).
  *
  * Source: EDINET's company list (EDINETコードリスト, `Edinetcode.zip` on the
  * EDINET site of the Financial Services Agency: 提出者名 and 提出者名（ヨミ）),
@@ -17,8 +18,8 @@ export interface JapaneseName {
  * (カブシキガイシャ). Keep it in step with `NIKKEI_UNIVERSE`: when Nikkei's
  * April or October review changes the list, add the new companies from the
  * same file, found by 証券コード (code + 0: 72030) (a test fails until every
- * company has an entry). Server only: the list in the browser
- * (`nikkeiUniverse.ts`) stays English.
+ * company has an entry). Also sent to the browser, like `nikkeiUniverse.ts`
+ * (about 4 KB gzipped).
  */
 export const JAPANESE_NAMES: Readonly<Record<string, JapaneseName>> = {
   '1332.T': { name: 'ニッスイ', reading: 'ニッスイ' },
@@ -247,3 +248,9 @@ export const JAPANESE_NAMES: Readonly<Record<string, JapaneseName>> = {
   '9983.T': { name: 'ファーストリテイリング', reading: 'ファーストリテイリング' },
   '9984.T': { name: 'ソフトバンクグループ', reading: 'ソフトバンクグループ' },
 };
+
+/** A Nikkei 225 company's Japanese name and reading by its ticker (7203.T), or null for any other ticker */
+export function japaneseNameOf(ticker: string): JapaneseName | null {
+  const key = ticker.trim().toUpperCase();
+  return (Object.hasOwn(JAPANESE_NAMES, key) && JAPANESE_NAMES[key]) || null;
+}
