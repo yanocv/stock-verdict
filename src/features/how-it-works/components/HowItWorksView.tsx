@@ -7,7 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { EXTERNAL_LINKS } from '@/constants/routes';
-import { displayTicker } from '@/features/stock/utils';
+import { displayTicker } from '@/utils/search';
 import type { ExplainedRules, WorkedExample } from '@/lib/explain/workedExample';
 import { StepsMenu } from './StepsMenu';
 import { ConfidenceStep, ExitStep, FairValueStep, GatesStep, LensesStep, ScoresStep, SettingsStep, SourcesStep, type StepProps } from './Steps';

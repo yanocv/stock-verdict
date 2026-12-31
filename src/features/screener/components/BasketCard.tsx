@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { displayTicker } from '@/features/stock/utils';
+import { displayTicker } from '@/utils/search';
 import { ROUTES, stockHref } from '@/constants/routes';
 import { LOCAL_FEATURES } from '@/lib/localFeatures';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';

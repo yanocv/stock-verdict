@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DataBadge } from '@/components/common/DataBadge';
 import { Card } from '@/components/ui/card';
 import { ROUTES, stockHref } from '@/constants/routes';
-import { displayTicker } from '@/features/stock/utils';
+import { displayTicker } from '@/utils/search';
 import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
 import { formatDate, formatMoney } from '@/utils/format';

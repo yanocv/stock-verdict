@@ -8,7 +8,7 @@ import { MarketsCard } from '@/features/market/components/MarketsCard';
 import { StockSearchBar } from '@/features/stock/components/StockSearchBar';
 import { CheckingNote, StockErrorState } from '@/features/stock/components/StockStates';
 import { useStockCheck } from '@/features/stock/hooks/useStockCheck';
-import { displayTicker } from '@/features/stock/utils';
+import { displayTicker } from '@/utils/search';
 import { StockCheckSkeleton } from '@/features/verdict/components/StockCheckSkeleton';
 import { StockCheckView } from '@/features/verdict/components/StockCheckView';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
