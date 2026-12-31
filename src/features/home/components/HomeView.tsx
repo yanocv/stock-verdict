@@ -2,12 +2,14 @@
 
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import { stockHref } from '@/constants/routes';
 import { useHeaderStore } from '@/state/headerStore';
 import { MarketsCard } from '@/features/market/components/MarketsCard';
 import { StockSearchBar } from '@/features/stock/components/StockSearchBar';
 import { CheckingNote, StockErrorState } from '@/features/stock/components/StockStates';
 import { useStockCheck } from '@/features/stock/hooks/useStockCheck';
+import { companyName } from '@/utils/companyName';
 import { displayTicker } from '@/utils/search';
 import { StockCheckSkeleton } from '@/features/verdict/components/StockCheckSkeleton';
 import { StockCheckView } from '@/features/verdict/components/StockCheckView';
@@ -34,10 +36,12 @@ export interface HomeViewProps {
  */
 export function HomeView({ highlights, takenAt, urlTicker = '' }: HomeViewProps & { urlTicker?: string }) {
   const router = useRouter();
+  const locale = useLocale();
   const { ticker, pick, setPick, stock, positionSize } = useStockCheck(urlTicker);
   const { data, isLoading, error, refetch } = stock;
   const result = data && !isLoading ? data : null;
-  const name = pick?.name ?? displayTicker(ticker);
+  // The stock being checked, named as the page's language names it (トヨタ自動車 in Japanese, CALCULATIONS §7.6)
+  const name = companyName(normalizeTicker(ticker), pick?.name ?? displayTicker(ticker), locale);
   const retry = () => void refetch();
 
   // The stock check has no hero search, so the header shows its own

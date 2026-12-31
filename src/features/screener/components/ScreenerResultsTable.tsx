@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -10,6 +10,7 @@ import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import { stockHref } from '@/constants/routes';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
 import { cn } from '@/lib/utils';
+import { companyName } from '@/utils/companyName';
 import { DASH, formatMoney, formatSignedPercent } from '@/utils/format';
 import { SCORE_BAR_CLASS, scoreTone } from '@/utils/score';
 import { displayTicker } from '@/utils/search';
@@ -55,6 +56,7 @@ function UpsideCell({ upside }: { upside: number }) {
  */
 export function ScreenerResultsTable({ rows, loading }: { rows: ScreenerResult[]; loading: boolean }) {
   const t = useTranslations('common');
+  const locale = useLocale();
   const industryLabel = useIndustryLabel();
   const columns = [
     { key: 'scrColVerdict' },
@@ -93,7 +95,7 @@ export function ScreenerResultsTable({ rows, loading }: { rows: ScreenerResult[]
             <TableCell className={HIDE.sm}>{r.error ? <span className="text-muted-foreground">{DASH}</span> : <ScoreCell score={r.score} />}</TableCell>
             <TableCell className="min-w-0">
               <span className="block font-semibold">
-                {r.name} <span className="font-normal text-subtle-foreground">{displayTicker(r.ticker)}</span>
+                {companyName(r.ticker, r.name, locale)} <span className="font-normal text-subtle-foreground">{displayTicker(r.ticker)}</span>
               </span>
               <span className="block text-caption text-subtle-foreground">
                 {/* Phones have no score column: the score goes under the name (Figma 01, Mobile · Screener) */}
@@ -107,7 +109,7 @@ export function ScreenerResultsTable({ rows, loading }: { rows: ScreenerResult[]
             <TableCell className="text-right">
               {!r.error && (
                 <Button asChild variant="link" size="sm">
-                  <Link href={stockHref(r.ticker)} aria-label={t('scrOpenStock', { name: r.name })}>
+                  <Link href={stockHref(r.ticker)} aria-label={t('scrOpenStock', { name: companyName(r.ticker, r.name, locale) })}>
                     {/* Arrow only on phones and at 1,024–1,279 px; the link keeps its name for screen readers */}
                     <span className="hidden sm:inline lg:hidden xl:inline">{t('scrOpen')}</span>
                     <ArrowRight aria-hidden />

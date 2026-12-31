@@ -1,10 +1,11 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { StockVerdictResponse } from '@/types';
 import { formatSavedDate } from '@/lib/demo/savedDate';
 import { DataBadge } from '@/components/common/DataBadge';
 import { Card } from '@/components/ui/card';
+import { companyName } from '@/utils/companyName';
 import { formatMoney } from '@/utils/format';
 import { PriceChart } from './PriceChart';
 
@@ -15,6 +16,7 @@ import { PriceChart } from './PriceChart';
  */
 export function StockHeaderCard({ data }: { data: StockVerdictResponse }) {
   const t = useTranslations('common');
+  const locale = useLocale();
   const { overview } = data;
   const currency = overview.currency;
 
@@ -23,7 +25,7 @@ export function StockHeaderCard({ data }: { data: StockVerdictResponse }) {
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-title">
-            {overview.name} <span className="text-heading font-medium text-subtle-foreground">{overview.ticker}</span>
+            {companyName(overview.ticker, overview.name, locale)} <span className="text-heading font-medium text-subtle-foreground">{overview.ticker}</span>
           </h1>
           <p className="text-note text-muted-foreground">{[overview.sector, overview.industry, overview.exchange].filter(Boolean).join(' · ')}</p>
         </div>

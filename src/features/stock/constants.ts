@@ -5,7 +5,8 @@ import type { StockErrorKind } from './utils';
 /**
  * "Try" chips under the Home search (Figma 01 Home). These four have saved
  * analyses (DEMO_TICKERS, CALCULATIONS §1.2), so they answer even when Yahoo is down.
- * Names are fixed company names, not translated; phones show the ticker only.
+ * Names are fixed English company names; a page in Japanese shows the company's
+ * Japanese name instead (`companyName`, CALCULATIONS §7.6); phones show the ticker only.
  */
 export const TRY_TICKERS = [
   { ticker: '7203.T', label: '7203', name: 'Toyota' },

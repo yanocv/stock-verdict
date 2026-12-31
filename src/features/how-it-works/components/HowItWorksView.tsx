@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { EXTERNAL_LINKS } from '@/constants/routes';
+import { companyName } from '@/utils/companyName';
 import { displayTicker } from '@/utils/search';
 import type { ExplainedRules, WorkedExample } from '@/lib/explain/workedExample';
 import { StepsMenu } from './StepsMenu';
@@ -23,12 +24,13 @@ const STEP_VIEWS = [SourcesStep, ScoresStep, GatesStep, FairValueStep, ExitStep,
  */
 export function HowItWorksView({ example, rules }: { example: WorkedExample | null; rules: ExplainedRules }) {
   const t = useTranslations('common');
+  const locale = useLocale();
   const [formulas, setFormulas] = useState(false);
   const stepProps: StepProps = {
     ex: example,
     rules,
     formulas,
-    title: example ? `${displayTicker(example.ticker)} ${example.name}` : '',
+    title: example ? `${displayTicker(example.ticker)} ${companyName(example.ticker, example.name, locale)}` : '',
     tag: example?.closeDate ? t('hiwCloseTag', { date: example.closeDate }) : null,
   };
 
