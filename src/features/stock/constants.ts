@@ -17,12 +17,6 @@ export const TRY_TICKERS = [
 /** Tags shown on phones (Figma mobile Home shows three) */
 export const MOBILE_TRY_COUNT = 3;
 
-/** Longest text the search box accepts (company names included) */
-export const SEARCH_MAX_LENGTH = 60;
-
-/** Wait this long after the last keystroke before asking for suggestions */
-export const SEARCH_DEBOUNCE_MS = 280;
-
 /** id of the Home search box, so "Search again" can put the cursor back in it */
 export const SEARCH_INPUT_ID = 'home-stock-search';
 
