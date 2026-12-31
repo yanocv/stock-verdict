@@ -35,7 +35,7 @@ The verdict is judged on the **last finished close**, not the live price, so it 
    - VIX, S&P 500 and the US 10-year yield: the close of the last finished New York session (daily bars, which Yahoo dates at the session's open, count once the session has closed);
    - USD/JPY, oil (WTI) and gold trade around the clock: the last **hourly** bar finished by the last New York close (16:00 ET);
    - Nikkei 225 level: the last Tokyo close;
-   - JGB 10-year yield (Ministry of Finance, one value per day): the row dated on or before the last Tokyo close, so a rate published before 15:30 waits for the close;
+   - JGB 10-year yield (Ministry of Finance, one value per day): the row dated on or before the last Tokyo close, so a rate published before 15:30 waits for the close. **The last saved day when the file has none** (since 2026-12-31, `jgbTenYear`): every read saves the file's days in the database (table `market_values`, series `jgb10y`; a day already saved with the same value is not written again, and nobody waits for the save). When the file doesn't load within 8 s, or has no row on or before that close (it holds the current month only, so early on a month's first business day, the day the TOPIX cohort is logged (§12), it can be empty), the latest saved day on or before the close is used; with no saved day and no database, the fixed 2.9% *(param `dcf.riskFreeRateJp`)*. The database is waited for only in that case. Before, any failure went straight to the 2.9%: in a partial snapshot of 2026-12-31 the file didn't load, Toyota's cost of equity went 7.35% → 7.49%, its fair value ¥5,590 → ¥5,479 and its verdict BUY → WAIT for that run only. The day used is `macroData.jgbTenYearYieldDate`; the snapshot report (§10) and the cohort run (§12) state the yield and its day;
    - index trends of the market regime: finished daily closes (unchanged).
    `valueAtClose` picks the value. A symbol whose history can't be read falls back to its live quote. The macro card says which New York close the values are from (`macroData.asOf`).
 
@@ -65,6 +65,13 @@ One rule for the stock route, the services, the debug routes and the search boxe
 - A **Tokyo code** is four characters, a digit first, then digits or capital letters: `7203`, and since 2024 codes with a letter such as `285A` or `130A`. It gets `.T`. Before 2026-12-26 only four digits counted, so `285A` was "not found".
 - Before any call to Yahoo the normalised ticker must look like a Yahoo symbol (`isTickerShape`): a letter, digit or `^` first, then letters, digits, `.`, `-`, `^` or `=`, at most 20 characters (`AAPL`, `BRK-B`, `7203.T`, `^N225`, `USDJPY=X`). Anything else is answered "not found" (400) without an outside call.
 - The search box sends at most 64 characters, NFKC-normalised (`/api/search`).
+- **Which suggestions, in which order** (owner, 2026-12-31: Japanese companies before US ones; `rankSuggestions` in [`lib/search/suggestions.ts`](../src/lib/search/suggestions.ts)). Yahoo's search gives five at most, US listings first, and often no Tokyo one ("ene" gave five US companies and not ENEOS; asked for Japanese results, it answers in a form the yahoo-finance2 library rejects). So the list, at most **7** rows (`MAX_SUGGESTIONS`) and each ticker once, is:
+  1. a ticker typed in full, whatever its market (`KO`, `AAPL`, `7203`; `sony` gives SONY in New York first, then Sony Group in Tokyo);
+  2. Japanese companies: first the Nikkei 225 list (`NIKKEI_UNIVERSE`, `nikkeiMatches`): names that start with the text, then codes (`720` → 7201, 7202, 7203), then names with a later word that does (`motor` → Honda Motor); case, spaces and punctuation don't count (`shinetsu` finds Shin-Etsu Chemical, `osk` Mitsui O.S.K. Lines); names in name order, codes in code order. Then Yahoo's other Tokyo listings (`.T`), in Yahoo's order;
+  3. the rest in Yahoo's order, without currencies and futures.
+
+  A row from the list shows its short name (Toyota Motor) and Yahoo's name for the exchange (Tokyo Stock Exchange). When Yahoo is slow (5 s) or fails, or the address searched too often (§1.4), the list holds only the Nikkei 225 matches. Japanese script (`トヨタ`) finds nothing yet: the list's names are in English and Yahoo knows none. Until 2026-12-31 the list was Yahoo's alone.
+- **What a search box opens** (`pickSearch` in [`utils/search.ts`](../src/utils/search.ts)). Home's search and the header's are one box (`useStockSearch`, also in How it works' menu): suggestions from `/api/search` appear **280 ms** after the last keystroke (`SEARCH_DEBOUNCE_MS`). Enter (or Check) opens the row chosen with the arrow keys or the mouse; else the suggestion whose ticker is exactly the text (`7203` → 7203.T); else the top suggestion (a company name such as "Toyota" opens 7203.T). The text itself, normalised as above, is used only when no list for that text has loaded. A character other than letters, digits, spaces and `. - & ' , ( ) ・` shows an error instead (`invalidSearchChar`). Until 2026-12-31 the header's box had no suggestions and opened the text as a ticker, so a company name ("Toyota", "ene") was not found.
 
 ### 1.4 Limits and protections on the live site (since 2026-12-26)
 
@@ -73,12 +80,12 @@ One rule for the stock route, the services, the debug routes and the search boxe
 | Route | Limit | Over it |
 |---|---|---|
 | Stock check (`/api/stock`) | **30** a minute | 429 `busy`, with `Retry-After` |
-| Search suggestions (`/api/search`) | **60** a minute | no suggestions |
+| Search suggestions (`/api/search`) | **60** a minute | Yahoo isn't asked: only the Nikkei 225 matches (§1.3; until 2026-12-31 none) |
 | New live scans (`/api/screener`) | **3** an hour | 429 `busy` (§1.2) |
 | Error reports (`/api/report-error`) | **10** a minute | 429 |
 | Sign-in, sign-up, reset links (accounts) | per path, counted in the database (§14) | 429 |
 
-**Time limits on outside calls:** Yahoo for a stock check 10 s together (then the saved data, §1.2), search 5 s, the market card 10 s per part, the JGB yield file 8 s, EDINET 60 s per request, SEC 15 s, the AI summary 10 s with no retry (§7.5); one database query from the app 30 s ([DATABASE.md §5](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
+**Time limits on outside calls:** Yahoo for a stock check 10 s together (then the saved data, §1.2), search 5 s, the market card 10 s per part, the JGB yield file 8 s (then the last saved day, §1.1), EDINET 60 s per request, SEC 15 s, the AI summary 10 s with no retry (§7.5); one database query from the app 30 s ([DATABASE.md §5](https://github.com/yanocv/stock-verdict/blob/dev/docs/DATABASE.md)).
 
 **Security headers** on every page and route ([`securityHeaders.ts`](../src/lib/securityHeaders.ts), set in `next.config.ts`):
 - `Content-Security-Policy`: everything from this site only (`default-src 'self'`); scripts from this site plus inline ones, because Next writes its page data as inline scripts (a nonce would make every page dynamic, so nothing could be prerendered); styles from this site plus inline ones; images from this site, `data:` and `blob:`; fonts from this site and `data:`; requests (`connect-src`) to this site only; no frames inside the app (`frame-src 'none'`), no plugins (`object-src 'none'`); `base-uri` and `form-action` this site. **Who may frame the app** (`frame-ancestors`): this site and the docs site, `https://yanocv.github.io`, whose demo page embeds the live app (so the docs site run on this computer, `vitepress dev` on localhost, can't frame it). In development `'unsafe-eval'` and `ws:` / `wss:` are added for hot reload. Vercel's toolbar on preview deployments loads from `vercel.live`, which the policy doesn't allow, so it doesn't show there.
@@ -108,14 +115,14 @@ One rule for the stock route, the services, the debug routes and the search boxe
 | Daily prices (5 years) | Yahoo Finance | `financialHistoryService.ts` `fetchPriceHistory` |
 | VIX, S&P 500, Nikkei 225, USD/JPY, US 10Y (`^TNX`), oil, gold | Yahoo Finance quotes | `services/macroService.ts` |
 | S&P 500 and Nikkei 225 trend (≈13 months of closes) | Yahoo Finance chart | `macroService.ts` |
-| Japan 10-year government bond yield | Ministry of Finance daily CSV (`jgbcm.csv`, Shift_JIS) | `macroService.ts` `parseJgbTenYear` |
+| Japan 10-year government bond yield | Ministry of Finance daily CSV (`jgbcm.csv`, Shift_JIS, the current month); the last saved day when it has none (table `market_values`, §1.1) | `macroService.ts` `jgbTenYearDays`, `jgbTenYear`; `db/marketValueStore.ts` |
 | News headlines | Yahoo Finance search | `services/newsService.ts` |
 
 Any source that fails returns `null`; the analysis continues without it.
 
 **Missing data is never treated as zero.** A missing input leaves its score unchanged (neutral) and lowers confidence (§6.6).
 
-**Unknown debt stays unknown** (since 2026-12-26): when Yahoo sends neither total debt nor long-term debt, `totalDebt` is `null`, not 0. Our D/E is then left to Yahoo's own ratio, or missing (§2.1); Graham's net-cash check and the net-cash pass of Japan gate 3 need a known debt; EV / operating profit isn't shown (§7.4); and the DCF on cash flow subtracts no net debt, and adds no cash either (§5.4). Before, a missing figure read as "no debt", which could pass a debt check it shouldn't. Total debt is one of the key fields of the missing-field check (§1.2, §10). Snapshot 2026-12-25 (Nikkei 225): every stock has a debt figure, so no verdict or fair value changed.
+**Unknown debt stays unknown** (since 2026-12-26): when Yahoo sends neither total debt nor long-term debt, `totalDebt` is `null`, not 0. Our D/E is then left to Yahoo's own ratio, or missing (§2.1); Graham's net-cash check and the net-cash pass of Japan gate 3 need a known debt; EV / operating profit isn't shown (§7.4); and the DCF on cash flow adds no net cash (§5.4; since 2026-12-31 it never subtracts debt). Before, a missing figure read as "no debt", which could pass a debt check it shouldn't. Total debt is one of the key fields of the missing-field check (§1.2, §10). Snapshot 2026-12-25 (Nikkei 225): every stock has a debt figure, so no verdict or fair value changed.
 
 ### 2.1 Our own ratios ([`formulas/ownRatios.ts`](../src/lib/formulas/ownRatios.ts) `withOwnRatios`, since 2026-12-03)
 
@@ -313,7 +320,7 @@ Companies whose profits follow commodity prices or an industry cycle are valued 
 - **No growth of their own**: the projection starts at 0% (Graham's no-growth case; today's profits may be a peak) and fades to a terminal growth of **1%** *(param `dcf.cyclicalTerminalGrowth`, never above the normal long-run growth of §5.4; owner, 2026-12-09, ENGINE_SPEC 5ad option A)*: growth with the economy after the cycle, instead of shrinking in real terms forever. Was 0% in the terminal value too until 2026-12-09 (cyclicals' median fair value was 0.36× price; 0.41× after).
 - The **sanity cap** (§5.6) and the bear/bull range (§5.7) use the same EPS and growth, so a peak can't come back through them.
 - The verdict card says which earnings were used. Only the fair value changes; the scores still use the reported P/E, margins and EPS.
-- At the bottom of a cycle (a loss, or earnings well below the average) this gives little or no fair value: the conservative side, accepted (owner, 2026-12-03). Companies with large net debt valued on cash flow can get a very low value (Kobe Steel ¥127), because debt is subtracted from a value that no longer grows.
+- At the bottom of a cycle (a loss, or earnings well below the average) this gives little or no fair value: the conservative side, accepted (owner, 2026-12-03). Until 2026-12-31 companies with large net debt valued on cash flow could get a very low value (Kobe Steel ¥127 on an earlier run, ¥328 the day before), because the debt was subtracted from a value that no longer grows; it is no longer subtracted (§5.4), and Kobe Steel's value is ¥1,780 (price ¥2,078, WAIT).
 
 ### 5.2 Cash flow to discount ([`formulas/dcfAdvanced.ts`](../src/lib/formulas/dcfAdvanced.ts) `selectCashFlowBase`)
 Starts from **today's earning power**, not an average of past years (averaging undervalued companies whose profits just grew: MHI's 4-year FCF average was half its latest year).
@@ -328,7 +335,7 @@ Starts from **today's earning power**, not an average of past years (averaging u
 - If current earnings ≤ 0: 4-year average FCF if positive, else no DCF value.
 
 ### 5.3 Discount rate
-- **Risk-free rate** (`riskFreeRateFor`): live 10-year yield of the stock's home market. Tokyo tickers → JGB 10Y (MoF); others → US 10Y (`^TNX`). Fallbacks *(param)*: Japan 2.9%, US 4.5%.
+- **Risk-free rate** (`riskFreeRateFor`): live 10-year yield of the stock's home market. Tokyo tickers → JGB 10Y (MoF; the last saved day when the file has none, §1.1); others → US 10Y (`^TNX`). Fallbacks *(param)*: Japan 2.9%, US 4.5%.
 - **Beta**: our adjusted weekly beta against TOPIX or the S&P 500 (§2.1; Yahoo's only when ours can't be calculated), kept between **0.8** *(param `dcf.betaFloor`)* and **1.3** *(param `dcf.betaCap`, since 2026-12-10, ENGINE_SPEC 5ad option D; 3 before)*. The floor exists because many Japanese large caps show betas of 0.3–0.4, which would put the cost of equity near the bond yield. The cap exists because a 2-year weekly beta above 1.3 usually reflects one big move, and put the cost of equity at 9–10%, well above the ~7.5% the market implies (P11).
 - **Cost of equity** (used as the discount rate; the company is treated as all-equity): `rf + beta × 5.5%` *(param `dcf.equityRiskPremium`)*, kept between 5% and 25%.
 
@@ -342,7 +349,8 @@ Starts from **today's earning power**, not an average of past years (averaging u
 - **Long-run growth**: 3% *(param `dcf.terminalGrowth`)*, but never above the risk-free rate.
 - **10 years**: growth fades in a straight line from the starting rate (year 1) to long-run growth (year 10). Each year's cash flow is discounted at the cost of equity.
 - **Terminal value** (Gordon): year-10 cash flow × (1 + long-run growth) ÷ (cost of equity − long-run growth), discounted to today.
-- **Equity value** = PV of 10 years + PV of terminal value − **net debt** (total debt − cash; `netDebtOf`). On the **earnings** basis net debt is *not* subtracted, because net income is already after interest (this also keeps a finance arm's debt out). When the debt is unknown (§2), net debt is 0: neither the debt is subtracted nor the cash added.
+- **Equity value** = PV of 10 years + PV of terminal value + **net cash** when the company has more cash than debt (cash − total debt; `netDebtForValue` on `netDebtOf`). **Debt is never subtracted** (since 2026-12-31, ENGINE_SPEC 5ae): the cash flows (net income × conversion, or free cash flow, which is after interest) are what is left for shareholders, and they are discounted at the cost of equity (§5.3), so the debt is already paid for in them; subtracting it as well counted it twice (ENEOS: ¥1,127 a share before the subtraction, ¥526 after it, price ¥1,264). On the **earnings** basis nothing is added or subtracted, because net income is already after interest (this also keeps a finance arm's debt and cash out). When the debt is unknown (§2), no cash is added.
+  - Snapshot 2026-12-31 (Nikkei 225 with the database, so saved annual reports fed 214 stocks; same prices before and after): 52 fair values changed, all companies with more debt than cash: 48 rose and 4 got a value they lacked (Honda ¥813, Resonac ¥1,842, JFE ¥1,887, Nippon Steel ¥677, each below its price); none fell. **INPEX** (¥4,648 → ¥5,728, price ¥3,418) and **Shionogi** (¥4,774 → ¥5,134, price ¥3,335) went WAIT → BUY (BUY 4 → 6, none lost); NTN (¥686 → ¥936, price ¥375) now carries the too-good warning (§6.4a); ENEOS ¥672 → ¥1,272 (price ¥1,264) stays WAIT. On Yahoo's figures alone (no database) ENEOS went ¥526 → ¥1,127, and the same two went to BUY.
 - **Per share** = equity value ÷ shares outstanding. No value if it is ≤ 0.
 - The Financials tab shows a 5×5 sensitivity table (discount rate ±2 pt × growth ±2 pt).
 
@@ -377,9 +385,10 @@ A range around the base value, so a single number isn't presented as certain. It
 | `currency-mismatch` | Statements and price in different currencies (ADRs, §5.3) |
 | `non-operating-earnings` | Operating margin ≤ 0 while the company reports a profit (P15, SoftBank); not applied to banks |
 | `no-profit-or-cash` | Non-bank with no cash-flow base: earnings not positive and average free cash flow not positive (§5.2) |
-| `debt-exceeds-value` | Non-bank with a cash-flow base, but net debt is larger than the discounted cash flows (§5.4 gives no positive equity value) |
 | `roe-too-low` | Bank whose ROE (lower of latest and average, §5.5) is at or below long-run growth, or whose cost of equity is |
 | `missing-data` | Shares outstanding, book value or ROE missing |
+
+Until 2026-12-31 there was also `debt-exceeds-value` (net debt larger than the discounted cash flows). Debt is no longer subtracted (§5.4), so a cash-flow base always gives a positive value; Honda, Resonac, JFE and Nippon Steel, which had that reason, now have a fair value.
 
 `unavailableReason` keeps only the first two (the deliberate ones); it still decides whether the investor lenses may use statement-based values. The reason changes nothing in the verdict: without a fair value a stock can't pass the BUY gates (§6.4) whatever the reason.
 
@@ -486,7 +495,7 @@ The exit plan approved in ENGINE_SPEC §10.4.2, shown on the card under Buy Belo
 - **Take-profit 2** = fair value × **1.10**: take **half** of the rest.
 - **The rest**: the user's own trailing stop (no level shown; set per position once positions exist, step 5b).
 - **Stop-loss** = the decision price × **0.80** (the same 20% as the reward-to-risk gate, §6.4), **20%, checked on weekly closes** (since 2026-12-10, owner, after the stop comparison §13.1; 15% on daily closes before); the card says it is checked on weekly closes. Measured from the user's own entry once positions exist.
-- A level the price is already above is marked "reached". The levels move with the fair value every day.
+- The plan is for a buy at today's price, so it is shown only while the decision price is **under take-profit 1** (`exitPlanApplies` in [`utils/exitPlan.ts`](../src/utils/exitPlan.ts), since 2026-12-31). At or above it, both take-profit steps would sit at or under the buy price: the card shows a one-line note with take-profit 1 instead of the levels, and the simulator link leaves the sell price empty. Before, those levels were marked "reached", which read as if the user already held the stock (ENEOS: price ¥1,264, take-profit 1 ¥1,127). Display only; `verdict.exitLevels` is unchanged. The levels move with the fair value every day.
 - Wording is levels and the user's own plan ("Your exit plan (price levels, not advice)"), never "sell now" (FIEA).
 
 The engine only runs its own simple FCF DCF when the caller gives no fair value at all. The app always gives one (possibly "none"), so that fallback is for tests and backtests.
@@ -579,7 +588,9 @@ Example (7011.T, 2026-12-11): ¥3,017 vs ¥1,785 → "The price is 69% above our
 
 **Price vs value bar** (`valueBar`): one scale from 90% of the lowest to 110% of the highest of buy-below, bear, fair value, bull and price; green up to buy-below, yellow up to fair value, red above; the bear–bull range as a band, a tick at fair value, a circle at the price.
 
-**Exit plan**: the levels of §6.5a; a take-profit level the price is already at or over is marked **Reached**. The stop-loss row shows its distance under the decision price, rounded to a whole percent.
+**Exit plan**: the levels of §6.5a while the decision price is under take-profit 1; at or over it, one line instead: the price is already above take-profit 1 (the fair value), so the plan doesn't fit a buy at today's price (`exitPlanApplies`, since 2026-12-31; until then such levels were marked **Reached**). The stop-loss row shows its distance under the decision price, rounded to a whole percent.
+
+**Investor lens cards** (Overview tab, `InvestorLensCard`): each card shows the lens's own verdict (`lensVerdict`, §7) as a BUY / WAIT / AVOID badge, and "N of M checks" beside the lens's focus, then each check with its value, then the lens's fair value and buy-below. The badge and the count were lost by accident with the two-column layout (#38, 2026-12-13; the engine kept computing them) and are back since 2026-12-31. A lens verdict is that investor's view only; the verdict at the top comes from the gates (§6.4), so the two can differ (ENEOS: Graham BUY, verdict WAIT).
 
 **Analysts** ([`services/yahooFinance.ts`](../src/lib/services/yahooFinance.ts)): Yahoo's count of price targets and its count of ratings can differ (7011.T: 16 targets, 17 ratings). The card shows one number, the **ratings total** (strong buy + buy + hold + sell + strong sell), and Yahoo's target count only when there are no ratings (`analystCount`). Yahoo's rating key (`strong_buy`, `underperform` …) is shown as a translated label (`analystRatingKey`); an unknown key shows no label.
 
@@ -608,6 +619,7 @@ Display only: the page explains the rules of this document and changes nothing. 
 - **Nothing typed by hand:** every weight, threshold and formula on the page comes from `DEFAULT_ENGINE_PARAMS`, `DEFAULT_USER_RULES` and `AGREE_WITHIN` (`explainedRules`); every example number from the saved verdict (`buildWorkedExample`). Changing a param changes the page.
 - **Gate results** are not returned by the engine; the page reads them back from the saved verdict with the engine's own tests ([`explain/buyChecks.ts`](../src/lib/explain/buyChecks.ts) `buyChecks`): quality ≥ `gates.qualityMin`, valuation ≥ `gates.valueBuyMin`, a fair value, reward-to-risk ≥ `minRewardToRisk`, price ≤ Buy Below, no data warning, five-year record passes (not judged counts as passed). `gatesMatchVerdict` is tested on every saved stock: BUY exactly when all pass, AVOID only under `gates.weakQualityMax`.
 - **Buy Below shown as** fair × (0.75 − market caution − uncertainty): market caution = the saved regime's bonus, uncertainty = what is left of Buy Below ÷ fair (0 or 0.05).
+- **Exit plan** example: the levels are always listed, to show the formula; when the saved price is at or over take-profit 1, the stock check's note follows them (§6.5a). No "reached" mark since 2026-12-31.
 - **Confidence** shows the distance to the nearer of 4 and 7, missing figures and warnings, as in §6.6.
 - "Show formulas" is off at first. A notice says the rules are under review (split model, §6.8) and links to the dated decisions on the docs site.
 - Without the saved file the steps still show their rules, with a note instead of the example.
@@ -646,7 +658,7 @@ Every verdict is recorded so it can be judged later on what was known at the tim
 - **Storage:** Postgres 17 at `DATABASE_URL` (since 2026-12-25; before that a SQLite file, `data/kabucheck.db`): locally in Docker (`npm run db:up`), on the live site Neon (not connected yet; `npm run db:push` copies the local data across, DATABASE.md §5). Engine, types and setup: [DATABASE.md §5](DATABASE.md). Without `DATABASE_URL` the app runs with no database.
 - **Append-only:** a verdict is never changed or deleted. Database triggers refuse `UPDATE` and `DELETE` on `verdicts`.
 - **What is recorded per verdict:** stock, time, price and its date, source (`full` analysis or `screener`; same analysis, saved AI research only), verdict, overall and six sub-scores, confidence, fair value with bear/bull, method and note (capped, ADR, non-operating earnings), suggested buy price, reward-to-risk, market regime and its extra discount, missing data, reasons; and in a separate table the raw inputs (financials, balance sheet, DCF, technicals, macro) as JSON.
-- **Engine version:** the full parameter set the verdict was made with is hashed (SHA-256, first 16 hex characters; `logVerdict` takes the parameters, `DEFAULT_ENGINE_PARAMS` unless a run passes others). Verdicts made with identical parameters share one `engine_versions` row; any parameter change creates a new one, so every verdict says which rules produced it.
+- **Engine version:** the full parameter set the verdict was made with is hashed (SHA-256, first 16 hex characters; `logVerdict` takes the parameters, `DEFAULT_ENGINE_PARAMS` unless a run passes others). Verdicts made with identical parameters share one `engine_versions` row; any parameter change creates a new one, so every verdict says which rules produced it. A rule changed in code rather than in a number (a formula, a gate, a data rule) counts too: the parameters carry **`rulesVersion`**, the date of the last such change, set with every change that can alter a verdict (since 2026-12-31: `2026-12-31b`: debt no longer subtracted, §5.4, and the last saved JGB yield when the Ministry's file has none, §1.1). Until then only the numbers counted, so a rule changed in code kept the version it had. Each version also saves the code it first ran on (`app_version`, [`appVersion.ts`](../src/lib/appVersion.ts)): the commit Vercel built, else the local commit, with `+changes` when tracked files differ from it; empty before 2026-12-31.
 - **When:** every full analysis (`source = full`) and every screener row (`source = screener`) since 2026-11-23. Saving never blocks or breaks a response: the stock page saves after the response is sent (Next.js `after`), the screener before it moves to the next stock; if the database can't be reached, the app works without it.
 - The raw inputs also hold the research used (§9) in `research_json`.
 
@@ -697,6 +709,8 @@ A check on our own rules, not part of any verdict (ENGINE_SPEC §10.3 step 5t). 
 It then compares with the latest **full** snapshot (or `SNAPSHOT_BASE=<file>`, any file by name) and writes `data/snapshots/comparison.md`: verdict counts before and after, then every stock whose **verdict changed**, whose **fair value moved more than 10%** *(`FAIR_VALUE_TOLERANCE`, relative to the larger value)* or appeared / disappeared, that **started or stopped failing**, or that was added or removed. Each listed stock shows the inputs that moved (numbers by more than 1%, scores by more than 2%). Price moves alone are not listed. Verdict changes come first, then the largest fair-value moves. `SNAPSHOT_TICKERS=1808.T,1928.T` runs only those stocks (file name ends in `-partial`; compared only on them). Since 2026-12-10 a partial run writes its report to `comparison-partial.md` and is never used as the base of a later run, so a quick one-stock check doesn't overwrite the full scan's report or make the next full scan compare against one stock.
 
 **Database line** (since 2026-12-25, `formatSources`): the snapshot records whether the run reached the database and for how many stocks a saved annual report (the five-year record, §2.3.2) fed the verdict (`sources` in the JSON). The first line of `comparison.md` and `split-comparison.md` says so: "Database: connected; a saved annual report fed the verdict for N stocks", or in bold "Database: not connected", since without it the saved filings, the SEC cache and saved research are skipped and the verdicts differ from the stock page's. When the base snapshot was taken with the other state, a second bold line warns that many changes come from that. Added after the runs of 2026-12-25 went without the database unnoticed (§6.8 point 9): the runner's console warning is hidden by vitest.
+
+**JGB yield line** (since 2026-12-31, `formatSources`): `sources.jgbTenYear` records the 10-year JGB yield the run's Japanese DCFs used and its day (§1.1). The report says "JGB 10-year yield: 2.765% (2026-12-25)", or in bold "not read" with the fixed rate. When the base snapshot used another yield, a bold line warns that Japanese fair values move with it: every Japanese cost of equity starts from it (§5), and a run of 2026-12-31 that couldn't read the file turned Toyota BUY → WAIT on that alone. Snapshots from before 2026-12-31 have no yield, and no warning is given against them.
 
 Since 2026-12-04 the report ends with **official figures vs Yahoo** for the hand-checked companies (§2.2), skipped on partial runs.
 
@@ -816,6 +830,7 @@ The forward test of the model against TOPIX, by the rules fixed on 2026-11-30 be
 - **On schedule** = the run's Tokyo date is on or before the month's first trading day (taken from the benchmark's price history; Jan 1–3 and other holidays are therefore handled). A later run is reported but not counted.
 - **Pilot cohorts** (`COHORT_PILOT=1`) can be run any day; they are reported but never counted. The first one was run on 2026-12-10 (4 BUYs: ANA, Toyota, Astellas, CyberAgent; engine version 13), so the machinery can be seen working before January.
 - A run with no BUY is saved as an empty cohort and counted as a month with no BUY.
+- The run's last line names the JGB 10-year yield it used and its day (since 2026-12-31): on the first trading day the Ministry's new monthly file can still be empty, and the last saved day is used then (§1.1).
 
 **Judging a cohort** (`evaluateCohort`), from daily dividend- and split-adjusted closes (Yahoo chart, unofficial; [`services/adjustedPrices.ts`](../src/lib/services/adjustedPrices.ts); a session that hasn't closed yet is left out):
 - **Entry:** each stock's close on the **next trading day after the run** (Tokyo date; trading days from the benchmark).
