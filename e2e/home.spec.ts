@@ -1,6 +1,4 @@
-import { en, expect, savedStock, test } from './fixtures';
-
-const VERDICT_KEY = { BUY: 'recommendationBuy', WAIT: 'recommendationWait', AVOID: 'recommendationAvoid' } as const;
+import { en, expect, savedStock, test, VERDICT_KEY } from './fixtures';
 
 test.describe('Home', () => {
   test('loads with the search, the markets card and the Try chips', async ({ page }) => {
