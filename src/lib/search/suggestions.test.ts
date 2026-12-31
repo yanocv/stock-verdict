@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { NikkeiTicker } from '@/lib/screener/nikkeiUniverse';
-import { MAX_SUGGESTIONS, nikkeiMatches, rankSuggestions, TOKYO_EXCHANGE, type SearchSuggestion } from './suggestions';
+import { NIKKEI_UNIVERSE, type NikkeiTicker } from '@/lib/screener/nikkeiUniverse';
+import { JAPANESE_NAMES } from './japaneseNames';
+import { hasJapaneseScript, MAX_SUGGESTIONS, nikkeiMatches, rankSuggestions, TOKYO_EXCHANGE, type SearchSuggestion } from './suggestions';
 
 const row = (ticker: string, name: string, exchange: string): SearchSuggestion => ({ ticker, name, exchange, type: 'EQUITY' });
 const tickers = (list: SearchSuggestion[]) => list.map((s) => s.ticker);
@@ -37,6 +38,69 @@ describe('nikkeiMatches', () => {
   it('finds nothing for text that fits no company, or only punctuation', () => {
     expect(nikkeiMatches('xyzq')).toEqual([]);
     expect(nikkeiMatches('&')).toEqual([]);
+  });
+});
+
+describe('Japanese names and readings (EDINET company list, japaneseNames.ts)', () => {
+  it('has a name and a reading for every Nikkei 225 company, without 株式会社 or カブシキガイシャ', () => {
+    expect(Object.keys(JAPANESE_NAMES).sort()).toEqual(NIKKEI_UNIVERSE.map((c) => c.ticker).sort());
+    for (const { name, reading } of Object.values(JAPANESE_NAMES)) {
+      expect(name).toBe(name.normalize('NFKC').trim());
+      expect(name).not.toMatch(/株式会社/);
+      expect(reading).toMatch(/^[\u30a1-\u30fa\u30fc ]+$/);
+      expect(reading).not.toMatch(/カブシキ[ガカ]イシ[ャヤ]/);
+    }
+  });
+
+  it('finds a company by its Japanese name in katakana, hiragana or half-width kana, and shows that name', () => {
+    // 豊田通商 too: its reading is トヨタツウショウ
+    expect(nikkeiMatches('トヨタ')).toEqual([
+      { ticker: '7203.T', name: 'トヨタ自動車', exchange: TOKYO_EXCHANGE, type: 'EQUITY' },
+      { ticker: '8015.T', name: '豊田通商', exchange: TOKYO_EXCHANGE, type: 'EQUITY' },
+    ]);
+    expect(tickers(nikkeiMatches('とよた'))).toEqual(['7203.T', '8015.T']);
+    expect(nikkeiMatches('ｿﾆｰ').map((s) => s.name)).toEqual(['ソニーグループ']);
+  });
+
+  it('finds a kanji name by its reading, as the company gives it (日本電気 is にっぽん, 日本航空 にほん)', () => {
+    expect(nikkeiMatches('ほんだ').map((s) => s.name)).toEqual(['本田技研工業']);
+    expect(tickers(nikkeiMatches('みつびし'))).toEqual(tickers(nikkeiMatches('三菱')));
+    expect(nikkeiMatches('にっさん').map((s) => s.name)).toEqual(['日産化学', '日産自動車']);
+    expect(nikkeiMatches('にほん').map((s) => s.name)).toEqual(['日本たばこ産業', '日本航空', '日本製鋼所']);
+    expect(tickers(nikkeiMatches('にっぽん'))).toContain('6701.T');
+  });
+
+  it('counts small and full-size kana, and ー, as the same, since readings write them either way', () => {
+    expect(tickers(nikkeiMatches('きゃのん'))).toEqual(['7751.T']); // キヤノン
+    expect(tickers(nikkeiMatches('みつびしゆーえふじぇい'))).toEqual(['8306.T']); // ミツビシユーエフジエイフイナンシヤルグループ
+    expect(tickers(nikkeiMatches('そに'))).toEqual(['6758.T']);
+  });
+
+  it('puts names that start with the text first, then names that hold it (two characters or more, with kanji)', () => {
+    expect(tickers(nikkeiMatches('三菱'))).toEqual(['8306.T', '4188.T', '5711.T', '7211.T', '7011.T', '8058.T', '8802.T', '6503.T']);
+    expect(nikkeiMatches('重工').map((s) => s.name)).toEqual(['三菱重工業', '川崎重工業']);
+    expect(tickers(nikkeiMatches('自動車'))).toEqual(['7202.T', '7203.T', '7211.T', '7201.T']);
+    // One character: names that start with it only (電通グループ, not 東京電力 or 三菱電機)
+    expect(tickers(nikkeiMatches('電'))).toEqual(['4324.T']);
+    // Kana alone: only from the start, not グル in every …グループ
+    expect(nikkeiMatches('ぐる')).toEqual([]);
+  });
+
+  it('reads the name as people type it: without ・ or &, full-width letters, repeat marks, the common kanji', () => {
+    expect(tickers(nikkeiMatches('三菱UFJフィナンシャルグループ'))).toEqual(['8306.T']);
+    expect(tickers(nikkeiMatches('三菱ＵＦＪ'))).toEqual(['8306.T']);
+    expect(tickers(nikkeiMatches('セブン&アイ'))).toEqual(['3382.T']);
+    expect(tickers(nikkeiMatches('いすず'))).toEqual(['7202.T']);
+    expect(nikkeiMatches('高島屋').map((s) => s.name)).toEqual(['髙島屋']);
+  });
+
+  it('counts a Latin start of a Japanese name too, shown in English ("line" → LINEヤフー, LY Corporation)', () => {
+    expect(nikkeiMatches('line')[0]).toMatchObject({ ticker: '4689.T', name: 'LY Corporation' });
+  });
+
+  it('tells Japanese text from other text', () => {
+    expect(['トヨタ', 'とよた', '三菱', 'ｿﾆｰ', 'セブン&アイ'].map(hasJapaneseScript)).toEqual([true, true, true, true, true]);
+    expect(['toyota', '7203', 'Nestlé', 'MS&AD', 'ＡＢＣ'].map(hasJapaneseScript)).toEqual([false, false, false, false, false]);
   });
 });
 
