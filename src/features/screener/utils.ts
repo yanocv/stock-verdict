@@ -1,6 +1,8 @@
 import { industryNameId, type IndustryNameId } from '@/lib/benchmarks/industryNames';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import { japaneseNameOf } from '@/lib/search/japaneseNames';
 import type { VerdictRecommendation } from '@/types';
+import { japaneseKey } from '@/utils/search';
 
 const VERDICT_ORDER: Record<VerdictRecommendation, number> = { BUY: 0, WAIT: 1, AVOID: 2 };
 
@@ -26,7 +28,7 @@ export type VerdictFilter = 'ALL' | VerdictRecommendation;
 
 export interface ScreenerFilter {
   verdict: VerdictFilter;
-  /** Part of the name or ticker, any case; "7203" finds 7203.T */
+  /** Part of the name, in English or Japanese, or of the ticker, any case; "7203" finds 7203.T */
   query: string;
   /** One industry group (IndustryGroup.key), or null for all */
   industry: string | null;
@@ -50,11 +52,24 @@ export function industryGroupOf(row: ScreenerResult): IndustryGroup {
 }
 
 /**
+ * Whether the typed text (as `japaneseKey` gives it) is part of the company's
+ * Japanese name or starts its reading, compared as the search compares them
+ * (CALCULATIONS §7.6): トヨタ, とよた and ﾄﾖﾀ find トヨタ自動車, 高島屋 finds
+ * 髙島屋, ほんだ finds 本田技研工業. False outside the Nikkei 225.
+ */
+function fitsJapaneseName(ticker: string, typed: string): boolean {
+  const japanese = japaneseNameOf(ticker);
+  return typed !== '' && japanese !== null && (japaneseKey(japanese.name).includes(typed) || japaneseKey(japanese.reading).startsWith(typed));
+}
+
+/**
  * The rows that pass the filter bar. A verdict segment hides failed rows (they
- * have no verdict); "All" keeps them, at the bottom.
+ * have no verdict); "All" keeps them, at the bottom. The text finds part of the
+ * name in English or Japanese (`fitsJapaneseName`), or of the ticker.
  */
 export function filterResults(results: ScreenerResult[], filter: ScreenerFilter): ScreenerResult[] {
   const q = filter.query.trim().toLowerCase();
+  const typedJa = japaneseKey(filter.query);
   return results.filter((r) => {
     if (filter.verdict !== 'ALL' && (r.error || r.recommendation !== filter.verdict)) {
       return false;
@@ -62,7 +77,7 @@ export function filterResults(results: ScreenerResult[], filter: ScreenerFilter)
     if (filter.industry !== null && industryGroupOf(r).key !== filter.industry) {
       return false;
     }
-    return q === '' || r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q);
+    return q === '' || r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q) || fitsJapaneseName(r.ticker, typedJa);
   });
 }
 
