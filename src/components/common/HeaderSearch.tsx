@@ -1,15 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { stockHref } from '@/constants/routes';
+import { useStockSearch } from '@/hooks/useStockSearch';
 import { cn } from '@/lib/utils';
-import { normalizeTicker } from '@/lib/tickers';
+import { SearchError, SearchSuggestions } from './SearchSuggestions';
 
-/** Search box in the header (and How it works' menu): Enter runs the check for that ticker */
+/**
+ * Search box in the header (and How it works' menu): the same suggestions and
+ * the same choice as Home's search (`useStockSearch`, CALCULATIONS §1.3). The
+ * chosen stock opens its check and the box empties.
+ */
 export function HeaderSearch({ className, autoFocus, onDone, placeholder }: {
   className?: string;
   autoFocus?: boolean;
@@ -19,34 +24,40 @@ export function HeaderSearch({ className, autoFocus, onDone, placeholder }: {
 }) {
   const t = useTranslations('common');
   const router = useRouter();
-  const [query, setQuery] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  const search = useStockSearch({
+    onPick: (pick) => {
+      router.push(stockHref(pick.ticker));
+      onDone?.();
+    },
+    containerRef: formRef,
+    clearOnPick: true,
+  });
 
   return (
     <form
+      ref={formRef}
       role="search"
       className={cn('relative', className)}
       onSubmit={(e) => {
+        // Enter is handled by the box itself; this covers a submit from anywhere else
         e.preventDefault();
-        const ticker = normalizeTicker(query);
-        if (!ticker) {
-          return;
-        }
-        router.push(stockHref(ticker));
-        setQuery('');
-        onDone?.();
+        search.submit();
       }}
     >
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden />
       <Input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        {...search.inputProps}
         placeholder={placeholder ?? t('headerSearchPlaceholder')}
         aria-label={t('navSearch')}
-        className="pl-9"
-        autoComplete="off"
-        spellCheck={false}
+        className={cn('pl-9', search.isFetching && 'pr-9')}
         autoFocus={autoFocus}
       />
+      {search.isFetching && (
+        <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-subtle-foreground" aria-hidden />
+      )}
+      <SearchSuggestions menu={search.menu} />
+      {search.error && <SearchError error={search.error} floating />}
     </form>
   );
 }
