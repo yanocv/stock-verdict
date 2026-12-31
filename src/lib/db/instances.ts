@@ -6,6 +6,7 @@ import { createPortfolioStore, type PortfolioStore } from './portfolioStore';
 import { createTrackStore, type TrackStore } from './trackStore';
 import { createEdinetStore, type EdinetStore } from './edinetStore';
 import { createSecStore, type SecStore } from './secStore';
+import { createMarketValueStore, type MarketValueStore } from './marketValueStore';
 
 /** After a failed connection, requests go on without a database for this long, then the next one tries again. */
 export const DB_RETRY_MS = 30_000;
@@ -91,6 +92,9 @@ export const getEdinetStore = (): Promise<EdinetStore | null> =>
 /** Cached SEC figures for US stocks (CALCULATIONS §2.4); off with EDINET_CORRECTIONS=false like the Japanese ones */
 export const getSecStore = (): Promise<SecStore | null> =>
   withDb(createSecStore, process.env.EDINET_CORRECTIONS !== 'false' && process.env.SEC_CORRECTIONS !== 'false');
+
+/** Market values saved by day (the JGB yield), for when their source can't be read (CALCULATIONS §1.1) */
+export const getMarketValueStore = (): Promise<MarketValueStore | null> => withDb(createMarketValueStore);
 
 /** Ends the shared pool (scripts call it when done, so the process can exit). */
 export const closeDb = (): Promise<void> => shared.close();
