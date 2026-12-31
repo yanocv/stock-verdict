@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { parseJgbTenYear, reiwaDate, valueAtClose } from './macroService';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { jgbTenYear, jgbTenYearDays, reiwaDate, valueAtClose } from './macroService';
 import { lastClose } from '@/lib/markets/marketClose';
+import type { MarketValueStore } from '@/lib/db/marketValueStore';
+import type { DatedValue } from '@/types/macro';
 
 // Shape of the Ministry of Finance CSV after Shift_JIS decoding
 const CSV = [
@@ -12,31 +14,91 @@ const CSV = [
   '※最新のcsvデータがダウンロードできない場合…,,,,,,,,,,,,,,,',
 ].join('\r\n');
 
-describe('parseJgbTenYear', () => {
-  it('reads the 10-year column of the latest day', () => {
-    expect(parseJgbTenYear(CSV)).toBe(2.914);
+const OCTOBER = [
+  { date: '2026-10-21', value: 2.923 },
+  { date: '2026-10-22', value: 2.914 },
+];
+
+describe('jgbTenYearDays', () => {
+  it("reads every day's 10-year column, oldest first", () => {
+    expect(jgbTenYearDays(CSV)).toEqual(OCTOBER);
   });
 
-  it('skips a latest row with no 10-year value', () => {
-    expect(parseJgbTenYear(`${CSV}\r\nR8.10.23,1.6,,,,,,,,,-,,,,,`)).toBe(2.914);
-    expect(parseJgbTenYear(`${CSV}\r\nR8.10.23,1.6,,,,,,,,,,,,,,`)).toBe(2.914);
+  it('leaves out a day with no 10-year value', () => {
+    expect(jgbTenYearDays(`${CSV}\r\nR8.10.23,1.6,,,,,,,,,-,,,,,`)).toEqual(OCTOBER);
+    expect(jgbTenYearDays(`${CSV}\r\nR8.10.23,1.6,,,,,,,,,,,,,,`)).toEqual(OCTOBER);
   });
 
-  it('returns null when there are no data rows', () => {
-    expect(parseJgbTenYear('基準日,1年,2年\r\n,,')).toBeNull();
+  it('gives no days when there are no data rows', () => {
+    expect(jgbTenYearDays('基準日,1年,2年\r\n,,')).toEqual([]);
   });
-});
 
-describe('JGB yield at the last Tokyo close', () => {
   it('reads Reiwa dates', () => {
     expect(reiwaDate('R8.10.22')).toBe('2026-10-22');
     expect(reiwaDate('R8.1.5')).toBe('2026-01-05');
     expect(reiwaDate('H30.1.5')).toBeNull();
   });
+});
 
-  it('skips rows after the last close date (published before 15:30)', () => {
-    expect(parseJgbTenYear(CSV, '2026-10-21')).toBe(2.923);
-    expect(parseJgbTenYear(CSV, '2026-10-22')).toBe(2.914);
+/** Saved days in memory, answered like the database: the latest on or before a date */
+function memoryStore(saved: DatedValue[] = []) {
+  const days = new Map(saved.map((d) => [d.date, d.value]));
+  return {
+    save: vi.fn<MarketValueStore['save']>(async (_series, list) => {
+      for (const d of list) {days.set(d.date, d.value);}
+    }),
+    latest: vi.fn<MarketValueStore['latest']>(async (_series, onOrBefore) => {
+      const date = [...days.keys()].filter((d) => d <= onOrBefore).sort().at(-1);
+      return date ? { date, value: days.get(date)! } : null;
+    }),
+  };
+}
+
+describe('jgbTenYear (the yield at the last Tokyo close, CALCULATIONS §1.1)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Thursday 2026-10-22, 16:00 JST: after that day's close
+  const afterClose = new Date('2026-10-22T07:00:00Z');
+
+  it("uses the file's day of the last close and saves the file's days, without waiting for the database", async () => {
+    const store = memoryStore();
+    expect(await jgbTenYear(afterClose, CSV, async () => store)).toEqual({ date: '2026-10-22', value: 2.914 });
+    await vi.waitFor(() => expect(store.save).toHaveBeenCalledWith('jgb10y', OCTOBER));
+    expect(store.latest).not.toHaveBeenCalled();
+  });
+
+  it('skips a day published before the close (12:00 JST: the day before)', async () => {
+    expect(await jgbTenYear(new Date('2026-10-22T03:00:00Z'), CSV, async () => null)).toEqual({ date: '2026-10-21', value: 2.923 });
+  });
+
+  it("uses the last saved day when the file doesn't load", async () => {
+    const store = memoryStore([{ date: '2026-12-24', value: 2.774 }, { date: '2026-12-25', value: 2.765 }]);
+    expect(await jgbTenYear(new Date('2026-12-28T07:00:00Z'), null, async () => store)).toEqual({ date: '2026-12-25', value: 2.765 });
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it("on a month's first business day the new file has no day yet: the last day saved from the month before", async () => {
+    const january = ['国債金利情報 (令和9年1月),,,,,,,,,,,,,,,(単位 : %)', '基準日,1年,2年,3年,4年,5年,6年,7年,8年,9年,10年,15年,20年,25年,30年,40年'].join('\r\n');
+    const store = memoryStore([{ date: '2026-12-30', value: 2.781 }]);
+    // Monday 2027-01-04, 16:00 JST: the first counted TOPIX cohort runs after this close
+    expect(await jgbTenYear(new Date('2027-01-04T07:00:00Z'), january, async () => store)).toEqual({ date: '2026-12-30', value: 2.781 });
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('null without a saved day or a database, so the DCF uses its fixed rate', async () => {
+    expect(await jgbTenYear(afterClose, null, async () => memoryStore())).toBeNull();
+    expect(await jgbTenYear(afterClose, null, async () => null)).toBeNull();
+    expect(await jgbTenYear(afterClose, null, async () => { throw new Error('database down'); })).toBeNull();
+  });
+
+  it("a failed save is logged and doesn't change the answer", async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const store = memoryStore();
+    store.save.mockRejectedValue(new Error('relation "market_values" does not exist'));
+    expect(await jgbTenYear(afterClose, CSV, async () => store)).toEqual({ date: '2026-10-22', value: 2.914 });
+    await vi.waitFor(() => expect(logged).toHaveBeenCalledWith('[macro] saving the JGB yields failed:', expect.any(Error)));
   });
 });
 
