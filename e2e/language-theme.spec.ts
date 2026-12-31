@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { scanHighlights } from '../src/features/home/utils';
+import type { ScreenerResult } from '../src/lib/screener/screenerRow';
+import { japaneseNameOf } from '../src/lib/search/japaneseNames';
 import { en, expect, messages, test, useLocale } from './fixtures';
 
 test.describe('Languages', () => {
@@ -20,6 +25,51 @@ test.describe('Languages', () => {
       });
     }
   }
+});
+
+test.describe('Company names on a page in Japanese (CALCULATIONS §7.6)', () => {
+  const ja = messages('ja');
+  const scan = JSON.parse(readFileSync(path.join(__dirname, '..', 'data', 'demo', 'screener.json'), 'utf-8')) as { results: ScreenerResult[] };
+
+  test.beforeEach(async ({ page }) => {
+    await useLocale(page, 'ja');
+  });
+
+  test('Home\'s scan cards and Try chips, then the stock check\'s header', async ({ page }) => {
+    await page.goto('/');
+    const cards = page.getByRole('region', { name: ja.homeScanTitle });
+    for (const row of scanHighlights(scan.results)) {
+      await expect(cards.getByText(japaneseNameOf(row.ticker)?.name ?? row.name, { exact: true })).toBeVisible();
+    }
+    await page.getByRole('button', { name: /^7203\s*トヨタ自動車/ }).click();
+    await expect(page).toHaveURL(/ticker=7203\.T/);
+    await expect(page.getByRole('heading', { level: 1, name: /トヨタ自動車/ })).toBeVisible();
+  });
+
+  test('the screener lists and finds companies by their Japanese names and readings', async ({ page }) => {
+    await page.goto('/screener');
+    await page.getByRole('searchbox', { name: ja.scrFilterQuery }).fill('とよた');
+    // トヨタ自動車, and 豊田通商 by its reading (トヨタツウショウ); the header row too
+    await expect(page.getByRole('row', { name: /トヨタ自動車/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /豊田通商/ })).toBeVisible();
+    await expect(page.getByRole('row')).toHaveCount(3);
+  });
+
+  test('search suggestions and How it works\' worked example', async ({ page }) => {
+    const yahoo = [
+      { ticker: '7203.T', name: 'Toyota Motor Corporation', exchange: 'Tokyo Stock Exchange', type: 'EQUITY' },
+      { ticker: 'TM', name: 'Toyota Motor Corporation', exchange: 'NYSE', type: 'EQUITY' },
+    ];
+    await page.route(/\/api\/search(\?|$)/, (route) => route.fulfill({ json: yahoo }));
+    await page.goto('/screener');
+    await page.getByRole('combobox', { name: ja.navSearch, exact: true }).fill('toyota');
+    await expect(page.getByRole('option', { name: /^7203 トヨタ自動車/ })).toBeVisible();
+    // A US listing keeps its name
+    await expect(page.getByRole('option', { name: /^TM Toyota Motor Corporation/ })).toBeVisible();
+
+    await page.goto('/how-it-works');
+    await expect(page.getByText('7011 三菱重工業').first()).toBeVisible();
+  });
 });
 
 test.describe('Theme (#45)', () => {
