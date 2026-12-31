@@ -163,6 +163,7 @@ Built in `src/lib/db/schema.ts` and `portfolioStore.ts`. They differ from the di
 | `edinet_figures` (2026-12-10) | doc_id (key), figures_json, fetched_at | Figures read from a report's CSV, so each report is downloaded once |
 | `sec_companies` (2026-12-10) | ticker (key), cik (null: no SEC filer), fetched_at | Not in the diagram: a US ticker's SEC company number (CIK), looked up once (CALCULATIONS §2.4) |
 | `sec_figures` (2026-12-10) | cik (key), accession (latest 10-K), period_end, figures_json (null: no 10-K figures), fetched_at | The figures read from SEC company facts; read again after 7 days |
+| `market_values` (2026-12-31) | series and value_date (key together), value, saved_at | Not in the diagram: market values saved by day, for when their source can't be read. Today one series, `jgb10y`: the 10-year JGB yield from the Ministry of Finance file, whose last saved day stands in when the file doesn't load or has no row yet (CALCULATIONS §1.1). A day already saved with the same value is not written again; a changed value replaces it (`saved_at`: when the value was first saved or last changed). Copied by `db:copy` and `db:push` like the other tables |
 
 **Adding columns later:** `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so columns added after a table was first created are listed in `ADDED_COLUMNS` (`schema.ts`) and added with `ALTER TABLE … ADD COLUMN` when the database opens, with their defaults filling existing rows.
 
@@ -198,7 +199,7 @@ Better Auth reads and writes these through its own pool on the same `DATABASE_UR
 | Choice | Reason |
 |---|---|
 | **Verdicts are never updated, only added** | The log is a decision journal (ENGINE_SPEC §10, principle 7): each verdict must stay exactly as it was, so it can be judged on what was known at the time. |
-| **`engine_versions` table** | Each verdict records which parameter set produced it. When params change, old verdicts still say which rules they followed, and the backtest can compare versions. |
+| **`engine_versions` table** | Each verdict records which parameter set produced it. When params change, old verdicts still say which rules they followed, and the backtest can compare versions. The parameters include `rulesVersion`, so a rule changed in code is a new version too, and `app_version` keeps the commit each version first ran on (both since 2026-12-31, CALCULATIONS §8). |
 | **Inputs in a separate table (`verdict_inputs`)** | The raw data (financials, DCF, macro) is large and rarely read. Keeping it apart keeps the main log fast for lists and charts, while a verdict can still be re-checked or re-run later. |
 | **Scores as columns, reasons as JSON** | Scores are filtered and charted (e.g. "all BUYs in October"), so they get columns. Reasons and missing data are only displayed, so JSON is enough. |
 | **Split model columns (2026-12-25)** | `score_quality`, `score_expectations` and `caps_json` (the `{gate, to, reason}` list, CALCULATIONS §6.8) are filled only when the verdict came from the split model (`split.enabled`); with it off they stay null, so a row says which model judged it. Added through `ADDED_COLUMNS`, so older rows read null. |
