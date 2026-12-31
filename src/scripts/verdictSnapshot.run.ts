@@ -97,7 +97,10 @@ it('verdict snapshot', async () => {
   }
 
   const takenAt = new Date().toISOString();
-  const snapshot: Snapshot = { takenAt, rows, sources: { database, filings: withFiling } };
+  const jgbTenYear = macroData.jgbTenYearYield != null && macroData.jgbTenYearYieldDate
+    ? { date: macroData.jgbTenYearYieldDate, value: macroData.jgbTenYearYield }
+    : null;
+  const snapshot: Snapshot = { takenAt, rows, sources: { database, filings: withFiling, jgbTenYear } };
   mkdirSync(DIR, { recursive: true });
   const file = `${takenAt.replace(/[:.]/g, '-')}${only?.length ? '-partial' : ''}.json`;
   writeFileSync(path.join(DIR, file), JSON.stringify(snapshot, null, 1));

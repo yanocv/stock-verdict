@@ -290,6 +290,14 @@ CREATE TABLE IF NOT EXISTS sec_figures (
   fetched_at   TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS market_values (
+  series     TEXT NOT NULL,
+  value_date TEXT NOT NULL,
+  value      DOUBLE PRECISION NOT NULL,
+  saved_at   TEXT NOT NULL,
+  PRIMARY KEY (series, value_date)
+);
+
 CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS auth_accounts_by_user ON auth_accounts (user_id);
 CREATE INDEX IF NOT EXISTS verifications_by_identifier ON verifications (identifier);

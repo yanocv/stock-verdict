@@ -141,9 +141,9 @@ describe('why there is no fair value (noValueReason)', () => {
     expect(fv.noValueReason).toBe('no-profit-or-cash');
   });
 
-  it('a base but no value: net debt larger than the cash flows', () => {
+  it('a base but no value: only a missing share count (debt is no longer subtracted)', () => {
     const fv = estimateFairValue({ overview: industrial, financials: fin, history: null, dcf: dcf(null, 'fcf'), benchmarks });
-    expect(fv.noValueReason).toBe('debt-exceeds-value');
+    expect(fv.noValueReason).toBe('missing-data');
   });
 
   it('currency mismatch and non-operating profit keep their reason', () => {

@@ -1,9 +1,11 @@
-import { en, expect, type MessageKey, savedStock, test } from './fixtures';
+import { en, expect, type MessageKey, savedStock, test, VERDICT_KEY } from './fixtures';
 
 const TICKER = '7203.T';
 const saved = savedStock(TICKER)!;
 const { verdict, overview } = saved.analysis;
 const yen = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: overview.currency, maximumFractionDigits: 0 }).format(v);
+/** Each lens card is a group named by its heading */
+const LENS_NAMES = { buffett: 'Buffett', graham: 'Graham', lynch: 'Lynch' } as const;
 
 test.describe('Stock check', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,10 +14,23 @@ test.describe('Stock check', () => {
   });
 
   test('the verdict panel shows the pill, score, fair value and exit plan', async ({ page }) => {
-    await expect(page.getByText(en.recommendationWait, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(en[VERDICT_KEY[verdict.recommendation]], { exact: true }).first()).toBeVisible();
     await expect(page.getByText(new RegExp(`Score\\s*${verdict.scores.overall.toFixed(1)}\\s*/10`))).toBeVisible();
     await expect(page.getByText(yen(verdict.fairValue!)).first()).toBeVisible();
     await expect(page.getByText(en.exitPlanHeading)).toBeVisible();
+    // The saved price is under take-profit 1, so the plan's levels show
+    await expect(page.getByText(en.exitRestLabel, { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: en.panelSimulate })).toHaveAttribute('href', /sell=/);
+  });
+
+  test('each investor lens card shows its own verdict and how many checks passed', async ({ page }) => {
+    for (const [lens, name] of Object.entries(LENS_NAMES) as [keyof typeof LENS_NAMES, string][]) {
+      const lensVerdict = saved.analysis.investorVerdicts[lens];
+      const passed = lensVerdict.checks.filter((c) => c.passed).length;
+      const card = page.getByRole('group', { name });
+      await expect(card.getByText(en[VERDICT_KEY[lensVerdict.recommendation]], { exact: true })).toBeVisible();
+      await expect(card.getByText(en.lensChecksCount.replace('{passed}', String(passed)).replace('{total}', String(lensVerdict.checks.length)))).toBeVisible();
+    }
   });
 
   test('the tabs switch', async ({ page }) => {
@@ -45,6 +60,28 @@ test.describe('Stock check', () => {
     await expect(page.getByRole('button', { name: en.wlWatching })).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
     await expect(page.getByRole('button', { name: en.wlWatching })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test.describe('Stock check with the price over take-profit 1', () => {
+  test('the exit plan gives way to a note, and the simulator gets no sell price', async ({ page }) => {
+    const takeProfit1 = verdict.exitLevels!.takeProfit1;
+    await page.route('**/api/stock/*', (route) =>
+      route.fulfill({
+        json: {
+          ...saved.analysis,
+          decisionPrice: { ...saved.analysis.decisionPrice, price: Math.round(takeProfit1 * 1.2) },
+          aiNarrative: null,
+          aiNarrativeFailed: false,
+          savedAsOf: saved.savedAt,
+        },
+      })
+    );
+    await page.goto(`/?ticker=${TICKER}`);
+    await expect(page.getByText(en.exitPlanHeading)).toBeVisible();
+    await expect(page.getByText(en.exitNotApplicable.replace('{value}', yen(takeProfit1)))).toBeVisible();
+    await expect(page.getByText(en.exitRestLabel, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: en.panelSimulate })).not.toHaveAttribute('href', /sell=/);
   });
 });
 

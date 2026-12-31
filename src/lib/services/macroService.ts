@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import YahooFinance from 'yahoo-finance2';
 import type { MacroData } from '@/types';
-import type { IndexTrend } from '@/types/macro';
+import type { DatedValue, IndexTrend } from '@/types/macro';
 import { computeIndexTrend } from '@/lib/formulas/indexTrend';
 import { lastClose, type Market } from '@/lib/markets/marketClose';
+import { getMarketValueStore } from '@/lib/db/instances';
+import type { MarketValueStore } from '@/lib/db/marketValueStore';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -31,6 +33,9 @@ const JGB_CSV_URL = 'https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.cs
 /** Column of the 10-year yield in the MoF CSV (基準日, 1年 … 10年 …). */
 const JGB_TEN_YEAR_COLUMN = 10;
 
+/** The 10-year JGB yield's name in `market_values` */
+export const JGB_TEN_YEAR_SERIES = 'jgb10y';
+
 /** "R8.10.22" (Reiwa 8 = 2026) → "2026-10-22"; null for other eras. */
 export function reiwaDate(era: string): string | null {
   const m = /^R(\d+)\.(\d+)\.(\d+)$/.exec(era);
@@ -39,34 +44,70 @@ export function reiwaDate(era: string): string | null {
 }
 
 /**
- * Latest 10-year yield (%) from the MoF CSV. Data rows start with an era date
- * such as "R8.10.22"; header and note rows don't. With `onOrBefore`
- * (YYYY-MM-DD), later rows are skipped, so the yield is the one at the last
- * Tokyo close (CALCULATIONS §1.1). Returns null when no row has a usable
- * value (e.g. on the first business day of a month).
+ * Every day's 10-year yield (%) in the MoF CSV, oldest first. Data rows start
+ * with an era date such as "R8.10.22"; header and note rows don't, and days
+ * without a usable 10-year value are left out.
  */
-export function parseJgbTenYear(csv: string, onOrBefore?: string): number | null {
-  const rows = csv.split(/\r?\n/).filter((line) => /^[A-Z]\d+\.\d+\.\d+,/.test(line));
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const cells = rows[i]!.split(',');
+export function jgbTenYearDays(csv: string): DatedValue[] {
+  const days: DatedValue[] = [];
+  for (const line of csv.split(/\r?\n/)) {
+    if (!/^[A-Z]\d+\.\d+\.\d+,/.test(line)) {continue;}
+    const cells = line.split(',');
     const date = reiwaDate(cells[0] ?? '');
-    if (onOrBefore && date && date > onOrBefore) {continue;}
     const raw = cells[JGB_TEN_YEAR_COLUMN]?.trim();
-    if (!raw) {continue;} // Number('') would read as 0%
+    if (!date || !raw) {continue;} // Number('') would read as 0%
     const value = Number(raw);
-    if (Number.isFinite(value) && value > -5 && value < 20) {return value;}
+    if (Number.isFinite(value) && value > -5 && value < 20) {days.push({ date, value });}
   }
-  return null;
+  return days;
 }
 
-async function fetchJgbTenYear(now: Date): Promise<number | null> {
+/** The trading day of the last Tokyo close, YYYY-MM-DD (JST = UTC+9) */
+function tokyoCloseDate(now: Date): string {
+  return new Date(lastClose('JP', now).getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** The Ministry's CSV, decoded, or null when it doesn't load within 8 s */
+async function readJgbCsv(): Promise<string | null> {
   try {
     const res = await fetch(JGB_CSV_URL, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) {return null;}
-    const csv = new TextDecoder('shift_jis').decode(await res.arrayBuffer());
-    // Trading date of the last Tokyo close (JST = UTC+9)
-    const tokyoDate = new Date(lastClose('JP', now).getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
-    return parseJgbTenYear(csv, tokyoDate);
+    return new TextDecoder('shift_jis').decode(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The 10-year JGB yield at the last Tokyo close and its day (CALCULATIONS
+ * §1.1): the file's latest day on or before that close, so a rate published
+ * before 15:30 waits for the close. When the file doesn't load, or has no
+ * such day (it holds only the current month, so early on a month's first
+ * business day it can be empty), the latest day saved from an earlier read;
+ * null when there is none either (no database), and the DCF uses its fixed
+ * fallback (`riskFreeRateJp`). Every read saves the file's days without
+ * holding up the answer, and the database is waited for only when the file
+ * has no usable day.
+ */
+export async function jgbTenYear(
+  now: Date,
+  csv: string | null,
+  savedValues: () => Promise<MarketValueStore | null> = getMarketValueStore
+): Promise<DatedValue | null> {
+  const closeDate = tokyoCloseDate(now);
+  const days = csv ? jgbTenYearDays(csv) : [];
+  if (days.length > 0) {
+    savedValues()
+      .then((store) => store?.save(JGB_TEN_YEAR_SERIES, days))
+      .catch((err: unknown) => console.error('[macro] saving the JGB yields failed:', err));
+  }
+  const live = days.filter((d) => d.date <= closeDate).at(-1);
+  if (live) {
+    return live;
+  }
+  try {
+    const store = await savedValues();
+    return store ? await store.latest(JGB_TEN_YEAR_SERIES, closeDate) : null;
   } catch {
     return null;
   }
@@ -158,15 +199,16 @@ async function fetchQuotes(): Promise<Record<string, any>> {
  * Fetches macro indicators at the last close (since 2026-12-10, CALCULATIONS
  * §1.1): VIX, S&P 500, US 10-year yield, USD/JPY, oil and gold at the last
  * New York close (16:00 ET), the Nikkei 225 at the last Tokyo close, the JGB
- * yield from the Ministry of Finance (one value per day), index trends from
- * finished daily closes. A symbol whose history can't be read falls back to
- * its live quote; a source that fails entirely is null.
+ * yield from the Ministry of Finance (one value per day, the last saved one
+ * when the file doesn't have it: `jgbTenYear`), index trends from finished
+ * daily closes. A symbol whose history can't be read falls back to its live
+ * quote; a source that fails entirely is null.
  */
 export async function fetchMacroData(now: Date = new Date()): Promise<MacroData> {
   const keys = Object.keys(MACRO_SYMBOLS) as (keyof typeof MACRO_SYMBOLS)[];
-  const [closes, jgbTenYearYield, sp500Trend, nikkeiTrend] = await Promise.all([
+  const [closes, jgb, sp500Trend, nikkeiTrend] = await Promise.all([
     Promise.all(keys.map((k) => fetchCloseValue(MACRO_SYMBOLS[k], CLOSE_KIND[k], now))),
-    fetchJgbTenYear(now),
+    readJgbCsv().then((csv) => jgbTenYear(now, csv)),
     fetchIndexTrend(MACRO_SYMBOLS.sp500, 'US', now),
     fetchIndexTrend(MACRO_SYMBOLS.nikkei225, 'JP', now),
   ]);
@@ -190,7 +232,8 @@ export async function fetchMacroData(now: Date = new Date()): Promise<MacroData>
     sp500: price(MACRO_SYMBOLS.sp500),
     vix: price(MACRO_SYMBOLS.vix),
     usTenYearYield: price(MACRO_SYMBOLS.tenYearYield),
-    jgbTenYearYield,
+    jgbTenYearYield: jgb?.value ?? null,
+    jgbTenYearYieldDate: jgb?.date ?? null,
     sp500Trend,
     nikkeiTrend,
     asOf: lastClose('US', now).toISOString(),

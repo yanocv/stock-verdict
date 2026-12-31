@@ -9,7 +9,7 @@ export const COPY_ORDER = [
   'users', 'sessions', 'auth_accounts', 'verifications', 'rate_limits', 'sign_in_failures', 'sign_in_locks',
   'stocks', 'engine_versions', 'verdicts', 'verdict_inputs', 'company_research', 'api_usage',
   'positions', 'position_sales', 'user_rules', 'alerts', 'daily_checks', 'track_cohorts', 'track_members',
-  'edinet_days', 'edinet_documents', 'edinet_figures', 'sec_companies', 'sec_figures',
+  'edinet_days', 'edinet_documents', 'edinet_figures', 'sec_companies', 'sec_figures', 'market_values',
 ] as const;
 
 /** Tables whose `id` comes from an identity sequence. */

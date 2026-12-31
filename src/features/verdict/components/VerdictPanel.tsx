@@ -8,6 +8,7 @@ import type { PositionSize } from '@/lib/portfolio/positionSize';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { simulatorHref } from '@/constants/routes';
+import { exitPlanApplies } from '@/utils/exitPlan';
 import { LYNCH_CATEGORY_KEY } from '../constants';
 import { verdictSummary } from '../utils';
 import { DataNotes } from './DataNotes';
@@ -104,7 +105,8 @@ export function VerdictPanel({ data, positionSize }: { data: StockVerdictRespons
               ticker: overview.ticker,
               currency: currency === 'USD' ? 'USD' : 'JPY',
               buy: String(overview.currentPrice),
-              ...(verdict.exitLevels ? { sell: String(Math.round(verdict.exitLevels.takeProfit1 * 100) / 100) } : {}),
+              // Sell at take-profit 1 only while the plan fits a buy at today's price (CALCULATIONS §6.5a)
+              ...(verdict.exitLevels && exitPlanApplies(verdict.exitLevels, price) ? { sell: String(Math.round(verdict.exitLevels.takeProfit1 * 100) / 100) } : {}),
               ...(positionSize?.status === 'ok' && positionSize.shares > 0 ? { shares: String(positionSize.shares) } : {}),
             })}
           >

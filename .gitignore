@@ -48,6 +48,8 @@ next-env.d.ts
 # docs site (VitePress)
 /docs/.vitepress/dist
 /docs/.vitepress/cache
+# its cache when VitePress is started at the repo root instead of docs/
+/.vitepress/
 
 # playwright (#53)
 /test-results/

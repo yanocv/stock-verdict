@@ -4,6 +4,7 @@ import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import {
   runAdvancedDCFForStock,
   netDebtOf,
+  netDebtForValue,
   riskFreeRateFor,
   selectCashFlowBase,
   persistentFcf,
@@ -220,7 +221,7 @@ describe('runAdvancedDCFForStock', () => {
     const direct = runAdvancedDCF({
       freeCashFlow: 5_000_000,
       sharesOutstanding: 1_000_000,
-      netDebt: 1_500_000,
+      netDebt: 0, // net debt 1.5M isn't subtracted: the cash flow is already after interest
       beta: 1.2,
       growthRate: shrunk(0.30), // only estimate: 30% EPS growth, clipped to 25%, shrunk halfway to 3%
       riskFreeRate: null,
@@ -721,6 +722,35 @@ describe('revenue that jumps in one year is not a growth input (MS&AD, 2026-12-0
     // only FCF ~5% and EPS growth 4% remain
     expect(estimateGrowthRate({ epsGrowth: 4 }, history)).toBeCloseTo(
       0.03 + DEFAULT_ENGINE_PARAMS.dcf.growthShrink * ((cagr(100, 116, 3)! + 0.04) / 2 - 0.03), 10);
+  });
+});
+
+describe('netDebtForValue (CALCULATIONS §5.4)', () => {
+  it('never takes debt off: the cash flows are already after interest', () => {
+    expect(netDebtForValue('fcf', { totalDebt: 900, cash: 300 })).toBe(0);
+  });
+
+  it('adds net cash on the cash-flow basis only', () => {
+    expect(netDebtForValue('fcf', { totalDebt: 100, cash: 400 })).toBe(-300);
+    expect(netDebtForValue('earnings', { totalDebt: 100, cash: 400 })).toBe(0);
+    expect(netDebtForValue('earnings', { totalDebt: 900, cash: 300 })).toBe(0);
+  });
+
+  it('adds nothing when the debt is unknown', () => {
+    expect(netDebtForValue('fcf', { totalDebt: null, cash: 300 })).toBe(0);
+  });
+
+  it('gives an indebted company the value of the same company without debt; net cash adds its amount per share', () => {
+    const overview = { ticker: '5020.T', sharesOutstanding: 100, currentPrice: 50, currency: 'JPY', financialCurrency: 'JPY' } as StockOverview;
+    const financials = { freeCashFlow: 3_600, eps: 40, roe: 12, beta: 1, epsGrowth: 3 } as FinancialMetrics;
+    const indebted = runAdvancedDCFForStock(overview, financials, { totalDebt: 5_000, cash: 1_000 } as BalanceSheet);
+    const noDebt = runAdvancedDCFForStock(overview, financials, { totalDebt: 0, cash: 0 } as BalanceSheet);
+    const netCash = runAdvancedDCFForStock(overview, financials, { totalDebt: 0, cash: 1_000 } as BalanceSheet);
+    expect(indebted.cashFlowBasis).toBe('fcf');
+    expect(indebted.baseCase).toBe(noDebt.baseCase);
+    expect(netCash.baseCase! - noDebt.baseCase!).toBeCloseTo(1_000 / 100, 1);
+    // The reverse DCF uses the same rule
+    expect(indebted.impliedGrowthRate).toBe(noDebt.impliedGrowthRate);
   });
 });
 

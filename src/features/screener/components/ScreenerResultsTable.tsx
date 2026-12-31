@@ -12,7 +12,7 @@ import type { ScreenerResult } from '@/lib/screener/screenerRow';
 import { cn } from '@/lib/utils';
 import { DASH, formatMoney, formatSignedPercent } from '@/utils/format';
 import { SCORE_BAR_CLASS, scoreTone } from '@/utils/score';
-import { displayTicker } from '@/features/stock/utils';
+import { displayTicker } from '@/utils/search';
 import { SKELETON_ROWS } from '../constants';
 import { useIndustryLabel } from '../hooks/useIndustryLabel';
 import { industryGroupOf, upsideBar } from '../utils';

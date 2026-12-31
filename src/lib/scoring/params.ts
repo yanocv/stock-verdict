@@ -11,6 +11,15 @@
  */
 
 export interface EngineParams {
+  /**
+   * The date of the last rule change made in code rather than in a number
+   * here (a formula, a gate, a data rule). It is part of the engine version
+   * like every parameter (CALCULATIONS §8), so a verdict made after such a
+   * change counts under a new version in the track record (ENGINE_SPEC
+   * §10.5). Set it to the day of every change that can alter a verdict; a
+   * second change on the same day adds a letter (2026-12-31b).
+   */
+  rulesVersion: string;
   /** Weighted-average weights for the six sub-scores (sum to 1). */
   weights: {
     valuation: number;
@@ -355,6 +364,8 @@ export interface EngineParams {
 }
 
 export const DEFAULT_ENGINE_PARAMS: EngineParams = {
+  // Debt no longer subtracted from the cash-flow DCF (ENGINE_SPEC 5ae); the last saved JGB yield when the Ministry's file has none (5ag)
+  rulesVersion: '2026-12-31b',
   weights: {
     valuation: 0.35,
     financials: 0.20,

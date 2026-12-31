@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { usePositionSize } from '@/features/portfolio/hooks/usePositionSize';
-import type { SearchPick } from '../utils';
+import type { SearchPick } from '@/utils/search';
 import { useStock } from './useStock';
 
 /**

@@ -68,6 +68,8 @@ it('track-record cohort', async () => {
     members: buys.map((b) => ({ ticker: b.ticker, verdictId: b.verdictId, signalPrice: b.analysis!.decisionPrice.price })),
   });
   const failed = results.filter((r) => !r.analysis).map((r) => r.ticker);
-  console.warn(`Cohort ${id} for ${month}${pilot ? ' (pilot)' : ''}: ${buys.length} BUYs: ${buys.map((b) => b.ticker).join(', ') || 'none'}${failed.length ? `; failed: ${failed.join(', ')}` : ''}`);
+  // The yield behind every Japanese fair value: the day's, or the last saved one (CALCULATIONS §1.1)
+  const jgb = macroData.jgbTenYearYield != null ? `${macroData.jgbTenYearYield}% (${macroData.jgbTenYearYieldDate ?? 'no date'})` : 'not read, the fixed rate';
+  console.warn(`Cohort ${id} for ${month}${pilot ? ' (pilot)' : ''}: ${buys.length} BUYs: ${buys.map((b) => b.ticker).join(', ') || 'none'}${failed.length ? `; failed: ${failed.join(', ')}` : ''}; JGB 10-year yield ${jgb}`);
   await closeDb();
 }, 30 * 60_000);

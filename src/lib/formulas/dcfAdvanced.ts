@@ -193,7 +193,8 @@ export function growthEstimate(
 export interface AdvancedDCFParams {
   freeCashFlow: number;
   sharesOutstanding: number;
-  netDebt: number;               // totalDebt - cash (can be negative = net cash)
+  /** Taken off the discounted cash flows: 0, or minus the net cash, which is added (`netDebtForValue`) */
+  netDebt: number;
   beta: number;
   /** Annual FCF growth rate as decimal (e.g. 0.08 for 8%) */
   growthRate: number;
@@ -449,7 +450,8 @@ export function selectCashFlowBase(
 
 /**
  * Calculates DCF fair value per share for a given WACC and growth rate.
- * Includes: projection-period PV + terminal value PV, adjusted for net debt.
+ * Includes: projection-period PV + terminal value PV, less `netDebt` (0, or
+ * minus the net cash: `netDebtForValue`).
  *
  * Returns null if inputs are invalid.
  */
@@ -471,7 +473,7 @@ export function dcfWithWACC(
     freeCashFlow, growthRate, wacc, terminalGrowthRate, projectionYears
   );
 
-  // Enterprise value → equity value: subtract net debt
+  // Equity value: the cash flows are already after interest (netDebtForValue)
   const equityValue = pvProjected + pvTerminal - netDebt;
   if (equityValue <= 0) {return null;}
 
@@ -658,14 +660,32 @@ export function riskFreeRateFor(
 }
 
 /**
- * Debt minus cash, taken off the value of the business to get the equity
- * value (CALCULATIONS §5.4). Unknown debt (null) counts as no net debt: the
- * debt isn't subtracted and the cash isn't added either, since cash can't be
- * netted against a debt we don't know. Lower than reading it as "no debt"
- * (which would add all the cash), so the fair value errs on the safe side.
+ * Debt minus cash (negative: net cash). Unknown debt (null) counts as no net
+ * debt: cash can't be netted against a debt we don't know, so it isn't added
+ * either. Lower than reading it as "no debt" (which would add all the cash),
+ * so the fair value errs on the safe side.
  */
 export function netDebtOf(balanceSheet: Pick<BalanceSheet, 'totalDebt' | 'cash'>): number {
   return balanceSheet.totalDebt === null ? 0 : balanceSheet.totalDebt - balanceSheet.cash;
+}
+
+/**
+ * What the equity value takes off the discounted cash flows (CALCULATIONS
+ * §5.4): never debt, only net cash, as a negative amount (added). Every base
+ * the DCF discounts is cash after interest (net income × cash conversion, or
+ * free cash flow, whose operating cash flow is after interest) and the rate is
+ * the shareholders' own required return, so the cost of the debt is already
+ * in the value. Taking the debt off as well counted it twice (until
+ * 2026-12-31; ENEOS ¥526 instead of ¥1,127). Cash above all debt earns almost
+ * nothing in profit, so it is added on the cash-flow basis. On the earnings
+ * basis (insurers, housebuilders, finance arms) the cash belongs to the
+ * business and nothing is added. Unknown debt: nothing either way.
+ */
+export function netDebtForValue(
+  basis: CashFlowBase['basis'] | null | undefined,
+  balanceSheet: Pick<BalanceSheet, 'totalDebt' | 'cash'>
+): number {
+  return basis === 'earnings' ? 0 : Math.min(0, netDebtOf(balanceSheet));
 }
 
 /**
@@ -699,9 +719,9 @@ export function runAdvancedDCFForStock(
   const analysis = runAdvancedDCF({
     freeCashFlow: base?.amount ?? 0,
     sharesOutstanding: overview.sharesOutstanding,
-    // Net income is already after interest, so debt isn't subtracted again.
-    // This also keeps finance-arm debt (Toyota) out of the equity value.
-    netDebt: base?.basis === 'earnings' ? 0 : netDebtOf(balanceSheet),
+    // The cash flow is after interest, so debt isn't subtracted again; this
+    // also keeps finance-arm debt (Toyota) out. Only net cash is added
+    netDebt: netDebtForValue(base?.basis, balanceSheet),
     beta: financials.beta ?? 1.0,
     // Cyclicals: no growth of their own on cycle-average earnings, since
     // today's profits may be a peak (Graham's no-growth case); after year 10
@@ -718,7 +738,7 @@ export function runAdvancedDCFForStock(
     base && !currencyMismatch && analysis.wacc !== null
       ? solveImpliedGrowth({
           cashFlow: base.amount,
-          netDebt: base.basis === 'earnings' ? 0 : netDebtOf(balanceSheet),
+          netDebt: netDebtForValue(base.basis, balanceSheet),
           sharesOutstanding: overview.sharesOutstanding,
           wacc: analysis.wacc,
           terminalGrowthRate: analysis.terminalGrowthRate,

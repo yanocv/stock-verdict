@@ -206,6 +206,18 @@ describe('formatSources', () => {
     expect(formatSources(undefined)).toBe('');
   });
 
+  it('says which JGB yield the run used, and warns when the base used another', () => {
+    const dec25 = { database: true, filings: 214, jgbTenYear: { date: '2026-12-25', value: 2.765 } };
+    expect(formatSources(dec25)).toContain('JGB 10-year yield: 2.765% (2026-12-25).');
+    const fixed = formatSources({ database: true, filings: 214, jgbTenYear: null }, dec25);
+    expect(fixed).toContain('**JGB 10-year yield: not read**; the DCF used the fixed 2.9%.');
+    expect(fixed).toContain('**The base snapshot used a JGB yield of 2.765% (2026-12-25)**, this one the fixed 2.9%');
+    // The same yield from another day, or a base from before the field existed: no warning
+    expect(formatSources(dec25, { ...dec25, jgbTenYear: { date: '2026-12-24', value: 2.765 } })).not.toContain('base snapshot');
+    expect(formatSources(dec25, { database: true, filings: 214 })).not.toContain('base snapshot');
+    expect(formatSources({ database: true, filings: 214 })).not.toContain('JGB');
+  });
+
   it('heads the split report', () => {
     const md = formatSplitComparison([], '2026-12-25T00:00:00Z', { database: false, filings: 0 });
     expect(md).toContain('**Database: not connected.**');

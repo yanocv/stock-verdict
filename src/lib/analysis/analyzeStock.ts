@@ -18,6 +18,7 @@ import { completeFinancials, withSustainableGrowth } from '@/lib/formulas/statem
 import { withOwnRatios } from '@/lib/formulas/ownRatios';
 import { cyclicalEarnings, cyclicalValuationFinancials, isCyclical, normalizedEarnings } from '@/lib/formulas/cyclical';
 import { getVerdictLog, getResearchStore, getEdinetStore, getSecStore } from '@/lib/db/instances';
+import { appVersion } from '@/lib/appVersion';
 import { secFilingFor } from '@/lib/sec/load';
 import { applyFiling, type SavedFiling } from '@/lib/edinet/apply';
 import { durabilityOf, filingYears } from '@/lib/edinet/durability';
@@ -436,6 +437,7 @@ export async function logVerdict(
       regime: macroRegime.regime,
       regimeMosBonus: macroRegime.marginOfSafetyBonus / 100,
       params,
+      appVersion: appVersion(),
       inputs: {
         financials: analysis.financials,
         balanceSheet: analysis.balanceSheet,

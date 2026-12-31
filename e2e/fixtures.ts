@@ -27,13 +27,20 @@ export function messages(locale: 'en' | 'ja' | 'pt'): Messages {
 }
 export const en = messages('en');
 
+type Recommendation = 'BUY' | 'WAIT' | 'AVOID';
+
 export interface SavedStock {
   savedAt: string;
   analysis: {
     overview: { ticker: string; name: string; currency: string };
-    verdict: { recommendation: 'BUY' | 'WAIT' | 'AVOID'; scores: { overall: number }; fairValue: number | null };
+    decisionPrice: { price: number };
+    verdict: { recommendation: Recommendation; scores: { overall: number }; fairValue: number | null; exitLevels: { takeProfit1: number } | null };
+    investorVerdicts: Record<'buffett' | 'graham' | 'lynch', { recommendation: Recommendation; checks: { passed: boolean }[] }>;
   };
 }
+
+/** The verdict word's message key (the page always writes it out, never colour alone) */
+export const VERDICT_KEY = { BUY: 'recommendationBuy', WAIT: 'recommendationWait', AVOID: 'recommendationAvoid' } as const satisfies Record<Recommendation, MessageKey>;
 
 /** The saved full analysis of a demo stock (7203.T, 6762.T, 4751.T, AAPL, 7011.T), or null */
 export function savedStock(ticker: string): SavedStock | null {

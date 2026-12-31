@@ -1,5 +1,6 @@
 import type { StockAnalysis, StockInputs } from '@/lib/analysis/analyzeStock';
 import type { FinancialHistory, FinancialPeriod, Verdict, VerdictRecommendation } from '@/types';
+import type { DatedValue } from '@/types/macro';
 import { yearEndShares, type HandCheckedCompany } from '@/lib/formulas/handChecked.fixtures';
 import { DEFAULT_ENGINE_PARAMS } from '@/lib/scoring/params';
 import { COVERAGE_LIMITS, coverageOf, type FieldCoverage, type KeyField } from '@/lib/screener/fieldCoverage';
@@ -68,7 +69,16 @@ export interface SnapshotSources {
   database: boolean;
   /** Stocks with a five-year record from a saved annual report (EDINET or SEC) */
   filings: number;
+  /**
+   * The 10-year JGB yield (%) the run's Japanese DCFs used, and its day; null:
+   * neither the Ministry's file nor a saved day, so the fixed `dcf.riskFreeRateJp`.
+   * Missing in snapshots before 2026-12-31
+   */
+  jgbTenYear?: DatedValue | null;
 }
+
+const jgbText = (v: DatedValue | null): string =>
+  v ? `${v.value}% (${v.date})` : `the fixed ${Number((DEFAULT_ENGINE_PARAMS.dcf.riskFreeRateJp * 100).toFixed(2))}%`;
 
 /**
  * One line for the top of every report (CALCULATIONS §10): without the
@@ -87,6 +97,13 @@ export function formatSources(after: SnapshotSources | undefined, before?: Snaps
     lines.push(
       `**The base snapshot was taken ${before.database ? 'with' : 'without'} the database**, this one ${after.database ? 'with' : 'without'}: many of the changes below come from that, not from a rule or the data.`
     );
+  }
+  // The yield sets every Japanese cost of equity (CALCULATIONS §5): a different one moves fair values on its own
+  if (after.jgbTenYear !== undefined) {
+    lines.push(after.jgbTenYear ? `JGB 10-year yield: ${jgbText(after.jgbTenYear)}.` : `**JGB 10-year yield: not read**; the DCF used ${jgbText(null)}.`);
+    if (before?.jgbTenYear !== undefined && (before.jgbTenYear?.value ?? null) !== (after.jgbTenYear?.value ?? null)) {
+      lines.push(`**The base snapshot used a JGB yield of ${jgbText(before.jgbTenYear)}**, this one ${jgbText(after.jgbTenYear)}: Japanese fair values move with it, so some changes below come from the yield.`);
+    }
   }
   return `${lines.join('\n\n')}\n\n`;
 }
