@@ -5,8 +5,10 @@
  * own page refuses automated downloads. Every code was checked against Yahoo
  * Finance on 2026-12-03: all 225 resolve to the named company. Membership
  * changes at Nikkei's reviews (April and October): replace this list from the
- * official component list when it changes. The TOPIX track-record rules
- * (ENGINE_SPEC §10.5) save the list with each scan, so a change is traceable.
+ * official component list when it changes, and add the new companies'
+ * Japanese names and readings to `search/japaneseNames.ts`. The TOPIX
+ * track-record rules (ENGINE_SPEC §10.5) save the list with each scan, so a
+ * change is traceable.
  *
  * `sector` is a Yahoo-style sector, used only when Yahoo returns none for a
  * stock; `nikkeiSector` is Nikkei's own industry group.
