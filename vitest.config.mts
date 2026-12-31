@@ -14,7 +14,7 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.fixtures.ts', 'src/scripts/**', 'src/lib/db/testDb.ts', 'src/types/**', 'src/**/*.d.ts'],
       // A floor just under today's (2026-12-26: lines 62.6%, statements 63.9%, branches 62.3%, functions 57.4%): raise it, never lower it
-      thresholds: { lines: 62, statements: 63, branches: 62, functions: 57 },
+      thresholds: { lines: 63, statements: 64, branches: 62, functions: 57 },
     },
   },
   resolve: {
