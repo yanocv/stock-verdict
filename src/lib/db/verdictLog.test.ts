@@ -88,6 +88,18 @@ describe('verdict log (Postgres)', () => {
     expect(c!.engineVersionId).not.toBe(a!.engineVersionId);
   });
 
+  it('starts a new engine version when a rule changes in code (rulesVersion), and saves the code each first ran on', async () => {
+    const log = createVerdictLog(db, clock());
+    await log.save(entry({ appVersion: '5805bce01234' }));
+    await log.save(entry({ appVersion: 'later' }));
+    await log.save(entry({ params: { ...DEFAULT_ENGINE_PARAMS, rulesVersion: '2027-01-15' }, appVersion: 'abcdef012345+changes' }));
+    const [c, b, a] = await log.list();
+    expect(b!.engineVersionId).toBe(a!.engineVersionId);
+    expect(c!.engineVersionId).not.toBe(a!.engineVersionId);
+    const versions = await db.query<{ app_version: string | null }>('SELECT app_version FROM engine_versions ORDER BY id');
+    expect(versions.map((v) => v.app_version)).toEqual(['5805bce01234', 'abcdef012345+changes']);
+  });
+
   it('keeps full precision for prices and values (DOUBLE PRECISION, not 4-byte REAL)', async () => {
     const log = createVerdictLog(db, clock());
     await log.save(entry({ price: 2274.123456789 }));
