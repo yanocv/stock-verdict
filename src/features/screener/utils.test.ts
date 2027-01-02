@@ -45,6 +45,28 @@ describe('filterResults', () => {
     expect(filterResults(rows, { ...NO_FILTER, query: ' 4751 ' }).map((r) => r.ticker)).toEqual(['4751.T']);
   });
 
+  it('finds a Nikkei 225 company by its Japanese name, or by its reading from the start, as the search compares them', () => {
+    const japan = [
+      row('7203.T', 'WAIT', 6, undefined, 'Consumer Cyclical', 'Toyota Motor'),
+      row('7267.T', 'WAIT', 6, undefined, 'Consumer Cyclical', 'Honda Motor'),
+      row('8233.T', 'WAIT', 5, undefined, 'Consumer Cyclical', 'Takashimaya'),
+      row('7202.T', 'WAIT', 5, undefined, 'Consumer Cyclical', 'Isuzu Motors'),
+      row('AAPL', 'BUY', 8, undefined, 'Technology', 'Apple'),
+    ];
+    const find = (query: string) => filterResults(japan, { ...NO_FILTER, query }).map((r) => r.ticker);
+    expect(find('トヨタ')).toEqual(['7203.T']);
+    expect(find('とよた')).toEqual(['7203.T']);
+    expect(find('ﾄﾖﾀ')).toEqual(['7203.T']);
+    expect(find('自動車')).toEqual(['7203.T', '7202.T']);
+    expect(find('ほんだ')).toEqual(['7267.T']); // 本田技研工業, ホンダギケンコウギョウ
+    expect(find('高島屋')).toEqual(['8233.T']); // 髙島屋
+    expect(find('いすず')).toEqual(['7202.T']); // いすゞ自動車
+    // A reading counts from its start only (自動車 is how the names write it), and ー alone is no text
+    expect(find('じどうしゃ')).toEqual([]);
+    expect(find('ー')).toEqual([]);
+    expect(find('honda')).toEqual(['7267.T']);
+  });
+
   it('without a known industry, groups and filters by Yahoo sector', () => {
     expect(filterResults(rows, { ...NO_FILTER, industry: 'sector:Industrials' }).map((r) => r.ticker)).toEqual(['9202.T']);
   });

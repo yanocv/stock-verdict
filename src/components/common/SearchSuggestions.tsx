@@ -1,9 +1,10 @@
 'use client';
 
 import { AlertTriangle, Check } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { SearchErrorState, SearchMenu } from '@/hooks/useStockSearch';
 import { cn } from '@/lib/utils';
+import { companyName } from '@/utils/companyName';
 import { displayTicker } from '@/utils/search';
 
 /**
@@ -13,6 +14,7 @@ import { displayTicker } from '@/utils/search';
  */
 export function SearchSuggestions({ menu }: { menu: SearchMenu }) {
   const t = useTranslations('common');
+  const locale = useLocale();
   if (!menu.open) {
     return null;
   }
@@ -46,7 +48,7 @@ export function SearchSuggestions({ menu }: { menu: SearchMenu }) {
             )}
           >
             <span className="min-w-0 flex-1 truncate">
-              {displayTicker(s.ticker)} {s.name}
+              {displayTicker(s.ticker)} {companyName(s.ticker, s.name, locale)}
             </span>
             {s.exchange && <span className="shrink-0 text-caption font-normal text-subtle-foreground">{s.exchange}</span>}
             {selected && <Check className="size-4 shrink-0" aria-hidden />}

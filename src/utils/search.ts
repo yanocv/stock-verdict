@@ -29,6 +29,32 @@ export function isExactTicker(query: string, ticker: string): boolean {
   return ticker.toUpperCase() === text || displayTicker(ticker).toUpperCase() === text;
 }
 
+/** Variant kanji in official names that people type in the common form (髙島屋 → 高島屋) */
+const KANJI_VARIANTS: Readonly<Record<string, string>> = { 髙: '高', 﨑: '崎' };
+
+/** Small kana and their full-size forms, which some readings use instead (フイナンシヤル for フィナンシャル) */
+const SMALL_KANA = 'ァィゥェォッャュョヮヵヶ';
+const FULL_KANA = 'アイウエオツヤユヨワカケ';
+
+/**
+ * Japanese text as it is compared, by the search boxes (CALCULATIONS §1.3) and
+ * the screener's filter (§7.6): NFKC (ＵＦＪ → UFJ, ｿﾆｰ → ソニー), repeat
+ * marks spelled out (いすゞ → いすず), variant kanji in the common form,
+ * hiragana as katakana (とよた → トヨタ), small kana as full-size ones (ッ → ツ),
+ * lower case, and no ー, spaces or punctuation (三菱UFJフィナンシャル・グループ
+ * → 三菱ufjフイナンシヤルグルプ), so a reading matches however its kana are written.
+ */
+export function japaneseKey(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/(.)([ゝゞヽヾ])/gu, (_, kana: string, mark: string) => kana + ('ゞヾ'.includes(mark) ? `${kana}\u3099`.normalize('NFC') : kana))
+    .replace(/[髙﨑]/gu, (k) => KANJI_VARIANTS[k] ?? k)
+    .replace(/[\u3041-\u3096]/gu, (h) => String.fromCodePoint(h.codePointAt(0)! + 0x60))
+    .replace(/[ァィゥェォッャュョヮヵヶ]/gu, (k) => FULL_KANA[SMALL_KANA.indexOf(k)] ?? k)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]|ー/gu, '');
+}
+
 export type SearchPick = { ticker: string; name: string | null };
 
 /**

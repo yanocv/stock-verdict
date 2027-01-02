@@ -1,19 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { DataBadge } from '@/components/common/DataBadge';
 import { Card } from '@/components/ui/card';
 import { ROUTES, stockHref } from '@/constants/routes';
 import { displayTicker } from '@/utils/search';
 import { VerdictBadge } from '@/features/verdict/components/VerdictBadge';
 import type { ScreenerResult } from '@/lib/screener/screenerRow';
+import { companyName } from '@/utils/companyName';
 import { formatDate, formatMoney } from '@/utils/format';
 import { highlightReason } from '../utils';
 import { HomeSection } from './HomeSection';
 
 function ScanCard({ row }: { row: ScreenerResult }) {
   const t = useTranslations('common');
+  const locale = useLocale();
   const reason = highlightReason(row);
   return (
     <Link href={stockHref(row.ticker)} className="group min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring">
@@ -26,7 +28,7 @@ function ScanCard({ row }: { row: ScreenerResult }) {
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="flex min-w-0 gap-1.5 text-subheading">
-            <span className="truncate font-semibold">{row.name}</span>
+            <span className="truncate font-semibold">{companyName(row.ticker, row.name, locale)}</span>
             <span className="shrink-0 font-medium text-subtle-foreground">{displayTicker(row.ticker)}</span>
           </p>
           <span className="truncate text-caption text-subtle-foreground">{row.sector}</span>

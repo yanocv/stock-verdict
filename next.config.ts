@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   // No "X-Powered-By: Next.js" on responses
   poweredByHeader: false,
+  // No AGENTS.md (2026-12-31): `next dev` would write one with notes for AI coding tools
+  // and a request to follow its upgrade reminders. Our instructions live in CLAUDE.md and
+  // Next.js is upgraded on purpose; with both off, `next dev` deletes the file. This also
+  // drops Next's advisory check at `next dev`: `npm audit` in CI and Dependabot cover that.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Saved demo data read at run time by the stock and screener routes (CALCULATIONS §1.2):
   // include it in the serverless bundles
   outputFileTracingIncludes: {

@@ -2,12 +2,13 @@
 
 import { useRef } from 'react';
 import { Loader2, Search } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { SearchError, SearchSuggestions } from '@/components/common/SearchSuggestions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useStockSearch } from '@/hooks/useStockSearch';
 import { cn } from '@/lib/utils';
+import { companyName } from '@/utils/companyName';
 import type { SearchPick } from '@/utils/search';
 import { MOBILE_TRY_COUNT, SEARCH_INPUT_ID, TRY_TICKERS } from '../constants';
 
@@ -24,6 +25,7 @@ interface StockSearchBarProps {
  */
 export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarProps) {
   const t = useTranslations('common');
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const search = useStockSearch({ onPick: onSearch, containerRef });
 
@@ -67,7 +69,7 @@ export function StockSearchBar({ onSearch, isLoading = false }: StockSearchBarPr
             onClick={() => search.choose(label, { ticker, name })}
           >
             {label}
-            <span className="hidden md:inline">{name}</span>
+            <span className="hidden md:inline">{companyName(ticker, name, locale)}</span>
           </Button>
         ))}
       </div>
